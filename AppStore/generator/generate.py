@@ -146,7 +146,7 @@ build("iphone-1-library", IW, IH,
 build("iphone-2-collection", IW, IH,
       f"""<div class="kicker" style="top:520px; left:70px; font-size:88px;
             transform:rotate(-3deg);">Your shelf</div>
-      <div class="headline" style="top:650px; left:70px; width:620px; font-size:132px;">Boxed.<br>Sealed.<br>Tracked.</div>
+      <div class="headline" style="top:650px; left:70px; width:620px; font-size:132px;">Boxed.<br>Loose.<br>Tracked.</div>
       {sil('cup','left:60px; bottom:0;',230)}{sil('obelisk','left:290px; bottom:0;',120)}
       {device('ip-collection.png','top:560px; left:46%; transform:rotate(10deg);',860)}
       <div class="plaque" style="bottom:170px; left:70px;">The Collection</div>""",
@@ -212,7 +212,7 @@ build("ipad-1-home", PW, PH,
 build("ipad-2-collection", PW, PH,
       f"""<div class="kicker" style="top:420px; left:110px; font-size:88px;
             transform:rotate(-3deg);">Your shelf</div>
-      <div class="headline" style="top:540px; left:110px; width:780px; font-size:126px;">Boxed.<br>Sealed.<br>Tracked.</div>
+      <div class="headline" style="top:540px; left:110px; width:780px; font-size:126px;">Boxed.<br>Loose.<br>Tracked.</div>
       {sil('cup','left:90px; bottom:0;',225)}
       {device('ipad-collection.png','top:520px; left:44%; transform:rotate(7deg);',1320,36,9)}
       <div class="plaque" style="bottom:140px; left:110px;">The Collection</div>""",
