@@ -1,0 +1,4 @@
+# The app these lanes talk about. Who signs in comes from an App Store Connect
+# API key in fastlane/.env (gitignored), so this file is safe to commit.
+app_identifier("org.trophyrooms.Trophy-Rooms")
+team_id("F35MJXTR84")
