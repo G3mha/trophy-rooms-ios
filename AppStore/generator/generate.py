@@ -157,7 +157,7 @@ build("iphone-3-journal", IW, IH,
       f"""<div class="kicker" style="top:200px; right:80px; font-size:88px;
             transform:rotate(-2deg);">Day by day</div>
       <div class="headline" style="top:320px; right:80px; width:700px; text-align:right;
-            font-size:130px;">Keep the<br>streak<br>alive.</div>
+            font-size:130px;">Know where<br>the hours<br>went.</div>
       {sil('medal','right:70px; bottom:0;',170)}{sil('star','right:270px; bottom:0;',115)}
       {device('ip-journal.png','top:900px; left:-140px; transform:rotate(-12deg);',880)}
       <div class="plaque" style="bottom:140px; right:80px;">Play Journal</div>""",
