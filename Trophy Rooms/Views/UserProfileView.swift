@@ -98,7 +98,6 @@ private struct ProfileLedger: View {
     private var tiers: [(tier: AchievementTier, count: Int)] {
         guard let stats = user.stats else { return [] }
         return [
-            (.PLATINUM, stats.platinumCount),
             (.GOLD, stats.goldCount),
             (.SILVER, stats.silverCount),
             (.BRONZE, stats.bronzeCount),

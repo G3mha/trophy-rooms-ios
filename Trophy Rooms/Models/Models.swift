@@ -1122,7 +1122,6 @@ struct PublicUser: Codable, Identifiable {
 }
 
 struct UserProfileStats: Codable {
-    let platinumCount: Int
     let goldCount: Int
     let silverCount: Int
     let bronzeCount: Int

@@ -24,7 +24,6 @@ class UserProfileViewModel: ObservableObject {
                 gamesWithAchievementsCount
                 \(ProfileDetails.fields)
                 stats {
-                    platinumCount
                     goldCount
                     silverCount
                     bronzeCount
