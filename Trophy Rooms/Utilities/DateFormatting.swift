@@ -107,6 +107,29 @@ enum DateFormatting {
         return relative(date)
     }
 
+    /// Release dates are stored at UTC midnight, so read and show them in UTC or they land a day early west of UTC.
+    private static let releaseDateParser: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    private static let releaseDateDisplay: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .none
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        return formatter
+    }()
+
+    /// Format an API release date ("2016-11-15" or "2016-11-15T00:00:00.000Z") as a medium date, falling back to the raw string
+    static func releaseDate(_ dateString: String) -> String {
+        guard let date = releaseDateParser.date(from: String(dateString.prefix(10))) else { return dateString }
+        return releaseDateDisplay.string(from: date)
+    }
+
     /// Format hours as human-readable duration (e.g., "12h 30m")
     static func duration(hours: Float) -> String {
         let totalMinutes = Int(hours * 60)

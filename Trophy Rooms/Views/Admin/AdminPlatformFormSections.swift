@@ -90,7 +90,7 @@ struct AdminPlatformReleasesSection: View {
                         VStack(alignment: .leading) {
                             Text(release.region)
                                 .font(.headline)
-                            Text(AdminPlatformReleaseFormatting.formatReleaseDate(release.releaseDate))
+                            Text(DateFormatting.releaseDate(release.releaseDate))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -135,16 +135,6 @@ struct AdminPlatformErrorSection: View {
 }
 
 enum AdminPlatformReleaseFormatting {
-    static func formatReleaseDate(_ dateString: String) -> String {
-        let formatter = ISO8601DateFormatter()
-        if let date = formatter.date(from: dateString) {
-            let displayFormatter = DateFormatter()
-            displayFormatter.dateStyle = .medium
-            return displayFormatter.string(from: date)
-        }
-        return dateString
-    }
-
     static func regionDisplayName(_ region: String) -> String {
         switch region {
         case "NA": return "North America"

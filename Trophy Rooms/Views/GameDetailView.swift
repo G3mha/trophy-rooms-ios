@@ -555,7 +555,7 @@ private struct GameHeader: View {
                 }
 
                 if let releaseDate = game.releaseDate {
-                    FactChip(icon: "calendar", label: formatReleaseDate(releaseDate))
+                    FactChip(icon: "calendar", label: DateFormatting.releaseDate(releaseDate))
                 }
             }
 
@@ -592,19 +592,6 @@ private struct GameMetadata: View {
             }
         }
     }
-}
-
-private func formatReleaseDate(_ dateString: String) -> String {
-    let formatter = ISO8601DateFormatter()
-    formatter.formatOptions = [.withFullDate]
-
-    if let date = formatter.date(from: dateString) {
-        let displayFormatter = DateFormatter()
-        displayFormatter.dateStyle = .medium
-        return displayFormatter.string(from: date)
-    }
-
-    return dateString
 }
 
 private struct FactChip: View {

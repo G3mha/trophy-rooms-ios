@@ -129,7 +129,7 @@ private struct DLCHeader: View {
                 DLCTypeBadgeLarge(type: dlc.type)
 
                 if let releaseDate = dlc.releaseDate {
-                    Text(formatDate(releaseDate))
+                    Text(DateFormatting.releaseDate(releaseDate))
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }
@@ -143,28 +143,6 @@ private struct DLCHeader: View {
 
             Spacer()
         }
-    }
-
-    private func formatDate(_ dateString: String) -> String {
-        let inputFormatter = ISO8601DateFormatter()
-        inputFormatter.formatOptions = [.withFullDate]
-
-        if let date = inputFormatter.date(from: dateString) {
-            let outputFormatter = DateFormatter()
-            outputFormatter.dateStyle = .medium
-            return outputFormatter.string(from: date)
-        }
-
-        // Try alternate format
-        let altFormatter = DateFormatter()
-        altFormatter.dateFormat = "yyyy-MM-dd"
-        if let date = altFormatter.date(from: dateString) {
-            let outputFormatter = DateFormatter()
-            outputFormatter.dateStyle = .medium
-            return outputFormatter.string(from: date)
-        }
-
-        return dateString
     }
 }
 
