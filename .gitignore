@@ -71,3 +71,4 @@ fastlane/README.md
 fastlane/screenshots/
 build/
 *.p8
+*.mobileprovision

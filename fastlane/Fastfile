@@ -92,7 +92,7 @@ platform :ios do
     # profiles. So make (or reuse) an App Store profile that includes the
     # distribution certificate in this Mac's keychain, and export with it.
     bundle_id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
-    get_provisioning_profile(api_key: api_key, app_identifier: bundle_id)
+    get_provisioning_profile(api_key: api_key, app_identifier: bundle_id, output_path: "build/fastlane")
 
     # Lets the archive refresh development profiles without an Apple ID in Xcode
     provisioning = [
