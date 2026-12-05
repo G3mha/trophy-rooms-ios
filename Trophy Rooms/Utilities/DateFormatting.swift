@@ -130,6 +130,25 @@ enum DateFormatting {
         return releaseDateDisplay.string(from: date)
     }
 
+    /// The admin date picker works in local days, so a release date goes in and out of it as a plain calendar day
+    private static let localDayFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = .autoupdatingCurrent
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    /// An API release date as local midnight of the same calendar day, for a DatePicker
+    static func releaseDay(_ dateString: String) -> Date? {
+        localDayFormatter.date(from: String(dateString.prefix(10)))
+    }
+
+    /// The day picked in a DatePicker as UTC midnight, the form the API stores release dates in
+    static func releaseDateString(_ day: Date) -> String {
+        localDayFormatter.string(from: day) + "T00:00:00.000Z"
+    }
+
     /// Format hours as human-readable duration (e.g., "12h 30m")
     static func duration(hours: Float) -> String {
         let totalMinutes = Int(hours * 60)

@@ -9,8 +9,7 @@ final class PlatformReleaseFormDraft: ObservableObject {
         self.region = release?.region ?? "NA"
 
         if let release {
-            let formatter = ISO8601DateFormatter()
-            self.releaseDate = formatter.date(from: release.releaseDate) ?? Date()
+            self.releaseDate = DateFormatting.releaseDay(release.releaseDate) ?? Date()
         } else {
             self.releaseDate = Date()
         }

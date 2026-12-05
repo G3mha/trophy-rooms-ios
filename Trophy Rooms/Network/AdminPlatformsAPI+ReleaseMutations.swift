@@ -17,8 +17,7 @@ extension AdminPlatformsAPI {
         }
         """
 
-        let formatter = ISO8601DateFormatter()
-        let releaseDateString = formatter.string(from: releaseDate)
+        let releaseDateString = DateFormatting.releaseDateString(releaseDate)
 
         let variables: [String: Any] = [
             "input": [
@@ -52,8 +51,7 @@ extension AdminPlatformsAPI {
             inputDict["region"] = region
         }
         if let releaseDate {
-            let formatter = ISO8601DateFormatter()
-            inputDict["releaseDate"] = formatter.string(from: releaseDate)
+            inputDict["releaseDate"] = DateFormatting.releaseDateString(releaseDate)
         }
 
         return try await networkService.fetch(
