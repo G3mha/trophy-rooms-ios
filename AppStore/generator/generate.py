@@ -33,9 +33,20 @@ def sil(kind, css, width, fill="#0d0805"):
             f'viewBox="0 0 {vw} {vh}" fill="{fill}">{inner}</svg></div>')
 
 
-def device(shot, css, width, radius=54, border=8):
+def device(shot, css, width, radius=54, border=8, cut=None):
+    """cut=(y0, y1, shot_width) drops the shot's rows y0..y1, e.g. a line of UI
+    that contradicts the card's headline."""
+    src = f"file://{SHOTS / shot}"
+    if cut:
+        y0, y1, sw = cut
+        # a percentage margin-top is relative to the container's width
+        img = (f'<div style="aspect-ratio:{sw}/{y0}; overflow:hidden;"><img src="{src}"></div>'
+               f'<div style="overflow:hidden;"><img src="{src}" '
+               f'style="margin-top:-{y1 / sw * 100:.4f}%;"></div>')
+    else:
+        img = f'<img src="{src}">'
     return (f'<div class="device" style="{css} width:{width}px; border-radius:{radius}px; '
-            f'border-width:{border}px;"><img src="file://{SHOTS / shot}"></div>')
+            f'border-width:{border}px;">{img}</div>')
 
 
 SHELL = """<!DOCTYPE html><html><head><meta charset="utf-8">
@@ -181,7 +192,7 @@ build("iphone-6-home", IW, IH,
       {sil('cup','left:50px; bottom:0;',215)}{sil('star','left:270px; bottom:0;',125)}
       {sil('medal','left:420px; bottom:0;',150)}{sil('cup','right:50px; bottom:0;',195)}
       {sil('obelisk','right:250px; bottom:0;',120)}
-      {device('ip-home.png','top:760px; left:50%; transform:translateX(-50%);',820)}
+      {device('ip-home.png','top:760px; left:50%; transform:translateX(-50%);',820,cut=(335,482,1320))}
       <div class="plaque" style="bottom:150px; left:50%; transform:translateX(-50%);">Browse</div>""")
 
 # ------------------------------------------------------------------ iPad 13"
@@ -194,7 +205,7 @@ build("ipad-1-home", PW, PH,
             font-size:132px;">28,000 games. One search.</div>
       {sil('cup','left:70px; bottom:0;',215)}{sil('star','left:300px; bottom:0;',125)}
       {sil('cup','right:70px; bottom:0;',195)}{sil('medal','right:290px; bottom:0;',150)}
-      {device('ipad-home.png','top:620px; left:50%; transform:translateX(-50%) rotate(-2deg);',1500,40,9)}
+      {device('ipad-home.png','top:620px; left:50%; transform:translateX(-50%) rotate(-2deg);',1500,40,9,cut=(165,260,2064))}
       <div class="plaque" style="bottom:120px; left:50%; transform:translateX(-50%);">Browse</div>""",
       plaque=44)
 
