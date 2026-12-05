@@ -235,7 +235,7 @@ build("ipad-4-trophies", PW, PH,
             font-size:130px;">A cabinet worth filling.</div>
       {sil('cup','left:80px; bottom:0;',220)}{sil('obelisk','left:320px; bottom:0;',125)}
       {sil('cup','right:80px; bottom:0;',200)}{sil('star','right:310px; bottom:0;',130)}
-      {device('ipad-trophies.png','top:640px; left:50%; transform:translateX(-50%) rotate(2deg);',1460,40,9)}
+      {device('ipad-trophies.png','top:720px; left:50%; height:1486px; transform:translateX(-50%) rotate(2deg);',1800,40,9)}
       <div class="plaque" style="bottom:120px; left:50%; transform:translateX(-50%);">Trophies</div>""",
       plaque=44)
 
