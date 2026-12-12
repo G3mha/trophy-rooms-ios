@@ -132,6 +132,7 @@ struct AdminCSVImportSheet: View {
                         } label: {
                             if isImporting {
                                 ProgressView()
+                                    .tint(Theme.bg)
                                     .frame(maxWidth: .infinity)
                             } else {
                                 Text("Import")
