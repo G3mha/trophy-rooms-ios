@@ -49,7 +49,7 @@ Let the art do it. Game covers and trophy icons bring the color. The screen arou
 
 | Use | Font |
 |---|---|
-| Nav bar title (set app-wide in `TrophyRoomsApp.swift`) | display 17 inline, 32 large |
+| Nav bar title (set app-wide in `TrophyRoomsApp.swift`) | display 17 inline, 32 large, fixed size (a `UIFont` from `displayUIFont`) |
 | Hero title (profile name, sign-in title) | `Theme.display(32, relativeTo: .largeTitle)` |
 | Section heading (`CoverShelf`, search results) | `Theme.display(22, relativeTo: .title2)` |
 | Big stat number (profile, `StatCard`) | `Theme.display(28, relativeTo: .title).monospacedDigit()` |
@@ -102,7 +102,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 
 **Shelves and feeds**
 - `CoverShelf(title: String, entries: [CoverShelf.Entry], destination: @ViewBuilder (CoverShelf.Entry) -> some View)`, with `CoverShelf.Entry(id:title:coverUrl:caption: = nil)`. A display 22 heading over a horizontal row of 100pt covers, each with a two-line title and an optional `text3` caption. It renders nothing when `entries` is empty. It isn't generic, so `[CoverShelf.Entry]` can be built before the call. The profile's pinned lists use it, with the rank as the caption.
-- `ActivityFeedRow(activity: ActivityEntry)`: an SF Symbol (a platinum is `trophy.fill` in `platinum`, a single trophy is `star.fill` in its tier color), the name in `text` with the relative date in `text3` on the same row, and one line in `text2`. No box: callers put `Hairline()` between rows.
+- `ActivityFeedRow(activity: ActivityEntry)`: an SF Symbol (a platinum is `trophy.fill` in `platinum`, a single trophy is `star.fill` in its tier color), the name in `text` with the relative date in `text3` on the same row, then a line in `text2`. A single trophy adds the game title in `text3` under it. The API sends `type` "trophy" for a Platinum and "achievement" for one trophy. No box: callers put `Hairline()` between rows.
 
 **Trophies (`Views/Components/TrophyList.swift`, `TierProgress.swift`, `TierBadge.swift`)**
 - `AchievementRow(achievement:tracksProgress:canToggle:revealsDescription:onToggle:earnedAt: Date? = nil)`. `earnedAt` shows only when the trophy is earned and the date is set.
@@ -226,5 +226,7 @@ Each commit is small and conventional (`style:`, `fix:`, `refactor:`, `feat:`, `
 - `InlineTabPicker` stays icon-only in the nav bar, with the underline under the active icon.
 - The profile's stats wrap with `FlowLayout` under one hairline, like the web's, and its tier totals are `TierBadge` plus a count, with no bar.
 - `ErrorStateView` has a fixed title, "Something went wrong", like the web's.
+- Leaderboard rows always show initials, because `LeaderboardEntry` has no avatar URL.
+- Nav bar titles don't scale with Dynamic Type: `UINavigationBarAppearance` takes a fixed `UIFont`, where the spec says "relative to .headline".
 - `.glassProminent` buttons tinted with the accent color became `.primary`, for the same reason as `.borderedProminent`.
 - `SectionLabel`, `themedGroupedList()`, `themedGroupedRows()`, `PlatformHeaderLabel` and `activeUnderline(_:)` were added while building. The spec doesn't name them.
