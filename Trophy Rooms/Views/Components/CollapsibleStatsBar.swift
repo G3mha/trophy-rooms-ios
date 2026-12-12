@@ -61,6 +61,8 @@ struct CollapsibleStatsBar: View {
                     }
                     .padding(.horizontal)
                     .padding(.vertical, 12)
+                    // The vertical rules would otherwise take every point of height offered
+                    .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
