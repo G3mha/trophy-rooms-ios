@@ -120,12 +120,17 @@ struct AddToSellListSheet: View {
             if let listing {
                 _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": listing.id, "input": input], \.updateSellListItem, or: "Couldn't save the listing.")
             } else {
-                _ = try await sendWrite(
+                let added = try await sendWrite(
                     CollectionMutations.addToSellList,
                     ["input": input.merging(["copyId": copy.id]) { $1 }],
                     \.addToSellList,
                     or: "Couldn't add it to your sell list."
                 )
+                // A copy already listed answers with its listing as it was, so the
+                // details go on it too (this screen's sell list may not be loaded)
+                if let id = added.item?.id {
+                    _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": id, "input": input], \.updateSellListItem, or: "Couldn't save the listing.")
+                }
             }
             Haptics.success()
             onSaved()
