@@ -47,6 +47,8 @@ class NetworkService {
         } catch {
             print("NetworkService: Token fetch failed or timed out: \(error)")
         }
+        // A caller cancelled while waiting for the token didn't fail to sign in: say it was cancelled
+        if token == nil { try Task.checkCancellation() }
         if let token {
             request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         } else if AuthManager.shared.isSignedIn {
