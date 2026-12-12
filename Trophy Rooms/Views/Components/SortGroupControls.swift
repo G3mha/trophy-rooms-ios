@@ -8,23 +8,6 @@ protocol SortOptionProtocol: CaseIterable, Identifiable, Hashable where AllCases
     var shortTitle: String { get }
 }
 
-// MARK: - Platform Section Header
-
-struct PlatformSectionHeader: View {
-    let name: String?
-    let slug: String?
-    let count: Int
-    let isExpanded: Bool
-    let onToggle: () -> Void
-
-    var body: some View {
-        Button(action: onToggle) {
-            PlatformHeaderLabel(name: name, slug: slug, count: count, isExpanded: isExpanded)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// The platform heading row: the small uppercase label style, with the count
 /// in `text3` on the same row
 struct PlatformHeaderLabel: View {

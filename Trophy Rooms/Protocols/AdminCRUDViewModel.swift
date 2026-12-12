@@ -51,10 +51,3 @@ extension AdminCRUDViewModel {
         successMessage = nil
     }
 }
-
-/// Protocol for form state management in admin forms
-protocol AdminFormState {
-    var isValid: Bool { get }
-    func reset()
-    mutating func populate(from entity: Any)
-}

@@ -64,22 +64,6 @@ extension AdminFormSheet {
     }
 }
 
-// MARK: - Form Section Helpers
-
-/// Standard form section with header
-struct FormSection<Content: View>: View {
-    let header: String
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        Section {
-            content()
-        } header: {
-            Text(header)
-        }
-    }
-}
-
 #Preview("New Entity") {
     AdminFormSheet(
         entityName: "Platform",
