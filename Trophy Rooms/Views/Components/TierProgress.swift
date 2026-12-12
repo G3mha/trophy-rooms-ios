@@ -44,7 +44,7 @@ struct TierProgress: View {
         let segments = Self.segments(tiers)
         VStack(alignment: .leading, spacing: 8) {
             GeometryReader { geometry in
-                let width = geometry.size.width - gap * CGFloat(max(segments.count - 1, 0))
+                let width = max(0, geometry.size.width - gap * CGFloat(max(segments.count - 1, 0)))
                 HStack(spacing: gap) {
                     ForEach(segments.indices, id: \.self) { index in
                         let segment = segments[index]
@@ -61,7 +61,8 @@ struct TierProgress: View {
             }
             .frame(height: 4)
 
-            HStack(spacing: 12) {
+            // Wraps at large text sizes instead of truncating
+            FlowLayout(spacing: 12) {
                 ForEach(counted.indices, id: \.self) { index in
                     let tier = counted[index]
                     HStack(spacing: 4) {

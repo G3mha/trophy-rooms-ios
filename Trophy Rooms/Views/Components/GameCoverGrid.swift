@@ -71,6 +71,10 @@ struct GameCoverPlaceholder: View {
                 Text(title.first.map { String($0).uppercased() } ?? "")
                     .font(Theme.display(28, relativeTo: .title))
                     .foregroundStyle(Theme.text2)
+                    // Shrinks to fit the small covers in rows at large text sizes
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.3)
+                    .padding(2)
                     .accessibilityHidden(true)
             )
     }
@@ -162,7 +166,7 @@ struct RegionOverlayBadge: View {
 
 /// Badge color per collector condition
 extension CollectionCondition {
-    var badgeColor: Color { self == .noGame ? Theme.destructive : Theme.text2 }
+    var badgeColor: Color { Theme.text2 }
 
     /// The tag spelled out for VoiceOver ("CIB" is read letter by letter)
     var spokenLabel: String? {
@@ -250,7 +254,7 @@ struct PriorityOverlayBadge: View {
         }
     }
 
-    var priorityColor: Color { priority == .HIGH ? Theme.destructive : Theme.text2 }
+    var priorityColor: Color { Theme.text2 }
 }
 
 /// Item type overlay badge for buylist items (top-left corner)
@@ -297,7 +301,7 @@ struct ConditionOverlayBadge: View {
         .accessibilityLabel(condition.displayName)
     }
 
-    var conditionColor: Color { condition == .FAIR ? Theme.destructive : Theme.text2 }
+    var conditionColor: Color { Theme.text2 }
 }
 
 /// Sold status overlay for sell list items (bottom)

@@ -148,6 +148,10 @@ private struct SearchResultsView: View {
         Group {
             if viewModel.isLoading && !viewModel.hasResults {
                 CabinetLoadingView("Searching")
+            } else if let error = viewModel.errorMessage, !viewModel.hasResults {
+                ErrorStateView(error) {
+                    Task { await viewModel.search(query: query) }
+                }
             } else if !viewModel.hasResults && !viewModel.isLoading {
                 ContentUnavailableView.search(text: query)
             } else {
@@ -224,6 +228,8 @@ private struct SearchItemRow: View {
         HStack(spacing: 12) {
             GameCoverCell(coverUrl: item.coverUrl, title: item.title)
                 .frame(width: 48)
+                // The title next to it already says the name
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(.headline)

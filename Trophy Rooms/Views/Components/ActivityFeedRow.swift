@@ -10,8 +10,9 @@ struct ActivityFeedRow: View {
         self.activity = activity
     }
 
+    // The API sends "trophy" for a Platinum and "achievement" for one trophy
     private var isPlatinum: Bool {
-        activity.type == "TROPHY"
+        activity.type.lowercased() == "trophy"
     }
 
     private var icon: String {

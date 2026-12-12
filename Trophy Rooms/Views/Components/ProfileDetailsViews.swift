@@ -40,7 +40,16 @@ struct ProfileAvatar: View {
 struct ProfileAbout: View {
     let profile: ProfileDetails
 
+    private var hasBio: Bool { !(profile.bio ?? "").isEmpty }
+
     var body: some View {
+        // Nothing at all when empty, so the header's spacing doesn't double
+        if hasBio || !profile.socialLinks.isEmpty {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let bio = profile.bio, !bio.isEmpty {
                 Text(bio)

@@ -175,6 +175,8 @@ struct EditProfileView: View {
                         .frame(width: 22, alignment: .trailing)
                     GameCoverCell(coverUrl: game.coverUrl, title: game.title)
                         .frame(width: 30)
+                        // The title next to it already says the name
+                        .accessibilityHidden(true)
                     Text(game.title)
                         .lineLimit(2)
                 }
@@ -247,6 +249,7 @@ private struct ShowcaseGamePicker: View {
                     HStack(spacing: 12) {
                         GameCoverCell(coverUrl: game.coverUrl, title: game.title)
                             .frame(width: 36)
+                            .accessibilityHidden(true)
                         Text(game.title)
                             .foregroundStyle(Theme.text)
                     }
@@ -259,9 +262,9 @@ private struct ShowcaseGamePicker: View {
                     ProgressView()
                 } else if shown.isEmpty {
                     if list == .allTime && search.trimmingCharacters(in: .whitespaces).isEmpty {
-                        ContentUnavailableView("Search for a game", systemImage: "magnifyingglass")
+                        EmptyStateView(icon: "magnifyingglass", title: "Search for a game")
                     } else {
-                        ContentUnavailableView("Nothing to add", systemImage: "gamecontroller", description: Text(list.emptyCandidatesText))
+                        EmptyStateView(icon: "gamecontroller", title: "Nothing to add", subtitle: list.emptyCandidatesText)
                     }
                 }
             }

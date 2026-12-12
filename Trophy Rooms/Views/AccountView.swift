@@ -41,6 +41,8 @@ struct AccountView: View {
                 form(for: user)
             } else if let loadError {
                 ErrorStateView(loadError) {
+                    // Clearing the error shows the skeleton while it retries
+                    self.loadError = nil
                     Task { await loadUser() }
                 }
             } else {
@@ -173,8 +175,7 @@ struct AccountView: View {
                             }
                         }
                         // Keeps the tap on the button instead of the whole row
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(.secondary)
                     }
                 } header: {
                     SectionLabel("Sign-in methods")

@@ -97,6 +97,8 @@ private struct LeaderboardPlayer: View {
     let userId: String
     let userName: String?
     let displayName: String
+    /// A second line under the name, such as the game for fastest completions
+    var subtitle: String? = nil
 
     private var isYou: Bool {
         userId.lowercased() == authManager.userId
@@ -121,17 +123,26 @@ private struct LeaderboardPlayer: View {
 
             ProfileAvatar(url: nil, name: userName, userId: userId, size: 32)
 
-            HStack(spacing: 4) {
-                Text(displayName)
-                    .foregroundStyle(Theme.text)
-                    .lineLimit(1)
-                if isYou {
-                    Text("(you)")
-                        .foregroundStyle(Theme.text3)
-                        .fixedSize()
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text(displayName)
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(1)
+                    if isYou {
+                        Text("(you)")
+                            .foregroundStyle(Theme.text3)
+                            .fixedSize()
+                    }
+                }
+                .font(.subheadline)
+
+                if let subtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(Theme.text2)
+                        .lineLimit(1)
                 }
             }
-            .font(.subheadline)
         }
     }
 }
@@ -148,6 +159,7 @@ private struct LeaderboardRow: View {
             Text("\(entry.value)")
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Theme.text)
+                .fixedSize()
         }
         .padding(.vertical, 10)
         .contentShape(Rectangle())
@@ -191,21 +203,20 @@ private struct FastestRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                LeaderboardPlayer(rank: entry.rank, userId: entry.userId, userName: entry.userName, displayName: entry.displayName)
-                Text(entry.gameTitle)
-                    .font(.caption)
-                    .foregroundStyle(Theme.text2)
-                    .lineLimit(1)
-                    // Lines up under the name: rank (24) + gap + avatar (32) + gap
-                    .padding(.leading, 24 + 12 + 32 + 12)
-            }
+            LeaderboardPlayer(
+                rank: entry.rank,
+                userId: entry.userId,
+                userName: entry.userName,
+                displayName: entry.displayName,
+                subtitle: entry.gameTitle
+            )
 
             Spacer(minLength: 8)
 
             Text(formattedTime)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(Theme.text)
+                .fixedSize()
         }
         .padding(.vertical, 10)
         .contentShape(Rectangle())

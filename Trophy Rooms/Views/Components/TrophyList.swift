@@ -259,8 +259,11 @@ struct AchievementRow: View {
                             Image(systemName: showsDescription ? "eye.slash" : "eye")
                                 .font(.caption)
                                 .foregroundStyle(Theme.text2)
-                                .frame(width: 28, height: 28)
+                                .frame(width: 44, height: 44)
                                 .contentShape(Rectangle())
+                                // A 44pt tap target that still lays out at 28pt,
+                                // so the title row doesn't grow
+                                .padding(-8)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(showsDescription ? "Hide description" : "Show description")
