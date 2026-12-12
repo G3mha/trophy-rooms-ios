@@ -116,4 +116,24 @@ struct RunTickTests {
         #expect(runTick.error == "That run isn't yours.")
         #expect(runTick.pending.isEmpty)
     }
+
+    @Test func aFirstTickWaitsForEveryRunsReloadOnItsWay() async {
+        let loads = RunLoads()
+        await loads.settled() // nothing on its way: returns at once
+
+        loads.begin()
+        loads.begin()
+        var settled = false
+        let waiter = Task { @MainActor in
+            await loads.settled()
+            settled = true
+        }
+        await Task.yield()
+        loads.end()
+        await Task.yield()
+        #expect(!settled)
+        loads.end()
+        await waiter.value
+        #expect(settled)
+    }
 }

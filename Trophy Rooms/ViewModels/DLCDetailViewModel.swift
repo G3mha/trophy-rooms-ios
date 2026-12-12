@@ -67,8 +67,8 @@ final class DLCDetailViewModel {
     private(set) var runs: [Run] = []
     /// Their runs didn't load, so a tick can't tell which run it belongs to
     private(set) var runsFailed = false
-    /// A reload of the runs is on its way: a run another screen started may not be in `runs` yet
-    private var runsLoading = false
+    /// From the DLC query on: until the runs are in, a run another screen started may be missing
+    @ObservationIgnored private let runLoads = RunLoads()
     /// The release shown: picked once the runs are in, then by the release picker
     var releaseId: String?
     /// The run picked in the switcher, or the one a first tick started
@@ -103,6 +103,8 @@ final class DLCDetailViewModel {
 
     func load(signedIn: Bool) async {
         self.signedIn = signedIn
+        if signedIn { runLoads.begin() }
+        defer { if signedIn { runLoads.end() } }
         if dlc == nil { phase = .loading }
         do {
             let response: DLCResponse = try await fetch(Self.dlcQuery, ["id": id])
@@ -145,8 +147,8 @@ final class DLCDetailViewModel {
     }
 
     private func loadRuns(gameId: String) async {
-        runsLoading = true
-        defer { runsLoading = false }
+        runLoads.begin()
+        defer { runLoads.end() }
         do {
             let response: RunsResponse = try await fetch(Self.runsQuery, ["gameId": gameId])
             runs = response.myRuns ?? []
@@ -184,9 +186,13 @@ final class DLCDetailViewModel {
     /// release starts a PLAYING run on its own platform, through the one shared start.
     func toggle(_ achievementId: String) async {
         guard ticking, let release else { return }
-        let run = self.run
-        let earned = run?.achievements?.contains { $0.achievement?.id == achievementId } != true
-        var runId = run?.id
+        // What the viewer saw when they tapped
+        let earned = self.run?.achievements?.contains { $0.achievement?.id == achievementId } != true
+        // A reload on its way may bring a run another screen started: tick into
+        // that one rather than start a second
+        await runLoads.settled()
+        guard ticking, releaseId == release.id else { return }
+        var runId = self.run?.id
         if runId == nil { runId = await start(release)?.id }
         guard let runId, let result = await runTick.tick(achievementId: achievementId, earned: earned, runId: runId) else { return }
         save(result.run)
@@ -195,8 +201,7 @@ final class DLCDetailViewModel {
     }
 
     private func start(_ release: Release) async -> Run? {
-        // Starting before the reload lands could start a second run of the release
-        guard !runsLoading, let platformId = release.platform?.id,
+        guard let platformId = release.platform?.id,
               let run = await runTick.startRun(releaseId: release.id, platformId: platformId) else { return nil }
         save(run)
         pickedRunId = run.id

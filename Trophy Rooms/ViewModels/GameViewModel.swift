@@ -24,8 +24,8 @@ final class GameViewModel {
     private(set) var runs: [Run] = []
     /// Their runs didn't load, so a tick can't tell which run it belongs to
     private(set) var runsFailed = false
-    /// A reload of the runs is on its way: a run another screen started may not be in `runs` yet
-    private var runsLoading = false
+    /// From the game query on: until the runs are in, a run another screen started may be missing
+    @ObservationIgnored private let runLoads = RunLoads()
     /// Nil until loaded, or when the load failed
     private(set) var copies: [Copy]?
     private var buylist: [BuylistEntry]?
@@ -80,6 +80,9 @@ final class GameViewModel {
     }
 
     private func loadGame(quietly: Bool) async {
+        let reloadsRuns = signedIn
+        if reloadsRuns { runLoads.begin() }
+        defer { if reloadsRuns { runLoads.end() } }
         if game == nil { phase = .loading }
         do {
             let response: GameResponse = try await fetch(Self.gameQuery, ["slug": slug])
@@ -117,8 +120,6 @@ final class GameViewModel {
     }
 
     private func loadRuns(gameId: String) async {
-        runsLoading = true
-        defer { runsLoading = false }
         do {
             let response: RunsResponse = try await fetch(Self.runsQuery, ["gameId": gameId])
             runs = response.myRuns ?? []
@@ -165,9 +166,13 @@ final class GameViewModel {
     /// release starts a PLAYING run on its own platform, through the one shared start.
     func toggle(_ achievementId: String) async {
         guard ticking, let releaseId else { return }
-        let run = self.run
-        let earned = run?.achievements?.contains { $0.achievement?.id == achievementId } != true
-        var runId = run?.id
+        // What the viewer saw when they tapped
+        let earned = self.run?.achievements?.contains { $0.achievement?.id == achievementId } != true
+        // A reload on its way may bring a run another screen started: tick into
+        // that one rather than start a second
+        await runLoads.settled()
+        guard ticking, self.releaseId == releaseId else { return }
+        var runId = self.run?.id
         if runId == nil { runId = await start(.PLAYING)?.id }
         guard let runId, let result = await runTick.tick(achievementId: achievementId, earned: earned, runId: runId) else { return }
         save(result.run)
@@ -178,8 +183,7 @@ final class GameViewModel {
     }
 
     private func start(_ status: RunStatus) async -> Run? {
-        // Starting before the reload lands could start a second run of the release
-        guard ticking, !runsLoading, let release, let platformId = release.platform?.id,
+        guard ticking, let release, let platformId = release.platform?.id,
               let run = await runTick.startRun(releaseId: release.id, platformId: platformId, status: status) else { return nil }
         save(run)
         pickedRunId = run.id

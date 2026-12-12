@@ -104,3 +104,28 @@ struct RunMutationResponse: Decodable {
     let createRun: RunMutationResult?
     let setRunAchievement: RunMutationResult?
 }
+
+/// Reloads of a screen's runs that are on their way. A first tick waits for
+/// them, so it starts a run only once the runs say there's none to tick into:
+/// a run another screen started can't be missed, and the tap isn't dropped.
+final class RunLoads {
+    private var count = 0
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    func begin() { count += 1 }
+
+    func end() {
+        count -= 1
+        guard count == 0 else { return }
+        let ready = waiters
+        waiters = []
+        ready.forEach { $0.resume() }
+    }
+
+    /// Returns once no reload is on its way
+    func settled() async {
+        while count > 0 {
+            await withCheckedContinuation { waiters.append($0) }
+        }
+    }
+}
