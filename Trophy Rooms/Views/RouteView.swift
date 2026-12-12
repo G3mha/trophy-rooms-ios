@@ -28,19 +28,3 @@ extension View {
         navigationDestination(for: Route.self) { RouteView($0) }
     }
 }
-
-/// catalog-port: where a link goes from a screen still on the old API, which
-/// has no slug to open the new screen with. Each caller's own task points it
-/// at Route, and Task 9 deletes this.
-struct NotPortedView: View {
-    let title: String
-
-    var body: some View {
-        EmptyStateView(
-            icon: "hammer",
-            title: title,
-            subtitle: "This link opens once its screen moves to the new catalog."
-        )
-        .background(Theme.bg)
-    }
-}
