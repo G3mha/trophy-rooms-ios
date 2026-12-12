@@ -5,9 +5,11 @@ import Supabase
 /// Email, password and linked sign-in methods; the iOS side of the web
 /// /account page
 struct AccountView: View {
-    private static let providers: [(provider: Provider, label: String)] = [
-        (.google, "Google"),
-        (.apple, "Apple"),
+    // Raw provider names: supabase-swift 2.x has no case for custom:steam
+    private static let providers: [(provider: String, label: String)] = [
+        (Provider.google.rawValue, "Google"),
+        (Provider.apple.rawValue, "Apple"),
+        (AuthManager.steamProvider, "Steam"),
     ]
     private static let minPasswordLength = 8
 
@@ -33,7 +35,7 @@ struct AccountView: View {
     @State private var code = ""
 
     @State private var providerError: String?
-    @State private var busyProvider: Provider?
+    @State private var busyProvider: String?
 
     var body: some View {
         Group {
@@ -62,12 +64,15 @@ struct AccountView: View {
 
     private func form(for user: User) -> some View {
         let identities = user.identities ?? []
+        // Steam accounts have no email; password sign-in needs one
+        let hasEmail = !(user.email ?? "").isEmpty
 
         return List {
             Group {
                 Section {
-                    Text(user.email ?? "")
-                    TextField("New email", text: $newEmail)
+                    Text(hasEmail ? user.email ?? "" : "None")
+                        .foregroundStyle(hasEmail ? Theme.text : Theme.text2)
+                    TextField(hasEmail ? "New email" : "Email", text: $newEmail)
                         .keyboardType(.emailAddress)
                         .textContentType(.emailAddress)
                         .textInputAutocapitalization(.never)
@@ -76,7 +81,7 @@ struct AccountView: View {
                     Button {
                         Task { await changeEmail() }
                     } label: {
-                        if savingEmail { ProgressView() } else { Text("Change email") }
+                        if savingEmail { ProgressView() } else { Text(hasEmail ? "Change email" : "Add email") }
                     }
                     .disabled(savingEmail || trimmedEmail.isEmpty)
                 } header: {
@@ -85,70 +90,74 @@ struct AccountView: View {
                     if let emailError {
                         Text(emailError).foregroundStyle(Theme.destructive)
                     } else if let pending = user.newEmail {
-                        Text("Waiting for confirmation to switch to \(pending). Open the links sent to both addresses.")
+                        Text(hasEmail
+                            ? "Waiting for confirmation to switch to \(pending). Open the links sent to both addresses."
+                            : "Waiting for confirmation of \(pending). Open the link sent to that address.")
                     }
                 }
 
-                Section {
-                    if codePrompt != nil {
-                        TextField("Code", text: $code)
-                            .keyboardType(.numberPad)
-                            .textContentType(.oneTimeCode)
-                            .disabled(savingPassword)
-                            .onChange(of: code) {
-                                code = String(code.filter(\.isNumber).prefix(AuthManager.emailCodeLength))
-                                if code.count == AuthManager.emailCodeLength {
-                                    Task { await savePassword(nonce: code) }
+                if hasEmail {
+                    Section {
+                        if codePrompt != nil {
+                            TextField("Code", text: $code)
+                                .keyboardType(.numberPad)
+                                .textContentType(.oneTimeCode)
+                                .disabled(savingPassword)
+                                .onChange(of: code) {
+                                    code = String(code.filter(\.isNumber).prefix(AuthManager.emailCodeLength))
+                                    if code.count == AuthManager.emailCodeLength {
+                                        Task { await savePassword(nonce: code) }
+                                    }
                                 }
+                            Button {
+                                Task { await savePassword(nonce: code) }
+                            } label: {
+                                if savingPassword { ProgressView() } else { Text("Confirm") }
                             }
-                        Button {
-                            Task { await savePassword(nonce: code) }
-                        } label: {
-                            if savingPassword { ProgressView() } else { Text("Confirm") }
-                        }
-                        .disabled(savingPassword || code.count < AuthManager.emailCodeLength)
-                        Button("Resend code") {
-                            Task { await sendCode(resend: true) }
-                        }
-                        .disabled(savingPassword)
-                        Button("Cancel") {
-                            codePrompt = nil
-                            code = ""
-                            passwordError = nil
-                        }
-                        .disabled(savingPassword)
-                    } else {
-                        SecureField("New password", text: $password)
-                            .textContentType(.newPassword)
+                            .disabled(savingPassword || code.count < AuthManager.emailCodeLength)
+                            Button("Resend code") {
+                                Task { await sendCode(resend: true) }
+                            }
                             .disabled(savingPassword)
-                        SecureField("Confirm new password", text: $confirmPassword)
-                            .textContentType(.newPassword)
+                            Button("Cancel") {
+                                codePrompt = nil
+                                code = ""
+                                passwordError = nil
+                            }
                             .disabled(savingPassword)
-                        Button {
-                            Task { await changePassword() }
-                        } label: {
-                            if savingPassword { ProgressView() } else { Text("Save password") }
+                        } else {
+                            SecureField("New password", text: $password)
+                                .textContentType(.newPassword)
+                                .disabled(savingPassword)
+                            SecureField("Confirm new password", text: $confirmPassword)
+                                .textContentType(.newPassword)
+                                .disabled(savingPassword)
+                            Button {
+                                Task { await changePassword() }
+                            } label: {
+                                if savingPassword { ProgressView() } else { Text("Save password") }
+                            }
+                            .disabled(savingPassword || password.isEmpty || confirmPassword.isEmpty)
                         }
-                        .disabled(savingPassword || password.isEmpty || confirmPassword.isEmpty)
-                    }
-                } header: {
-                    SectionLabel("Password")
-                } footer: {
-                    if let passwordError {
-                        Text(passwordError).foregroundStyle(Theme.destructive)
-                    } else if let codePrompt {
-                        Text(codePrompt)
-                    } else if passwordSaved {
-                        Text("Password saved.")
-                    } else {
-                        Text("At least \(Self.minPasswordLength) characters.")
+                    } header: {
+                        SectionLabel("Password")
+                    } footer: {
+                        if let passwordError {
+                            Text(passwordError).foregroundStyle(Theme.destructive)
+                        } else if let codePrompt {
+                            Text(codePrompt)
+                        } else if passwordSaved {
+                            Text("Password saved.")
+                        } else {
+                            Text("At least \(Self.minPasswordLength) characters.")
+                        }
                     }
                 }
 
                 Section {
                     ForEach(Self.providers, id: \.label) { entry in
                         let provider = entry.provider
-                        let identity = identities.first { $0.provider == provider.rawValue }
+                        let identity = identities.first { $0.provider == provider }
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.label)
@@ -275,26 +284,27 @@ struct AccountView: View {
         }
     }
 
-    private func connect(_ provider: Provider) async {
+    private func connect(_ provider: String) async {
         busyProvider = provider
         providerError = nil
         do {
-            if provider == .apple {
-                try await authManager.linkApple()
-            } else {
-                try await authManager.linkGoogle { url in
-                    try await webAuthenticationSession.authenticate(
-                        using: url,
-                        callback: .customScheme(AuthManager.callbackURL.scheme ?? ""),
-                        additionalHeaderFields: [:]
-                    )
-                }
+            let launch: (URL) async throws -> URL = { url in
+                try await webAuthenticationSession.authenticate(
+                    using: url,
+                    callback: .customScheme(AuthManager.callbackURL.scheme ?? ""),
+                    additionalHeaderFields: [:]
+                )
+            }
+            switch provider {
+            case Provider.apple.rawValue: try await authManager.linkApple()
+            case AuthManager.steamProvider: try await authManager.linkSteam(launch: launch)
+            default: try await authManager.linkGoogle(launch: launch)
             }
             Haptics.success()
         } catch let error as ASAuthorizationError where error.code == .canceled {
             // Dismissed the Apple sheet - not an error
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
-            // Closed the Google page - not an error
+            // Closed the provider's page - not an error
         } catch {
             providerError = error.localizedDescription
         }
@@ -302,7 +312,7 @@ struct AccountView: View {
     }
 
     private func disconnect(_ identity: UserIdentity) async {
-        busyProvider = Provider(rawValue: identity.provider)
+        busyProvider = identity.provider
         providerError = nil
         do {
             try await authManager.unlink(identity)
