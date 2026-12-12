@@ -166,7 +166,7 @@ struct RegionOverlayBadge: View {
 
 /// Badge color per collector condition
 extension CollectionCondition {
-    var badgeColor: Color { self == .noGame ? Theme.destructive : Theme.text2 }
+    var badgeColor: Color { Theme.text2 }
 
     /// The tag spelled out for VoiceOver ("CIB" is read letter by letter)
     var spokenLabel: String? {
@@ -254,7 +254,7 @@ struct PriorityOverlayBadge: View {
         }
     }
 
-    var priorityColor: Color { priority == .HIGH ? Theme.destructive : Theme.text2 }
+    var priorityColor: Color { Theme.text2 }
 }
 
 /// Item type overlay badge for buylist items (top-left corner)
@@ -301,7 +301,7 @@ struct ConditionOverlayBadge: View {
         .accessibilityLabel(condition.displayName)
     }
 
-    var conditionColor: Color { condition == .FAIR ? Theme.destructive : Theme.text2 }
+    var conditionColor: Color { Theme.text2 }
 }
 
 /// Sold status overlay for sell list items (bottom)

@@ -21,14 +21,15 @@ enum Cabinet {
     // MARK: - Semantic tints
     //
     // Categories are never colored in the new look: every tint is text2,
-    // except alert, which is the destructive red.
+    // alert included (the owner ruled on 2026-12-11 that high priority, fair
+    // condition and the like stay gray too).
     enum Tint {
         static let neutral = Theme.text2
         static let info = Theme.text2
         static let violet = Theme.text2
         static let amber = Theme.text2
         static let positive = Theme.text2
-        static let alert = Theme.destructive
+        static let alert = Theme.text2
         static let warm = Theme.text2
         static let muted = Theme.text2
     }
