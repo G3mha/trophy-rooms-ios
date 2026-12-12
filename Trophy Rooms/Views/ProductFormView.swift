@@ -149,6 +149,8 @@ final class ProductFormModel {
     private(set) var reading = 0
     /// The saved photos' URLs, less any removed here
     private(set) var savedPhotos: [ProductImageSide: String]
+    /// Photos this form uploaded, shown as saved: their URLs only come with a reload
+    private(set) var uploadedPhotos: [ProductImageSide: Data] = [:]
     private(set) var platforms: [FormPlatform]?
     private(set) var platformsFailed = false
     private(set) var isSaving = false
@@ -287,6 +289,7 @@ final class ProductFormModel {
                     ["productId": productId, "side": side.rawValue, "path": path]
                 )
                 _ = try checked(response.setProductImage, or: "Couldn't save the photo.")
+                uploadedPhotos[side] = jpeg
                 photos[side] = nil
             } catch {
                 saved = false
@@ -307,6 +310,7 @@ final class ProductFormModel {
             )
             _ = try checked(response.setProductImage, or: "Couldn't remove the photo.")
             savedPhotos[side] = nil
+            uploadedPhotos[side] = nil
         } catch {
             if !isCancellation(error) { self.error = error.localizedDescription }
         }
@@ -496,15 +500,17 @@ struct ProductFormView: View {
 
     private func photoSection(_ side: ProductImageSide, item: Binding<PhotosPickerItem?>) -> some View {
         let picked = model.photos[side].flatMap(UIImage.init(data:))
+        let uploaded = model.uploadedPhotos[side].flatMap(UIImage.init(data:))
         let saved = model.savedPhotos[side]
+        let isSaved = saved != nil || uploaded != nil
         return Section {
-            if picked != nil || saved != nil {
+            if picked != nil || isSaved {
                 HStack(spacing: 12) {
                     Group {
-                        if let picked {
+                        if let image = picked ?? uploaded {
                             Color.clear
                                 .aspectRatio(3 / 4, contentMode: .fit)
-                                .overlay { Image(uiImage: picked).resizable().scaledToFill() }
+                                .overlay { Image(uiImage: image).resizable().scaledToFill() }
                                 .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
                         } else {
                             GameCoverCell(coverUrl: saved, title: side.label)
@@ -519,7 +525,7 @@ struct ProductFormView: View {
             }
 
             PhotosPicker(selection: item, matching: .images) {
-                Label(picked != nil || saved != nil ? "Choose another photo" : "Choose a photo", systemImage: "photo.on.rectangle")
+                Label(picked != nil || isSaved ? "Choose another photo" : "Choose a photo", systemImage: "photo.on.rectangle")
             }
 
             if UIImagePickerController.isSourceTypeAvailable(.camera) {
@@ -530,7 +536,7 @@ struct ProductFormView: View {
                 }
             }
 
-            if saved != nil, picked == nil {
+            if isSaved, picked == nil {
                 Button("Remove photo", role: .destructive) { confirmsRemoval = side }
                     .foregroundStyle(Theme.destructive)
             }
