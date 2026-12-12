@@ -337,7 +337,7 @@ struct AdminCSVImportSheet: View {
 
     /// The file's rows keyed by lowercased header; a name column counts as title, icon and icon_url as iconurl
     static func rows(from content: String) throws -> [[String: String]] {
-        let table = parse(content.replacingOccurrences(of: "\r\n", with: "\n"))
+        let table = try parse(content.replacingOccurrences(of: "\r\n", with: "\n"))
         guard let header = table.first?.map({ $0.lowercased() }) else { return [] }
         let aliases = ["name": "title", "desc": "description", "icon": "iconurl", "icon_url": "iconurl"]
         let keys = header.map { aliases[$0] ?? $0 }
@@ -347,29 +347,53 @@ struct AdminCSVImportSheet: View {
         }
     }
 
-    static func parse(_ content: String) -> [[String]] {
+    /// RFC 4180: a quote opens a quoted field only at the field's start, and
+    /// "" inside it is one literal quote. A quote elsewhere is kept as text.
+    /// A file that ends inside quotes is refused, naming the row the quote opened on.
+    static func parse(_ content: String) throws -> [[String]] {
+        let chars = Array(content)
         var result: [[String]] = []
         var row: [String] = []
         var field = ""
         var quoted = false
-        func endRow() {
+        var record = 1
+        var openedOn = 1
+        func endField() {
             row.append(field.trimmingCharacters(in: .whitespaces))
             field = ""
+        }
+        func endRow() {
+            endField()
             if !row.allSatisfy(\.isEmpty) { result.append(row) }
             row = []
         }
-        for char in content {
-            if char == "\"" {
-                quoted.toggle()
-            } else if char == "," && !quoted {
-                row.append(field.trimmingCharacters(in: .whitespaces))
+        var index = 0
+        while index < chars.count {
+            let char = chars[index]
+            if quoted {
+                if char != "\"" {
+                    field.append(char)
+                } else if index + 1 < chars.count, chars[index + 1] == "\"" {
+                    field.append("\"")
+                    index += 1
+                } else {
+                    quoted = false
+                }
+            } else if char == "\"", field.allSatisfy(\.isWhitespace) {
+                quoted = true
+                openedOn = record
                 field = ""
-            } else if char == "\n" && !quoted {
+            } else if char == "," {
+                endField()
+            } else if char == "\n" {
                 endRow()
+                record += 1
             } else if char != "\r" {
                 field.append(char)
             }
+            index += 1
         }
+        if quoted { throw AdminAPI.Refused(message: "Row \(openedOn) has an unclosed quote.") }
         if !field.isEmpty || !row.isEmpty { endRow() }
         return result
     }

@@ -14,6 +14,23 @@ struct AdminTests {
         #expect(rows[1]["title"] == "Second")
     }
 
+    @Test func csvDoubledQuotesInsideQuotesAreOneQuote() throws {
+        let rows = try AdminCSVImportSheet.rows(from: "title,description\n\"Say \"\"hi\"\"\",\"A \"\"quoted\"\", line\"\nB,Use the 3\" pipe\nC,third\n")
+        #expect(rows.count == 3)
+        #expect(rows[0]["title"] == "Say \"hi\"")
+        #expect(rows[0]["description"] == "A \"quoted\", line")
+        // A quote inside an unquoted field is text and doesn't swallow later rows
+        #expect(rows[1]["description"] == "Use the 3\" pipe")
+        #expect(rows[2]["title"] == "C")
+    }
+
+    @Test func csvUnclosedQuoteIsRefusedWithItsRow() {
+        let error = #expect(throws: AdminAPI.Refused.self) {
+            try AdminCSVImportSheet.rows(from: "title,description\nA,first\nB,\"never closed\nC,third\n")
+        }
+        #expect(error?.message == "Row 3 has an unclosed quote.")
+    }
+
     @Test func csvWithoutATitleColumnIsRefused() {
         #expect(throws: AdminAPI.Refused.self) { try AdminCSVImportSheet.rows(from: "foo,bar\n1,2") }
     }
