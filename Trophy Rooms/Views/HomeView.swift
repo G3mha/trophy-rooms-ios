@@ -11,7 +11,6 @@ struct HomeView: View {
     @StateObject private var gameListViewModel = GameListViewModel()
     @StateObject private var leaderboardViewModel = LeaderboardViewModel()
     @StateObject private var activityViewModel = ActivityViewModel()
-    @StateObject private var globalSearchViewModel = GlobalSearchViewModel()
     @State private var showAuth = false
     @State private var searchText = ""
     @State private var selectedPlatformId = ""
@@ -45,10 +44,6 @@ struct HomeView: View {
         }
     }
 
-    var isSearching: Bool {
-        searchText.trimmingCharacters(in: .whitespaces).count >= 2
-    }
-
     // scrollPosition(id:) needs an optional binding; it reports nil mid-swipe,
     // which must not clear the selected tab.
     private var pagedTabSelection: Binding<HomeTab?> {
@@ -64,10 +59,6 @@ struct HomeView: View {
 
     var body: some View {
         Group {
-            if isSearching {
-                // MARK: - Global Search Results
-                GlobalSearchResultsView(viewModel: globalSearchViewModel)
-            } else {
                 // MARK: - Tabbed Content
                     // Tab content — a paging ScrollView instead of TabView(.page):
                     // the UIKit-backed pager re-applies the window's bottom safe area
@@ -106,7 +97,6 @@ struct HomeView: View {
                     .scrollPosition(id: pagedTabSelection)
                 // Extend under the floating tab bar so page content can scroll beneath it.
                 .ignoresSafeArea(.container, edges: .bottom)
-            }
         }
         .navigationBar(title: "Home", showAuth: $showAuth)
         .toolbar {
@@ -126,15 +116,6 @@ struct HomeView: View {
                 minAchievementCount: $minAchievementCount,
                 gameTypeFilter: $gameTypeFilter
             )
-        }
-        .onChange(of: searchText) {
-            Task {
-                if isSearching {
-                    await globalSearchViewModel.search(query: searchText)
-                } else {
-                    globalSearchViewModel.clearResults()
-                }
-            }
         }
         .onChange(of: selectedPlatformId) {
             Task {
@@ -817,229 +798,6 @@ private struct ActivityRow: View {
 // MARK: - Pagination Controls
 
 
-
-// MARK: - Game Row Views
-
-private struct GameRowView: View {
-    let game: GameSummary
-
-    var body: some View {
-        HStack {
-            CachedImageFixed(url: game.coverUrl, width: 50, height: 50)
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(game.title)
-                        .font(.headline)
-                        .lineLimit(1)
-                    if let type = game.type, type != .BASE_GAME {
-                        GameTypeBadge(type: type)
-                    }
-                }
-                if let platform = game.platform, let slug = platform.slug {
-                    HStack(spacing: 4) {
-                        PlatformIcon(slug: slug, size: 12)
-                        Text(platform.name)
-                    }
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                } else {
-                    Text("Unknown Platform")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
-                }
-                Label("\(game.achievementCount)", systemImage: "trophy.fill")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .accessibilityLabel("\(game.achievementCount) trophies")
-            }
-        }
-    }
-}
-
-private struct GroupedGameRowView: View {
-    let group: GameGroup
-
-    private let maxPlatformIcons = 4
-
-    var body: some View {
-        HStack {
-            CachedImageFixed(url: group.coverUrl, width: 50, height: 50)
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(group.title)
-                    .font(.headline)
-
-                HStack(spacing: 4) {
-                    ForEach(group.platforms.prefix(maxPlatformIcons), id: \.id) { platform in
-                        if let slug = platform.slug {
-                            PlatformIcon(slug: slug, size: 14)
-                        }
-                    }
-                    if group.platforms.count > maxPlatformIcons {
-                        Text("+\(group.platforms.count - maxPlatformIcons)")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                }
-
-                Label("\(group.totalAchievementCount)", systemImage: "trophy.fill")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .accessibilityLabel("\(group.totalAchievementCount) trophies")
-            }
-        }
-    }
-}
-
-// MARK: - Global Search Results
-
-private struct GlobalSearchResultsView: View {
-    @ObservedObject var viewModel: GlobalSearchViewModel
-
-    var body: some View {
-        Group {
-            if viewModel.isLoading {
-                CabinetLoadingView("Searching...")
-            } else if let error = viewModel.errorMessage {
-                VStack {
-                    Spacer()
-                    Text("Error: \(error)")
-                        .foregroundColor(.red)
-                    Spacer()
-                }
-            } else if !viewModel.hasResults {
-                VStack(spacing: 12) {
-                    Spacer()
-                    Image(systemName: "magnifyingglass")
-                        .font(.largeTitle)
-                        .foregroundColor(.secondary)
-                    Text("No results found")
-                        .font(.headline)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                }
-            } else {
-                List {
-                    // Games Section
-                    if viewModel.gameCount > 0 {
-                        Section {
-                            ForEach(viewModel.items.filter { $0.type == .GAME }) { item in
-                                NavigationLink(destination: GameFamilyRouter(title: item.title)) {
-                                    SearchResultRow(item: item)
-                                }
-                            }
-                        } header: {
-                            HStack {
-                                Image(systemName: "gamecontroller.fill")
-                                    .foregroundColor(.blue)
-                                Text("Games (\(viewModel.gameCount))")
-                            }
-                        }
-                    }
-
-                    // Bundles Section
-                    if viewModel.bundleCount > 0 {
-                        Section {
-                            ForEach(viewModel.items.filter { $0.type == .BUNDLE }) { item in
-                                NavigationLink(destination: BundleDetailView(bundleId: item.id)) {
-                                    SearchResultRow(item: item)
-                                }
-                            }
-                        } header: {
-                            HStack {
-                                Image(systemName: "shippingbox.fill")
-                                    .foregroundColor(.purple)
-                                Text("Bundles (\(viewModel.bundleCount))")
-                            }
-                        }
-                    }
-
-                    // DLCs Section
-                    if viewModel.dlcCount > 0 {
-                        Section {
-                            ForEach(viewModel.items.filter { $0.type == .DLC }) { item in
-                                NavigationLink(destination: DLCDetailView(dlcId: item.id)) {
-                                    SearchResultRow(item: item)
-                                }
-                            }
-                        } header: {
-                            HStack {
-                                Image(systemName: "puzzlepiece.extension.fill")
-                                    .foregroundColor(.orange)
-                                Text("DLCs (\(viewModel.dlcCount))")
-                            }
-                        }
-                    }
-                }
-                .listStyle(.insetGrouped)
-            }
-        }
-    }
-}
-
-private struct SearchResultRow: View {
-    let item: GlobalSearchItem
-
-    var iconName: String {
-        switch item.type {
-        case .GAME: return "gamecontroller.fill"
-        case .BUNDLE: return "shippingbox.fill"
-        case .DLC: return "puzzlepiece.extension.fill"
-        }
-    }
-
-    var iconColor: Color {
-        switch item.type {
-        case .GAME: return .blue
-        case .BUNDLE: return .purple
-        case .DLC: return .orange
-        }
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            CachedImageFixed(
-                url: item.coverUrl,
-                width: 50,
-                height: 50,
-                placeholderIcon: iconName
-            )
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(item.title)
-                    .font(.headline)
-                    .lineLimit(1)
-
-                if let slugs = item.platformSlugs, !slugs.isEmpty {
-                    // Platform icons stay compact where name lists would truncate
-                    HStack(spacing: 5) {
-                        if let typeLabel = item.typeLabel {
-                            Text(typeLabel)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        ForEach(slugs, id: \.self) { slug in
-                            PlatformIcon(slug: slug, size: 16)
-                        }
-                        if let year = item.releaseYear {
-                            Text(verbatim: "· \(year)")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                } else if let subtitle = item.subtitle {
-                    Text(subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-
-            Spacer()
-        }
-    }
-}
 
 // MARK: - Game Filters Sheet
 
