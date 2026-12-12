@@ -103,6 +103,8 @@ final class AdminPager<Item: Identifiable> {
         self.fetch = fetch
         generation += 1
         let mine = generation
+        // No "Load more" until this lands: it would page the new search from the old cursor
+        hasMore = false
         if items.isEmpty { phase = .loading }
         do {
             let page = try await fetch(nil)
@@ -112,7 +114,8 @@ final class AdminPager<Item: Identifiable> {
             hasMore = page.next != nil
             phase = .ready
         } catch is CancellationError {
-            return
+            // The rows on screen are still the old ones, so their cursor still pages them
+            if mine == generation { hasMore = cursor != nil }
         } catch {
             guard mine == generation else { return }
             phase = .failed(error.localizedDescription)
