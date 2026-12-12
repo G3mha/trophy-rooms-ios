@@ -148,6 +148,10 @@ private struct SearchResultsView: View {
         Group {
             if viewModel.isLoading && !viewModel.hasResults {
                 CabinetLoadingView("Searching")
+            } else if let error = viewModel.errorMessage, !viewModel.hasResults {
+                ErrorStateView(error) {
+                    Task { await viewModel.search(query: query) }
+                }
             } else if !viewModel.hasResults && !viewModel.isLoading {
                 ContentUnavailableView.search(text: query)
             } else {
