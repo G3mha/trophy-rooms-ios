@@ -15,13 +15,7 @@ struct DLCBadge: View {
 // MARK: - DLCType Badge Extension
 
 extension DLCType {
-    var badgeColor: Color {
-        switch self {
-        case .DLC: return Cabinet.Tint.info
-        case .EXPANSION: return Cabinet.Tint.violet
-        case .FREE_UPDATE: return Cabinet.Tint.positive
-        }
-    }
+    var badgeColor: Color { Theme.text2 }
 }
 
 #Preview {

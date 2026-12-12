@@ -16,16 +16,7 @@ struct GameTypeBadge: View {
 // MARK: - GameType Badge Extension
 
 extension GameType {
-    var badgeColor: Color {
-        switch self {
-        case .BASE_GAME: return Cabinet.Tint.info
-        case .FANGAME: return Cabinet.Tint.warm
-        case .ROM_HACK: return Cabinet.Tint.violet
-        case .MOD: return Cabinet.Tint.violet
-        case .DLC: return Cabinet.Tint.positive
-        case .EXPANSION: return Cabinet.Tint.info
-        }
-    }
+    var badgeColor: Color { Theme.text2 }
 
     var badgeIcon: String? {
         switch self {

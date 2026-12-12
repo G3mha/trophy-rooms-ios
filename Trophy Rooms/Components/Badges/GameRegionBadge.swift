@@ -16,14 +16,7 @@ struct GameRegionBadge: View {
 // MARK: - GameRegion Badge Extension
 
 extension GameRegion {
-    var badgeColor: Color {
-        switch self {
-        case .NTSC_U: return Cabinet.Tint.info
-        case .PAL: return Cabinet.Tint.positive
-        case .NTSC_J: return Cabinet.Tint.alert
-        case .OTHER: return Cabinet.Tint.muted
-        }
-    }
+    var badgeColor: Color { Theme.text2 }
 }
 
 #Preview {

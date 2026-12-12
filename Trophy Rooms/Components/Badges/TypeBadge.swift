@@ -25,9 +25,8 @@ struct TypeBadge: View {
         self.style = style
     }
 
-    /// Delegates to `Tag` so every type-specific badge in the app inherits
-    /// the one tag treatment. The legacy `style` is kept for call-site
-    /// compatibility but no longer changes the shape.
+    /// Delegates to `Tag`, so every type-specific badge is plain `text2` text.
+    /// `color` and `style` are kept so callers compile, and are ignored.
     var body: some View {
         Tag(text, icon: icon, tint: color)
     }
@@ -47,27 +46,27 @@ extension BadgeType {
 
 #Preview("Tinted Style") {
     HStack {
-        TypeBadge("DLC", color: Cabinet.Tint.info)
-        TypeBadge("Expansion", color: Cabinet.Tint.violet)
-        TypeBadge("Free", color: Cabinet.Tint.positive)
+        TypeBadge("DLC", color: Theme.text2)
+        TypeBadge("Expansion", color: Theme.text2)
+        TypeBadge("Free", color: Theme.text2)
     }
     .padding()
 }
 
 #Preview("Filled Style") {
     HStack {
-        TypeBadge("DLC", color: Cabinet.Tint.info, style: .filled)
-        TypeBadge("Expansion", color: Cabinet.Tint.violet, style: .filled)
-        TypeBadge("Free", color: Cabinet.Tint.positive, style: .filled)
+        TypeBadge("DLC", color: Theme.text2, style: .filled)
+        TypeBadge("Expansion", color: Theme.text2, style: .filled)
+        TypeBadge("Free", color: Theme.text2, style: .filled)
     }
     .padding()
 }
 
 #Preview("With Icons") {
     HStack {
-        TypeBadge("Playing", icon: "play.circle", color: Cabinet.Tint.positive)
-        TypeBadge("Completed", icon: "checkmark.circle", color: Cabinet.Tint.violet)
-        TypeBadge("PS5", icon: "gamecontroller", color: Cabinet.Tint.info)
+        TypeBadge("Playing", icon: "play.circle", color: Theme.text2)
+        TypeBadge("Completed", icon: "checkmark.circle", color: Theme.text2)
+        TypeBadge("PS5", icon: "gamecontroller", color: Theme.text2)
     }
     .padding()
 }

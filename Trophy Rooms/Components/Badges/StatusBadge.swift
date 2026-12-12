@@ -16,15 +16,7 @@ struct GameStatusBadge: View {
 // MARK: - GameStatus Badge Color Extension
 
 extension GameStatus {
-    var badgeColor: Color {
-        switch self {
-        case .BACKLOG: return Cabinet.Tint.info
-        case .PLAYING: return Cabinet.Tint.positive
-        case .PAUSED: return Cabinet.Tint.warm
-        case .COMPLETED: return Cabinet.Tint.violet
-        case .DROPPED: return Cabinet.Tint.muted
-        }
-    }
+    var badgeColor: Color { Theme.text2 }
 }
 
 #Preview {

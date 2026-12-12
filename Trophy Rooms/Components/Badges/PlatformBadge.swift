@@ -14,7 +14,7 @@ struct PlatformTypeBadge: View {
         TypeBadge(
             name,
             icon: "gamecontroller",
-            color: .secondary
+            color: Theme.text2
         )
     }
 }
@@ -27,7 +27,7 @@ struct GameVersionBadge: View {
         TypeBadge(
             name,
             icon: "square.stack.3d.up",
-            color: Cabinet.Tint.violet
+            color: Theme.text2
         )
     }
 }

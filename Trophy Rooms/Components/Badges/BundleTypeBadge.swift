@@ -15,14 +15,7 @@ struct BundleBadge: View {
 // MARK: - BundleType Badge Extension
 
 extension BundleType {
-    var badgeColor: Color {
-        switch self {
-        case .BUNDLE: return Cabinet.Tint.info
-        case .SEASON_PASS: return Cabinet.Tint.warm
-        case .COLLECTION: return Cabinet.Tint.violet
-        case .SUBSCRIPTION: return Cabinet.Tint.positive
-        }
-    }
+    var badgeColor: Color { Theme.text2 }
 }
 
 #Preview {
