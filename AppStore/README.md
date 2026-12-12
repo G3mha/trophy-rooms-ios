@@ -53,7 +53,16 @@ headless at an exact pixel canvas, and loads Hanken Grotesk from Google Fonts,
 so it needs a network connection. Takes about 20 seconds. No Python packages
 are required.
 
-**3. Upload** everything in `generator/upload/` to App Store Connect.
+**3. Upload** with fastlane, from the repo root:
+
+```bash
+fastlane cards version:"2.0.0"
+```
+
+That replaces the screenshots on a version that isn't live yet and creates the
+version if needed. Apple won't change a live version's screenshots. It touches
+nothing else. At release, `fastlane store` uploads the same cards along with
+the release notes.
 
 ## Why two sizes
 
