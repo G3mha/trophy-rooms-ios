@@ -208,6 +208,8 @@ struct TypedPrice {
     /// A saved price as the field starts with it: "25" or "24.99"
     static func text(_ value: Double?) -> String {
         guard let value else { return "" }
-        return value == value.rounded() ? String(Int(value)) : String(format: "%.2f", value)
+        // Int(exactly:) is nil past Int.max, where Int(_:) would trap on a 19-digit price
+        if value == value.rounded(), let whole = Int(exactly: value) { return String(whole) }
+        return String(format: "%.2f", value)
     }
 }

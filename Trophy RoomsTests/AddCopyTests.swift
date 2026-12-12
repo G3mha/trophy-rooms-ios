@@ -286,5 +286,8 @@ struct AddCopyTests {
         #expect(!TypedPrice("-5").isValid)
         #expect(TypedPrice.text(25) == "25")
         #expect(TypedPrice.text(24.5) == "24.50")
+        // Past Int.max a whole price still reads back, without trapping
+        #expect(TypedPrice.text(Double(Int.max)) == "9223372036854775808.00")
+        #expect(TypedPrice(TypedPrice.text(1e19)).value == 1e19)
     }
 }
