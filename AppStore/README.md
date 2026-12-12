@@ -12,7 +12,7 @@ AppStore/
 ├── listing.md          copy for the product page (verified under Apple's limits)
 ├── review-notes.md     what goes in App Review Information
 └── generator/
-    ├── generate.py     builds all 10 promo cards, then the upload-sized set
+    ├── generate.py     builds the 11 promo cards, then the upload-sized set
     ├── out/            (ignored) full-size cards + the HTML each was rendered from
     └── upload/         (ignored) resized to the exact dimensions ASC accepts
 shots/                  (ignored) raw simulator screenshots - the only manual input
@@ -21,7 +21,7 @@ shots/                  (ignored) raw simulator screenshots - the only manual in
 ## Rebuilding
 
 **1. Retake the screenshots.** Run the app in the simulator and capture the
-eleven shots below into `AppStore/shots/`. Names matter - `generate.py` looks
+twelve shots below into `AppStore/shots/`. Names matter - `generate.py` looks
 them up by filename.
 
 | iPhone (6.9", e.g. 16 Pro Max) | iPad (13", e.g. Pro M4) |
@@ -29,12 +29,17 @@ them up by filename.
 | `ip-home.png` | `ipad-home.png` |
 | `ip-library.png` | `ipad-library.png` |
 | `ip-collection.png` | `ipad-collection.png` |
-| `ip-journal.png` | `ipad-trophies.png` |
-| `ip-logplay.png` | `ipad-detail.png` |
+| `ip-trophies.png` | `ipad-trophies.png` |
+| `ip-journal.png` | `ipad-detail.png` |
+| `ip-logplay.png` | |
 | `ip-detail.png` | |
 
-Sign in as the demo account first so no screen looks empty, and re-run the
-backend's `scripts/seed-demo-account.ts` beforehand - the play streak decays,
+Production has no data until launch day, so the current shots (2026-12-12) came
+from the catalog-model Debug build running against a local API, signed in as
+the App Review demo account. That account was seeded with
+`seed-demo-account.catalog.ts`, the catalog model's version of the backend's
+`scripts/seed-demo-account.ts`. It isn't committed yet; a copy sits next to the
+shots. Re-run the seed right before you retake them: the play streak decays,
 and a screenshot showing a 0-day streak undersells the feature.
 
 **2. Build the cards.**
@@ -44,7 +49,8 @@ python3 AppStore/generator/generate.py
 ```
 
 Needs Google Chrome at the standard `/Applications` path; it renders each card
-headless at an exact pixel canvas. Takes about 40 seconds. No Python packages
+headless at an exact pixel canvas, and loads Hanken Grotesk from Google Fonts,
+so it needs a network connection. Takes about 20 seconds. No Python packages
 are required.
 
 **3. Upload** everything in `generator/upload/` to App Store Connect.
@@ -59,10 +65,21 @@ step; use `upload/`, not `out/`.
 
 ## Design
 
-The cards follow the trophy cabinet identity - walnut ground, Anton display
-type with a hard crimson offset, Yellowtail script accents, engraved brass
-plaques, and backlit trophy silhouettes. See
-`.claude/skills/trophy-cabinet-design/SKILL.md`.
+The cards use the app's "let the art do it" look, from
+`.claude/skills/trophy-rooms-design/SKILL.md`. The ground is the app's
+near-black (`#0b0b0c`), and the screenshots bring all the color. Each card has
+a sentence-case headline in Archivo Expanded, loaded from the app's own
+`Trophy Rooms/ArchivoExpandedDisplay.ttf`, and one plain line under it in
+Hanken Grotesk. The device is a plain dark bezel with a hairline ring and no
+shadow.
+
+The copy comes from `listing.md`. Keep it plain: no em dashes, no hype, and no
+number that a screenshot contradicts. The Home shot shows the local catalog's
+game count, which isn't the listing's "more than 28,000", so the Home card
+quotes no number.
+
+The logo isn't on the cards. Its trophies carry other companies' platform
+marks, and the store already shows the app icon next to the screenshots.
 
 Each card composes the device at a different angle, offset and scale so the set
 reads as a series rather than one template repeated. Keep that variety if you
