@@ -433,39 +433,6 @@ enum BuylistSortOption: String, CaseIterable, Identifiable, SortOptionProtocol {
     }
 }
 
-// MARK: - Library Sort Option
-
-enum LibrarySortOption: String, CaseIterable, Identifiable, SortOptionProtocol {
-    case titleAsc = "TITLE_ASC"
-    case titleDesc = "TITLE_DESC"
-    case statusAsc = "STATUS_ASC"
-    case statusDesc = "STATUS_DESC"
-    case dateAddedDesc = "ADDED_AT_DESC"
-    case dateAddedAsc = "ADDED_AT_ASC"
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .titleAsc: return "Title (A-Z)"
-        case .titleDesc: return "Title (Z-A)"
-        case .statusAsc: return "Status (Backlog first)"
-        case .statusDesc: return "Status (Completed first)"
-        case .dateAddedDesc: return "Date Added (Newest)"
-        case .dateAddedAsc: return "Date Added (Oldest)"
-        }
-    }
-
-    var shortTitle: String {
-        switch self {
-        case .titleAsc, .titleDesc: return "Title"
-        case .statusAsc, .statusDesc: return "Status"
-        case .dateAddedDesc: return "Newest"
-        case .dateAddedAsc: return "Oldest"
-        }
-    }
-}
-
 // MARK: - Collection Sort Option
 
 enum CollectionSortOption: String, CaseIterable, Identifiable, SortOptionProtocol {
@@ -694,12 +661,6 @@ enum GameStatus: String, Codable, CaseIterable {
     }
 }
 
-struct LibraryBundleRef: Codable, Identifiable {
-    let id: String
-    let name: String
-    let coverUrl: String?
-}
-
 // MARK: - Play Journal Models
 
 struct PlayStats: Codable {
@@ -717,24 +678,6 @@ func formatPlayMinutes(_ minutes: Int) -> String {
     if hours > 0 && mins > 0 { return "\(hours)h \(mins)m" }
     if hours > 0 { return "\(hours)h" }
     return "\(mins)m"
-}
-
-struct LibraryItem: Codable, Identifiable {
-    let id: String
-    let gameId: String
-    let gameTitle: String
-    let gameCoverUrl: String?
-    let gameDescription: String?
-    let achievementCount: Int
-    let platformId: String?
-    let platformName: String?
-    let platformSlug: String?
-    let gameVersionId: String?
-    let gameVersionName: String?
-    let status: GameStatus
-    let bundles: [LibraryBundleRef]?
-    let addedAt: String
-    let updatedAt: String
 }
 
 // MARK: - Collection Models
@@ -998,20 +941,6 @@ struct GameProgressResponse: Decodable {
 
 // MARK: - Library Responses
 
-struct LibraryResponse: Codable {
-    let myGamesByStatus: [LibraryItem]
-}
-
-struct GameStatusInfo: Decodable {
-    let status: GameStatus
-    let platformId: String?
-    let gameVersionId: String?
-}
-
-struct GameStatusResponse: Decodable {
-    let getGameStatus: GameStatusInfo?
-}
-
 struct SetGameStatusResponse: Decodable {
     let setGameStatus: SetGameStatusResult
 }
@@ -1021,14 +950,6 @@ struct SetGameStatusResult: Decodable {
     let status: GameStatus?
     let platformId: String?
     let gameVersionId: String?
-}
-
-struct ClearGameStatusResponse: Decodable {
-    let clearGameStatus: ClearStatusResult
-}
-
-struct ClearStatusResult: Decodable {
-    let success: Bool
 }
 
 // MARK: - Collection Responses
