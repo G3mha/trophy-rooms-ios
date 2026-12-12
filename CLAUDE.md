@@ -51,6 +51,13 @@ git push origin main
 
 ## Visual Identity
 
-All visual/branding work follows the "trophy cabinet" design system: see
-`.claude/skills/trophy-cabinet-design/SKILL.md`. In-app: keep data UI native
-and dark; the identity enters via accents (empty states, auth sheet, headers).
+All visual work in the app follows the "let the art do it" design system:
+see `.claude/skills/trophy-rooms-design/SKILL.md`. It's native iOS in the
+website's look: near-black `Theme` tokens, hairlines instead of boxes, game
+art and the trophy tiers as the only color, Archivo for titles, headings and
+big numbers, and Apple's own chrome. The `Cabinet` names in
+`CabinetTheme.swift` are a shim for screens the catalog port hasn't rebuilt;
+don't use them in new code.
+
+The old "trophy cabinet" skill (`.claude/skills/trophy-cabinet-design`) now
+covers only the App Store cards, until they're redone from the launch build.
