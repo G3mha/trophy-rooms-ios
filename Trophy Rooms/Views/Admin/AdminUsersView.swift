@@ -91,6 +91,7 @@ struct AdminUsersView: View {
 struct UserRow: View {
     let user: AdminData.User
     @ObservedObject var viewModel: AdminUsersViewModel
+    @EnvironmentObject private var adminViewModel: AdminViewModel
     @State private var selectedRole: UserRole
     @State private var isUpdating = false
 
@@ -125,6 +126,8 @@ struct UserRow: View {
                     }
                 }
                 .pickerStyle(.menu)
+                // One tap here could take your own admin role away, with no one left to give it back
+                .disabled(user.id == adminViewModel.currentUser?.id)
                 .onChange(of: selectedRole) { _, newRole in
                     guard newRole != (user.role ?? .USER) else { return }
                     isUpdating = true
@@ -148,4 +151,5 @@ struct UserRow: View {
     NavigationStack {
         AdminUsersView()
     }
+    .environmentObject(AdminViewModel())
 }
