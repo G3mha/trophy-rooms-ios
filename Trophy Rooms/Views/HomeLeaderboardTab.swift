@@ -22,20 +22,20 @@ private struct LeaderboardSectionContent: View {
     @ObservedObject var viewModel: LeaderboardViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Leaderboard type picker
+        VStack(alignment: .leading, spacing: 8) {
+            // Leaderboard type tabs
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 18) {
                     ForEach(LeaderboardType.allCases) { type in
-                        LeaderboardTypeChip(
-                            type: type,
-                            isSelected: viewModel.selectedType == type
-                        ) {
+                        Button {
                             viewModel.selectedType = type
                             Task {
                                 await viewModel.fetchLeaderboard()
                             }
+                        } label: {
+                            FilterChip(title: type.title, isActive: viewModel.selectedType == type)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -44,8 +44,10 @@ private struct LeaderboardSectionContent: View {
             if viewModel.isLoading {
                 CabinetLoadingView("Loading leaderboard...")
             } else if let error = viewModel.errorMessage {
-                Text("Error: \(error)")
-                    .foregroundColor(.red)
+                ErrorStateView(error) {
+                    Task { await viewModel.fetchLeaderboard() }
+                }
+                .padding(.vertical, 40)
             } else if viewModel.selectedType == .fastest {
                 if viewModel.fastestEntries.isEmpty {
                     LeaderboardEmptyState()
@@ -56,7 +58,7 @@ private struct LeaderboardSectionContent: View {
                 if viewModel.entries.isEmpty {
                     LeaderboardEmptyState()
                 } else {
-                    LeaderboardPreview(entries: Array(viewModel.entries.prefix(5)), type: viewModel.selectedType)
+                    LeaderboardPreview(entries: Array(viewModel.entries.prefix(5)))
                 }
             }
         }
@@ -65,95 +67,91 @@ private struct LeaderboardSectionContent: View {
 
 private struct LeaderboardEmptyState: View {
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "chart.bar.xaxis")
-                .font(.title)
-                .foregroundColor(.secondary)
-            Text("No leaderboard data yet")
-                .font(.subheadline)
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding()
-    }
-}
-
-private struct LeaderboardTypeChip: View {
-    let type: LeaderboardType
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                Image(systemName: type.icon)
-                    .font(.caption)
-                Text(type.title)
-                    .font(.subheadline)
-                    .fontWeight(isSelected ? .semibold : .regular)
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(isSelected ? Color.blue : Cabinet.card)
-            .foregroundColor(isSelected ? .white : .primary)
-            .cornerRadius(16)
-        }
-        .buttonStyle(.plain)
+        EmptyStateView(icon: "chart.bar.xaxis", title: "No leaderboard data yet")
+            .padding(.vertical, 40)
     }
 }
 
 private struct LeaderboardPreview: View {
     let entries: [LeaderboardEntry]
-    let type: LeaderboardType
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(entries) { entry in
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 {
+                    Hairline()
+                }
                 NavigationLink(destination: UserProfileView(userId: entry.userId, userName: entry.userName)) {
-                    LeaderboardRow(entry: entry, type: type)
+                    LeaderboardRow(entry: entry)
                 }
-                if entry.id != entries.last?.id {
-                    Divider()
-                        .padding(.leading, 60)
-                }
+                .buttonStyle(.plain)
             }
         }
-        .background(Cabinet.card)
-        .cornerRadius(12)
     }
 }
 
-private struct LeaderboardRow: View {
-    let entry: LeaderboardEntry
-    let type: LeaderboardType
+/// Rank, avatar and name: the start of every leaderboard row
+private struct LeaderboardPlayer: View {
+    @EnvironmentObject private var authManager: AuthManager
+    let rank: Int
+    let userId: String
+    let userName: String?
+    let displayName: String
 
-    var valueLabel: String {
-        switch type {
-        case .trophies: return "\(entry.value)"
-        case .achievements: return "\(entry.value)"
-        case .games: return "\(entry.value)"
-        case .fastest: return ""
+    private var isYou: Bool {
+        userId.lowercased() == authManager.userId
+    }
+
+    /// The top three take the tier colors; that's the only colored rank
+    private var rankColor: Color {
+        switch rank {
+        case 1: return Theme.gold
+        case 2: return Theme.silver
+        case 3: return Theme.bronze
+        default: return Theme.text3
         }
     }
 
     var body: some View {
         HStack(spacing: 12) {
-            RankBadge(rank: entry.rank)
+            Text("\(rank)")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(rankColor)
+                .frame(minWidth: 24, alignment: .leading)
 
-            Text(entry.displayName)
-                .font(.subheadline)
-                .foregroundColor(.primary)
-                .lineLimit(1)
+            ProfileAvatar(url: nil, name: userName, userId: userId, size: 32)
 
-            Spacer()
-
-            Text(valueLabel)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundColor(.blue)
+            HStack(spacing: 4) {
+                Text(displayName)
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(1)
+                if isYou {
+                    Text("(you)")
+                        .foregroundStyle(Theme.text3)
+                        .fixedSize()
+                }
+            }
+            .font(.subheadline)
         }
-        .padding(.horizontal, 12)
+    }
+}
+
+private struct LeaderboardRow: View {
+    let entry: LeaderboardEntry
+
+    var body: some View {
+        HStack(spacing: 12) {
+            LeaderboardPlayer(rank: entry.rank, userId: entry.userId, userName: entry.userName, displayName: entry.displayName)
+
+            Spacer(minLength: 8)
+
+            Text("\(entry.value)")
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.text)
+        }
         .padding(.vertical, 10)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -162,18 +160,16 @@ private struct FastestCompletionsPreview: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(entries) { entry in
+            ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
+                if index > 0 {
+                    Hairline()
+                }
                 NavigationLink(destination: UserProfileView(userId: entry.userId, userName: entry.userName)) {
                     FastestRow(entry: entry)
                 }
-                if entry.id != entries.last?.id {
-                    Divider()
-                        .padding(.leading, 60)
-                }
+                .buttonStyle(.plain)
             }
         }
-        .background(Cabinet.card)
-        .cornerRadius(12)
     }
 }
 
@@ -195,57 +191,24 @@ private struct FastestRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RankBadge(rank: entry.rank)
-
             VStack(alignment: .leading, spacing: 2) {
-                Text(entry.displayName)
-                    .font(.subheadline)
-                    .foregroundColor(.primary)
-                    .lineLimit(1)
+                LeaderboardPlayer(rank: entry.rank, userId: entry.userId, userName: entry.userName, displayName: entry.displayName)
                 Text(entry.gameTitle)
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundStyle(Theme.text2)
                     .lineLimit(1)
+                    // Lines up under the name: rank (24) + gap + avatar (32) + gap
+                    .padding(.leading, 24 + 12 + 32 + 12)
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
             Text(formattedTime)
-                .font(.subheadline)
-                .fontWeight(.semibold)
-                .foregroundColor(.blue)
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.text)
         }
-        .padding(.horizontal, 12)
         .padding(.vertical, 10)
-    }
-}
-
-private struct RankBadge: View {
-    let rank: Int
-
-    var backgroundColor: Color {
-        switch rank {
-        case 1: return Color(red: 1.0, green: 0.843, blue: 0.0)
-        case 2: return Color(red: 0.753, green: 0.753, blue: 0.753)
-        case 3: return Color(red: 0.804, green: 0.498, blue: 0.196)
-        default: return Color(.systemGray5)
-        }
-    }
-
-    var textColor: Color {
-        switch rank {
-        case 1, 2, 3: return .black
-        default: return .primary
-        }
-    }
-
-    var body: some View {
-        Text("\(rank)")
-            .font(.caption)
-            .fontWeight(.bold)
-            .foregroundColor(textColor)
-            .frame(width: 28, height: 28)
-            .background(backgroundColor)
-            .clipShape(Circle())
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
