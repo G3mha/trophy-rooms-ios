@@ -237,8 +237,9 @@ final class AddCopyModel {
 
     /// To the product form, holding the release and a barcode nobody has yet
     func createProduct(barcode: String?) {
-        if let form {
-            // A product this flow already added keeps its own barcode
+        // A product this flow already added is reopened, not added again, unless
+        // the barcode is another box's: then it's a new product, not an edit of that one
+        if let form, form.isNew || barcode == nil || barcode == form.draft.barcode {
             if form.isNew, let barcode { form.draft.barcode = barcode }
         } else {
             form = ProductFormModel(draft: ProductDraft(release: release?.release, barcode: barcode))
