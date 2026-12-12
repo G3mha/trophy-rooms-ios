@@ -512,11 +512,8 @@ struct CollectionView: View {
     private func destinationView(for item: BuylistItem) -> some View {
         switch item.itemType {
         case .GAME:
-            if let gameId = item.gameId {
-                GameDetailView(gameId: gameId)
-            } else {
-                Text("Game not found")
-            }
+            // catalog-port: replaced in Task 6
+            NotPortedView(title: item.displayTitle)
         case .DLC:
             Text("DLC: \(item.displayTitle)")
         case .BUNDLE:
@@ -1174,7 +1171,8 @@ private struct CollectionItemsGrid: View {
                     }
                 case .bundleGame(let family, _):
                     NavigationLink(
-                        destination: GameFamilyRouter(title: family.title)
+                        // catalog-port: replaced in Task 6
+                        destination: NotPortedView(title: family.title)
                             .navigationTransition(.zoom(sourceID: cell.id, in: zoomNamespace))
                     ) {
                         GameCoverCell(coverUrl: family.coverUrl, title: family.title) {
@@ -1384,7 +1382,8 @@ private struct CollectionGridCell: View {
 
     var body: some View {
         NavigationLink(
-            destination: GameDetailView(gameId: item.gameId ?? "")
+            // catalog-port: replaced in Task 6
+            destination: NotPortedView(title: item.displayTitle)
                 .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
         ) {
             GameCoverCell(coverUrl: item.displayCoverUrl, title: item.displayTitle) {
@@ -1518,11 +1517,8 @@ private struct BuylistGridCell: View {
     private var destination: some View {
         switch item.itemType {
         case .GAME:
-            if let gameId = item.gameId {
-                GameDetailView(gameId: gameId)
-            } else {
-                Text("Game not found")
-            }
+            // catalog-port: replaced in Task 6
+            NotPortedView(title: item.displayTitle)
         case .DLC:
             Text("DLC: \(item.displayTitle)")
         case .BUNDLE:

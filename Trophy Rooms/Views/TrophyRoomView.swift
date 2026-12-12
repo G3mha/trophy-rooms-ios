@@ -41,7 +41,8 @@ struct TrophyRoomView: View {
                                 }
 
                                 ForEach(progressViewModel.completedGames) { progress in
-                                    NavigationLink(destination: GameFamilyRouter(title: progress.gameTitle)) {
+                                    // catalog-port: replaced in Task 7
+                                    NavigationLink(destination: NotPortedView(title: progress.gameTitle)) {
                                         CompletedGameCard(progress: progress)
                                     }
                                     .buttonStyle(.plain)
@@ -65,7 +66,8 @@ struct TrophyRoomView: View {
                                 }
 
                                 ForEach(progressViewModel.inProgressGames) { progress in
-                                    NavigationLink(destination: GameFamilyRouter(title: progress.gameTitle)) {
+                                    // catalog-port: replaced in Task 7
+                                    NavigationLink(destination: NotPortedView(title: progress.gameTitle)) {
                                         GameProgressCard(progress: progress)
                                     }
                                     .buttonStyle(.plain)

@@ -64,7 +64,8 @@ struct BundleDetailView: View {
 
                                 ForEach(games) { game in
                                     NavigationLink {
-                                        GameFamilyRouter(title: game.title)
+                                        // catalog-port: replaced in Task 6
+                                        NotPortedView(title: game.title)
                                     } label: {
                                         BundleGameFamilyRow(gameFamily: game)
                                     }

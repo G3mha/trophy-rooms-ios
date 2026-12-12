@@ -163,7 +163,8 @@ private struct SearchResultsView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 32) {
                         resultSection("Games", gameItems) { item in
-                            GameFamilyRouter(title: item.title)
+                            // catalog-port: replaced in Task 4
+                            NotPortedView(title: item.title)
                         }
                         resultSection("Bundles", bundleItems) { item in
                             BundleDetailView(bundleId: item.id)

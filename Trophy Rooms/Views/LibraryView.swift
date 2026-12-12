@@ -561,7 +561,8 @@ private struct LibraryGridCell: View {
 
     var body: some View {
         NavigationLink(
-            destination: GameDetailView(gameId: item.gameId)
+            // catalog-port: replaced in Task 5
+            destination: NotPortedView(title: item.gameTitle)
                 .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
         ) {
             GameCoverCell(coverUrl: item.gameCoverUrl, title: item.gameTitle) {

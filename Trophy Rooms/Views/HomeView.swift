@@ -304,7 +304,8 @@ private struct GamesGridTab: View {
                         ForEach(filteredGameGroups) { group in
                             if group.isSingleGame, let game = group.games.first {
                                 NavigationLink(
-                                    destination: GameDetailView(gameId: game.id)
+                                    // catalog-port: replaced in Task 4
+                                    destination: NotPortedView(title: game.title)
                                         .navigationTransition(.zoom(sourceID: group.id, in: zoomNamespace))
                                 ) {
                                     GameCoverWithContextMenu(
@@ -319,7 +320,8 @@ private struct GamesGridTab: View {
                                 .matchedTransitionSource(id: group.id, in: zoomNamespace)
                             } else {
                                 NavigationLink(
-                                    destination: GameFamilyView(title: group.title)
+                                    // catalog-port: replaced in Task 4
+                                    destination: NotPortedView(title: group.title)
                                         .navigationTransition(.zoom(sourceID: group.id, in: zoomNamespace))
                                 ) {
                                     GameCoverCell(coverUrl: group.coverUrl, title: group.title) {

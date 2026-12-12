@@ -128,7 +128,8 @@ struct DerivativeRow: View {
     let derivative: DerivativeGame
 
     var body: some View {
-        NavigationLink(destination: GameDetailView(gameId: derivative.id)) {
+        // catalog-port: nothing shows this row any more; Task 9 deletes it
+        NavigationLink(destination: NotPortedView(title: derivative.title)) {
             RelatedItemRow(
                 coverUrl: derivative.coverUrl,
                 title: derivative.title,
