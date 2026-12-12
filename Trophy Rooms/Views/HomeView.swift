@@ -131,7 +131,8 @@ struct HomeView: View {
         .task {
             async let shelves: Void = shelvesViewModel.load()
             await browseViewModel.fetchPlatforms()
-            await browseViewModel.reload(filters)
+            // This runs again on every return to Home: a loaded grid keeps its pages and scroll place
+            if browseViewModel.games.isEmpty { await browseViewModel.reload(filters) }
             await leaderboardViewModel.fetchLeaderboard()
             await activityViewModel.fetchActivity()
             await shelves
