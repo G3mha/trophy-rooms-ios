@@ -179,7 +179,8 @@ final class DLCDetailViewModel {
         if runId == nil { runId = await start(release)?.id }
         guard let runId, let result = await runTick.tick(achievementId: achievementId, earned: earned, runId: runId) else { return }
         save(result.run)
-        trophy = result.trophy
+        // The viewer may have picked another release while the tick was in flight
+        if releaseId == release.id { trophy = result.trophy }
     }
 
     private func start(_ release: Release) async -> Run? {
