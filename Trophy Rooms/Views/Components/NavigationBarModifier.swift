@@ -29,7 +29,12 @@ struct NavigationBarModifier: ViewModifier {
                         Button {
                             showUserMenu = true
                         } label: {
-                            ProfileImage(imageUrl: authManager.avatarURL)
+                            ProfileAvatar(
+                                url: authManager.avatarURL,
+                                name: authManager.displayName,
+                                userId: authManager.userId ?? "",
+                                size: 30
+                            )
                         }
                         .accessibilityLabel("Account")
                     }
@@ -52,22 +57,6 @@ struct NavigationBarModifier: ViewModifier {
     }
 }
 
-// Custom profile image view
-private struct ProfileImage: View {
-    let imageUrl: String?
-    var size: CGFloat = 30
-
-    var body: some View {
-        RemoteImage(url: imageUrl) {
-            Image(systemName: "person.circle.fill")
-                .resizable()
-                .foregroundColor(.gray)
-        }
-        .frame(width: size, height: size)
-        .clipShape(Circle())
-    }
-}
-
 // User menu sheet
 private struct UserMenuSheet: View {
     @EnvironmentObject private var authManager: AuthManager
@@ -86,7 +75,12 @@ private struct UserMenuSheet: View {
                 Section {
                     if authManager.isSignedIn {
                         VStack(spacing: 16) {
-                            ProfileImage(imageUrl: authManager.avatarURL, size: 80)
+                            ProfileAvatar(
+                                url: authManager.avatarURL,
+                                name: authManager.displayName,
+                                userId: authManager.userId ?? "",
+                                size: 80
+                            )
 
                             VStack(spacing: 4) {
                                 if let name = authManager.displayName {

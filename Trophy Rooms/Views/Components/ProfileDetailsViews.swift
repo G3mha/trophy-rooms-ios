@@ -1,8 +1,7 @@
 import SwiftUI
 
-/// A profile picture, falling back to initials on the same tint the website
-/// gives that player. `framed` adds the brass ring and hard shadow used on
-/// the profile and its editor.
+/// A round profile picture, falling back to initials on `surface`, like the
+/// web's UserAvatar. `framed` is kept so callers compile, and is ignored.
 struct ProfileAvatar: View {
     let url: String?
     let name: String?
@@ -12,62 +11,28 @@ struct ProfileAvatar: View {
 
     var body: some View {
         RemoteImage(url: url) {
-            ZStack {
-                Circle().fill(Self.tint(name: name, userId: userId))
-                Text(initials)
-                    .font(Cabinet.display(size * 0.36))
-                    .foregroundColor(Cabinet.ink)
-            }
+            Text(initials)
+                .font(.system(size: size * 0.38, weight: .semibold))
+                .foregroundStyle(Theme.text)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Theme.surface)
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay {
-            if framed {
-                Circle().strokeBorder(Cabinet.brass, lineWidth: 3)
-            }
-        }
-        .background {
-            if framed {
-                Circle().fill(Cabinet.ink).offset(x: 4, y: 4)
-            }
-        }
         .accessibilityHidden(true)
     }
 
+    /// The web's getInitials: first and last word, else the first two
+    /// letters, else the end of the id (ids share a common prefix)
     private var initials: String {
-        if let name, !name.isEmpty {
+        if let name, !name.trimmingCharacters(in: .whitespaces).isEmpty {
             let parts = name.split(separator: " ")
-            if parts.count >= 2 {
-                return "\(parts[0].prefix(1))\(parts[1].prefix(1))".uppercased()
+            if parts.count >= 2, let first = parts.first, let last = parts.last {
+                return "\(first.prefix(1))\(last.prefix(1))".uppercased()
             }
-            return String(name.prefix(2)).uppercased()
+            return String(name.trimmingCharacters(in: .whitespaces).prefix(2)).uppercased()
         }
         return String(userId.suffix(2)).uppercased()
-    }
-
-    private static let tints = [
-        Cabinet.brass,
-        Cabinet.Tint.info,
-        Cabinet.Tint.violet,
-        Cabinet.Tint.amber,
-        Cabinet.Tint.positive,
-        Cabinet.Tint.warm,
-        Cabinet.Tint.muted,
-    ]
-
-    /// The web's getAvatarColor (src/components/ProfileHeader.tsx), step for
-    /// step with JavaScript's number rules, so a player's initials have the
-    /// same colour on both. `<<` truncates to Int32 but the subtraction
-    /// doesn't, so the running value stays a Double between steps.
-    static func tint(name: String?, userId: String) -> Color {
-        let seed = (name?.isEmpty == false ? name! : userId)
-        var hash: Double = 0
-        for unit in seed.utf16 {
-            let shifted = Int32(truncatingIfNeeded: Int64(hash)) << 5
-            hash = Double(unit) + (Double(shifted) - hash)
-        }
-        let index = Int(abs(hash).truncatingRemainder(dividingBy: Double(tints.count)))
-        return tints[index]
     }
 }
 
