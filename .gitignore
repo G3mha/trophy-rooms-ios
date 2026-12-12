@@ -72,3 +72,6 @@ fastlane/screenshots/
 build/
 *.p8
 *.mobileprovision
+
+# Local agent workspace
+.superpowers/
