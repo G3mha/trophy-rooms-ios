@@ -22,18 +22,18 @@ private struct ActivitySectionContent: View {
     @ObservedObject var viewModel: ActivityViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // Activity filter
+        VStack(alignment: .leading, spacing: 8) {
+            // Activity filter tabs
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
+                HStack(spacing: 18) {
                     ForEach(ActivityFilter.allCases) { filter in
-                        ActivityFilterChip(
-                            filter: filter,
-                            isSelected: viewModel.selectedFilter == filter
-                        ) {
+                        Button {
                             viewModel.selectedFilter = filter
                             viewModel.applyFilter()
+                        } label: {
+                            FilterChip(title: filter.title, isActive: viewModel.selectedFilter == filter)
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -42,43 +42,17 @@ private struct ActivitySectionContent: View {
             if viewModel.isLoading {
                 CabinetLoadingView("Loading activity...")
             } else if let error = viewModel.errorMessage {
-                Text("Error: \(error)")
-                    .foregroundColor(.red)
-            } else if viewModel.activities.isEmpty {
-                VStack(spacing: 8) {
-                    Image(systemName: "clock.badge.questionmark")
-                        .font(.title)
-                        .foregroundColor(.secondary)
-                    Text("No activity yet")
-                        .font(.subheadline)
-                        .foregroundColor(.secondary)
+                ErrorStateView(error) {
+                    Task { await viewModel.fetchActivity() }
                 }
-                .frame(maxWidth: .infinity)
-                .padding()
+                .padding(.vertical, 40)
+            } else if viewModel.activities.isEmpty {
+                EmptyStateView(icon: "clock.badge.questionmark", title: "No activity yet")
+                    .padding(.vertical, 40)
             } else {
                 ActivityPreview(activities: Array(viewModel.activities.prefix(10)))
             }
         }
-    }
-}
-
-private struct ActivityFilterChip: View {
-    let filter: ActivityFilter
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(filter.title)
-                .font(.subheadline)
-                .fontWeight(isSelected ? .semibold : .regular)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(isSelected ? Color.orange : Cabinet.card)
-                .foregroundColor(isSelected ? .white : .primary)
-                .cornerRadius(16)
-        }
-        .buttonStyle(.plain)
     }
 }
 
@@ -87,17 +61,15 @@ private struct ActivityPreview: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(activities) { activity in
+            ForEach(Array(activities.enumerated()), id: \.element.id) { index, activity in
+                if index > 0 {
+                    Hairline()
+                }
                 NavigationLink(destination: UserProfileView(userId: activity.userId, userName: activity.userName)) {
                     ActivityFeedRow(activity: activity)
                 }
-                if activity.id != activities.last?.id {
-                    Divider()
-                        .padding(.leading, 56)
-                }
+                .buttonStyle(.plain)
             }
         }
-        .background(Cabinet.card)
-        .cornerRadius(12)
     }
 }
