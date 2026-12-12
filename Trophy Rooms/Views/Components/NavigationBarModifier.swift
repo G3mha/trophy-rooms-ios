@@ -197,6 +197,8 @@ private struct UserMenuSheet: View {
             .background(Theme.bg)
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
+            // A link on a screen pushed from here (View profile, a game) opens like it does on a tab
+            .routeDestinations()
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
