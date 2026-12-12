@@ -32,11 +32,14 @@ extension AchievementTier {
 /// The tier's name, uppercase, in its tier color
 struct TierBadge: View {
     let tier: AchievementTier
+    @ScaledMetric(relativeTo: .caption2) private var size: CGFloat = 11
 
     var body: some View {
         Text(tier.rawValue)
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: size, weight: .semibold))
             .tracking(1.1)
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(tier.accentColor)
             .accessibilityLabel(Text(tier.accessibilityLabel))
     }
