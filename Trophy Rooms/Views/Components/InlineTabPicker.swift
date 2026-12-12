@@ -6,8 +6,8 @@ import SwiftUI
 /// switching sections costs no vertical space at all.
 ///
 /// Deliberately has no glass background of its own: the navigation bar already
-/// provides one, and stacking a second tinted layer on top reads as muddy.
-/// The selected icon's crimson capsule is what defines the control.
+/// provides one. The selected icon is `text` with a 1pt underline; the rest
+/// are `text2`.
 struct InlineTabPicker<Tab: Hashable>: View {
     @Binding var selectedTab: Tab
     let tabs: [InlineTab<Tab>]
@@ -49,13 +49,11 @@ struct InlineTabButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(isSelected ? Theme.text : Theme.text2)
+                .padding(.vertical, 4)
+                .activeUnderline(isSelected)
                 .frame(width: 40, height: 28)
-                .background(
-                    Capsule()
-                        .fill(isSelected ? Color.accentColor.opacity(0.9) : .clear)
-                )
-                .foregroundStyle(isSelected ? Color.white : Color.secondary)
-                .contentShape(Capsule())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

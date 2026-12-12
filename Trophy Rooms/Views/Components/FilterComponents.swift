@@ -1,9 +1,22 @@
 import SwiftUI
 
-// MARK: - Filter Pill (with count badge)
+// MARK: - Active underline
 
-/// A capsule filter button with a count badge.
-/// Used for filters that show item counts (e.g., status filters, priority filters).
+extension View {
+    /// The 1pt `text` line under the active tab or filter
+    func activeUnderline(_ isActive: Bool) -> some View {
+        overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(isActive ? Theme.text : .clear)
+                .frame(height: 1)
+        }
+    }
+}
+
+// MARK: - Filter Pill (with count)
+
+/// A text filter segment with its count in `text3`; the active one is `text`
+/// with an underline. `color` is kept so callers compile, and is ignored.
 struct FilterPill: View {
     let title: String
     let count: Int
@@ -13,36 +26,29 @@ struct FilterPill: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Text(title)
-                    .font(.subheadline.weight(isSelected ? .semibold : .regular))
+                    .fontWeight(isSelected ? .semibold : .regular)
+                    .foregroundStyle(isSelected ? Theme.text : Theme.text2)
                 Text("\(count)")
-                    .font(.caption2.weight(.semibold))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        isSelected
-                            ? AnyShapeStyle(.white.opacity(0.25))
-                            : AnyShapeStyle(.fill.tertiary),
-                        in: .capsule
-                    )
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.text3)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .foregroundStyle(isSelected ? Color.white : .primary)
-            .background(
-                isSelected ? AnyShapeStyle(color) : AnyShapeStyle(.fill.secondary),
-                in: .capsule
-            )
+            .font(.subheadline)
+            .padding(.vertical, 6)
+            .activeUnderline(isSelected)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
-// MARK: - Filter Chip (simple, without count)
+// MARK: - Filter Chip (without count)
 
-/// A simple capsule filter label without count.
-/// Used for toggle filters (e.g., Sealed, Complete) and dropdown menus (e.g., Platform, Region).
+/// A text filter segment for toggles (Sealed, Complete) and menu labels
+/// (Platform, Region). `activeColor` is kept so callers compile, and is ignored.
 struct FilterChip: View {
     let title: String
     let isActive: Bool
@@ -51,13 +57,12 @@ struct FilterChip: View {
     var body: some View {
         Text(title)
             .font(.subheadline.weight(isActive ? .semibold : .regular))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 7)
-            .foregroundStyle(isActive ? Color.white : .primary)
-            .background(
-                isActive ? AnyShapeStyle(activeColor) : AnyShapeStyle(.fill.secondary),
-                in: .capsule
-            )
+            .foregroundStyle(isActive ? Theme.text : Theme.text2)
+            .padding(.vertical, 6)
+            .activeUnderline(isActive)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 }
 
@@ -73,11 +78,10 @@ struct FilterBarContainer<Content: View>: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 18) {
                 content
             }
             .padding(.horizontal)
-            .padding(.vertical, 8)
         }
     }
 }
