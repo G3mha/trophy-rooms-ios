@@ -39,16 +39,20 @@ class NetworkService {
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
         // Set auth token with timeout to prevent hanging
+        var token: String?
         do {
-            let token = try await withTimeout(seconds: 5) {
+            token = try await withTimeout(seconds: 5) {
                 await AuthManager.shared.accessToken()
             }
-            if let token = token {
-                request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            }
         } catch {
-            // If token fetch fails or times out, continue without auth
             print("NetworkService: Token fetch failed or timed out: \(error)")
+        }
+        if let token {
+            request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        } else if AuthManager.shared.isSignedIn {
+            // Sent without a token, myCollection and the like answer [], which reads
+            // as "your collection is empty"; fail so the screen offers a retry
+            throw NSError(domain: "Auth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Couldn't confirm your sign-in. Check your connection and try again."])
         }
 
         let body: [String: Any] = [
