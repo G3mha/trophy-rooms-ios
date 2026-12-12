@@ -25,7 +25,7 @@ struct AdminCSVImportSheet: View {
                         Label("Choose File", systemImage: "folder")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
                     .padding()
                 } else {
                     // Show preview
@@ -138,7 +138,7 @@ struct AdminCSVImportSheet: View {
                                     .frame(maxWidth: .infinity)
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.primary)
                         .disabled(isImporting)
                     }
                     .padding()

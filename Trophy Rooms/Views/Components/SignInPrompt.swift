@@ -19,7 +19,7 @@ struct SignInPrompt: View {
                 .font(.headline)
 
             Button("Sign In", action: onSignIn)
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primary)
 
             Spacer()
         }

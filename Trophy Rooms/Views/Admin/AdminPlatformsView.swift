@@ -58,7 +58,7 @@ struct AdminPlatformsView: View {
                     Label("Delete \(screenState.selectedIds.count)", systemImage: "trash")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primary)
                 .tint(.red)
                 .padding()
                 .background(.bar)

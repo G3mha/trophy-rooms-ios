@@ -39,7 +39,7 @@ struct EmptyStateView: View {
 
             if let actionTitle = actionTitle, let action = action {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
             }
         }
         .padding()

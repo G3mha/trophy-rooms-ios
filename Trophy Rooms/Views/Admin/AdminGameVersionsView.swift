@@ -78,7 +78,7 @@ struct AdminGameVersionsView: View {
                     Label("Delete \(nonDefaultSelectedIds.count)", systemImage: "trash")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.primary)
                 .tint(.red)
                 .padding()
                 .background(.bar)

@@ -23,7 +23,7 @@ struct ErrorStateView: View {
 
             if let retryAction = retryAction {
                 Button("Retry", action: retryAction)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.primary)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
