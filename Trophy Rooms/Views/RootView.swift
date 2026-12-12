@@ -13,6 +13,7 @@ struct RootView: View {
     @StateObject private var adminViewModel = AdminViewModel()
     @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var adminPresentationContext: AdminPresentationContext
+    @State private var deletingSuspendedAccount = false
 
     var body: some View {
         // Each tab is keyed to the signed-in user: when the account changes,
@@ -77,6 +78,15 @@ struct RootView: View {
             NavigationStack {
                 AdminDashboardView()
             }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if authManager.isSignedIn, adminViewModel.currentUser?.suspendedAt != nil {
+                SuspensionBanner(reason: adminViewModel.currentUser?.suspensionReason) { deletingSuspendedAccount = true }
+            }
+        }
+        // The account menu holds Delete account
+        .sheet(isPresented: $deletingSuspendedAccount) {
+            UserMenuSheet()
         }
         // Last, so the dashboard sheet (and the Game screens it pushes) has it too
         .environmentObject(adminViewModel)

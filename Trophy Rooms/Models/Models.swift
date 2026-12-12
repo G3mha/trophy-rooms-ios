@@ -336,6 +336,9 @@ enum UserRole: String, Codable, CaseIterable {
 struct CurrentUser: Decodable {
     let id: String
     let role: UserRole
+    /// Set while an admin has the account suspended
+    let suspendedAt: String?
+    let suspensionReason: String?
 }
 
 struct CurrentUserResponse: Decodable {

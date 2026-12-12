@@ -184,6 +184,12 @@ struct AccountView: View {
                         Text(providerError).foregroundStyle(Theme.destructive)
                     }
                 }
+
+                Section {
+                    NavigationLink("Blocked people") {
+                        BlockedPeopleView()
+                    }
+                }
             }
             .themedGroupedRows()
         }

@@ -51,6 +51,8 @@ class AdminViewModel: ObservableObject {
             me {
                 id
                 role
+                suspendedAt
+                suspensionReason
             }
         }
         """

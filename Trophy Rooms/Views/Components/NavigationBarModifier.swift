@@ -58,7 +58,7 @@ struct NavigationBarModifier: ViewModifier {
 }
 
 // User menu sheet
-private struct UserMenuSheet: View {
+struct UserMenuSheet: View {
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var adminViewModel: AdminViewModel
@@ -175,7 +175,7 @@ private struct UserMenuSheet: View {
                             Text(deleteErrorMessage)
                                 .foregroundStyle(Theme.destructive)
                         } else {
-                            Text("Deletes your sign-in and everything you've tracked: library, collection, trophies, play journal, buylist, sell list, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted.")
+                            Text("Deletes your sign-in and everything you've tracked: library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you've filed stay, without your name.")
                         }
                     }
                 }
@@ -190,7 +190,7 @@ private struct UserMenuSheet: View {
                     }
                 }
             } message: {
-                Text("This permanently deletes your account, library, collection, trophies, play journal, buylist, sell list, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. This cannot be undone.")
+                Text("This permanently deletes your account, library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you've filed stay, without your name. This cannot be undone.")
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
