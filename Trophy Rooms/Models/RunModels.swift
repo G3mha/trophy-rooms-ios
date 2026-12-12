@@ -122,6 +122,19 @@ enum RunSubscription: String, Codable, CaseIterable {
     }
 }
 
+/// Time logged on a run, on a day picked by the player and saved at 00:00 UTC
+struct PlaySession: Codable, Identifiable {
+    let id: String
+    let playedOn: String?
+    let minutes: Int?
+    let notes: String?
+    let createdAt: String?
+    let run: Run?
+
+    /// The "yyyy-MM-dd" day it was played
+    var dayKey: String { String((playedOn ?? "").prefix(10)) }
+}
+
 /// A product the user owns
 struct Copy: Codable, Identifiable {
     let id: String

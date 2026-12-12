@@ -2,23 +2,23 @@ import SwiftUI
 
 // MARK: - Log Play Sheet
 
-/// Quick session logger: pick a game from the likelihood-sorted carousel,
-/// tap a duration chip, log. Date defaults to today with a one-tap
-/// "Yesterday" and a calendar fallback.
+/// Logs a session on a run: pick one of the viewer's runs (playing first, then
+/// the ones logged lately) or start one in the run editor, tap a duration, log.
+/// The day defaults to today, with "Yesterday" one tap away and a calendar
+/// for any other.
 struct LogPlaySheet: View {
     @Environment(\.dismiss) private var dismiss
-    let preselectedGame: PlaySessionGame?
-    var onLogged: (() -> Void)?
+    let model: PlayJournalViewModel
 
-    @StateObject private var journalViewModel = PlayJournalViewModel()
-    @StateObject private var libraryViewModel = LibraryViewModel()
-    @State private var selectedGame: PlaySessionGame?
+    @State private var selectedRunId: String?
     @State private var minutes = 60
     @State private var dayChoice: DayChoice = .today
     @State private var customDate = Date()
     @State private var notes = ""
     @State private var searchText = ""
     @State private var isSaving = false
+    @State private var error: String?
+    @State private var startsRun = false
 
     enum DayChoice: String, CaseIterable {
         case today = "Today"
@@ -29,70 +29,47 @@ struct LogPlaySheet: View {
     private var playedOnDate: Date {
         switch dayChoice {
         case .today: return Date()
-        case .yesterday: return Date().addingTimeInterval(-86400)
+        case .yesterday: return Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date()
         case .other: return customDate
         }
     }
 
-    /// Library games ordered by how likely they are to be logged:
-    /// currently playing first, then recently logged, then the rest.
-    private var candidates: [PlaySessionGame] {
-        let recentGameIds = journalViewModel.sessions.prefix(30).map { $0.gameId }
+    /// The runs ordered by how likely they are to be logged: playing first,
+    /// then the ones logged most recently, then A to Z
+    private var candidates: [Run] {
+        let recent = (model.sessions ?? []).prefix(30).compactMap { $0.run?.id }
 
-        func rank(_ item: LibraryItem) -> (Int, Int) {
-            if item.status == .PLAYING { return (0, 0) }
-            if let index = recentGameIds.firstIndex(of: item.gameId) { return (1, index) }
+        func rank(_ run: Run) -> (Int, Int) {
+            if run.status == .PLAYING { return (0, 0) }
+            if let index = recent.firstIndex(of: run.id) { return (1, index) }
             return (2, 0)
         }
 
-        var items = libraryViewModel.libraryItems
+        var runs = model.runs ?? []
         if !searchText.isEmpty {
-            items = items.filter { $0.gameTitle.localizedCaseInsensitiveContains(searchText) }
+            runs = runs.filter { title($0).localizedCaseInsensitiveContains(searchText) }
         }
+        return runs.sorted { lhs, rhs in
+            let (l, r) = (rank(lhs), rank(rhs))
+            if l != r { return l < r }
+            return title(lhs).localizedCaseInsensitiveCompare(title(rhs)) == .orderedAscending
+        }
+    }
 
-        return items
-            .sorted { lhs, rhs in
-                let l = rank(lhs)
-                let r = rank(rhs)
-                if l.0 != r.0 { return l.0 < r.0 }
-                if l.1 != r.1 { return l.1 < r.1 }
-                return lhs.gameTitle.localizedCaseInsensitiveCompare(rhs.gameTitle) == .orderedAscending
-            }
-            .map { item in
-                PlaySessionGame(
-                    id: item.gameId,
-                    title: item.gameTitle,
-                    coverUrl: item.gameCoverUrl,
-                    platform: item.platformId.map {
-                        Platform(id: $0, name: item.platformName ?? "", slug: item.platformSlug)
-                    }
-                )
-            }
+    private var canSave: Bool {
+        !isSaving && minutes >= 1 && model.runs?.contains { $0.id == selectedRunId } == true
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    if let game = preselectedGame ?? selectedGame, preselectedGame != nil {
-                        // Fixed game (opened from a game's detail page)
-                        HStack(spacing: 12) {
-                            CachedImageFixed(url: game.coverUrl, width: 48, height: 64, cornerRadius: 6)
-                            Text(game.title)
-                                .font(.headline)
-                            Spacer()
-                        }
-                    } else {
-                        gamePicker
-                    }
+                VStack(alignment: .leading, spacing: 24) {
+                    runPicker
 
                     DurationPicker(minutes: $minutes)
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("When")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
+                        SectionLabel("When")
 
                         Picker("When", selection: $dayChoice) {
                             ForEach(DayChoice.allCases, id: \.self) { choice in
@@ -102,144 +79,174 @@ struct LogPlaySheet: View {
                         .pickerStyle(.segmented)
 
                         if dayChoice == .other {
-                            DatePicker(
-                                "Date",
-                                selection: $customDate,
-                                in: ...Date(),
-                                displayedComponents: .date
-                            )
-                            .datePickerStyle(.compact)
+                            DatePicker("Played on", selection: $customDate, in: ...Date(), displayedComponents: .date)
                         }
                     }
 
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Notes")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .textCase(.uppercase)
-                        TextField("Beat the water temple... (optional)", text: $notes, axis: .vertical)
+                        SectionLabel("Notes")
+                        TextField("Beat the water temple (optional)", text: $notes, axis: .vertical)
                             .lineLimit(2...4)
-                            .padding(10)
-                            .background(Cabinet.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
-
-                    if let error = journalViewModel.errorMessage {
-                        Text(error)
-                            .font(.caption)
-                            .foregroundColor(.red)
+                            .fieldBox()
                     }
 
                     Button {
                         save()
                     } label: {
-                        HStack {
-                            Spacer()
+                        Group {
                             if isSaving {
                                 ProgressView()
                                     .tint(Theme.bg)
                             } else {
                                 Text("Log \(formatPlayMinutes(minutes))")
-                                    .fontWeight(.semibold)
                             }
-                            Spacer()
                         }
-                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.primary)
-                    .disabled(isSaving || (preselectedGame ?? selectedGame) == nil || minutes < 1)
+                    .disabled(!canSave)
                 }
                 .padding()
             }
-            .navigationTitle("Log Play")
+            .background(Theme.bg)
+            .navigationTitle("Log a session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
+                    Button("Cancel") { dismiss() }
+                }
+            }
+            .alert("Something went wrong", isPresented: showsError) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(error ?? "")
+            }
+            .sheet(isPresented: $startsRun) {
+                RunEditorSheet(release: nil, gameTitle: nil, runTick: model.runTick) { outcome in
+                    guard case .saved(let run) = outcome else { return }
+                    model.started(run)
+                    searchText = ""
+                    selectedRunId = run.id
                 }
             }
         }
         .presentationDetents([.large])
+        .interactiveDismissDisabled(isSaving)
         .task {
-            if preselectedGame == nil {
-                await libraryViewModel.fetchLibrary()
-                await journalViewModel.fetch()
-                if selectedGame == nil {
-                    selectedGame = candidates.first
-                }
+            await model.loadRuns()
+            if selectedRunId == nil {
+                selectedRunId = candidates.first?.id
             }
         }
     }
 
-    private var gamePicker: some View {
+    private var showsError: Binding<Bool> {
+        Binding(get: { error != nil }, set: { if !$0 { error = nil } })
+    }
+
+    @ViewBuilder
+    private var runPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Game")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+            SectionLabel("Run")
 
-            TextField("Search your library", text: $searchText)
-                .textFieldStyle(.plain)
-                .padding(10)
-                .background(Cabinet.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .autocorrectionDisabled()
+            if let runs = model.runs {
+                if !runs.isEmpty {
+                    TextField("Search your runs", text: $searchText)
+                        .autocorrectionDisabled()
+                        .fieldBox()
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 10) {
-                    ForEach(candidates) { game in
-                        Button {
-                            Motion.animate(.snappy) {
-                                selectedGame = game
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        LazyHStack(alignment: .top, spacing: 10) {
+                            ForEach(candidates) { run in
+                                runCard(run, among: runs)
                             }
-                        } label: {
-                            VStack(spacing: 5) {
-                                CachedImageFixed(url: game.coverUrl, width: 64, height: 86, cornerRadius: 8)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(
-                                                selectedGame?.id == game.id ? Color.accentColor : .clear,
-                                                lineWidth: 3
-                                            )
-                                    )
-                                Text(game.title)
-                                    .font(.caption2)
-                                    .lineLimit(1)
-                                    .foregroundStyle(selectedGame?.id == game.id ? Color.accentColor : .secondary)
-                            }
-                            .frame(width: 72)
                         }
-                        .buttonStyle(.plain)
+                        .padding(.vertical, 2)
                     }
                 }
-                .padding(.vertical, 2)
+
+                Button {
+                    startsRun = true
+                } label: {
+                    Label(runs.isEmpty ? "Start a run" : "Start a new run", systemImage: "plus")
+                }
+                .buttonStyle(.secondary)
+            } else if model.runsFailed {
+                // Without the runs, "Start a run" could start one that's already there
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Couldn't load your runs.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text2)
+                    Spacer(minLength: 8)
+                    Button("Try again") { Task { await model.loadRuns() } }
+                        .buttonStyle(.ghost)
+                }
+            } else {
+                CabinetLoadingView("Loading your runs")
+                    .frame(height: 120)
             }
-            .frame(height: 116)
         }
+    }
+
+    private func runCard(_ run: Run, among runs: [Run]) -> some View {
+        let selected = selectedRunId == run.id
+        let ofRelease = Runs.of(runs, releaseId: run.release?.id)
+        // "Nintendo Switch · Run 2"
+        let caption = [run.release?.platform?.name, ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+
+        return Button {
+            Motion.animate(.easeInOut(duration: 0.15)) {
+                selectedRunId = run.id
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                GameCoverCell(coverUrl: run.release?.coverUrl ?? run.release?.edition?.game?.coverUrl, title: title(run))
+                    .padding(2)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                            .strokeBorder(selected ? Theme.text : .clear, lineWidth: 2)
+                    )
+                Text(title(run))
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .foregroundStyle(selected ? Theme.text : Theme.text2)
+                Text(caption)
+                    .font(.caption2)
+                    .lineLimit(1)
+                    .foregroundStyle(Theme.text3)
+            }
+            .frame(width: 76)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel([title(run), caption].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityAddTraits(selected ? [.isButton, .isSelected] : .isButton)
+    }
+
+    private func title(_ run: Run) -> String {
+        run.release?.edition?.game?.title ?? ""
     }
 
     private func save() {
-        guard let game = preselectedGame ?? selectedGame else { return }
+        guard let runId = selectedRunId else { return }
         isSaving = true
         Task {
-            let success = await journalViewModel.log(
-                gameId: game.id,
-                playedOn: playedOnDate,
-                minutes: minutes,
-                notes: notes
-            )
-            isSaving = false
-            if success {
-                onLogged?()
+            do {
+                try await model.log(runId: runId, playedOn: playedOnDate, minutes: minutes, notes: notes)
                 dismiss()
+            } catch {
+                if !PlayJournalViewModel.cancelled(error) { self.error = error.localizedDescription }
             }
+            isSaving = false
         }
     }
 }
 
 // MARK: - Duration Picker
 
-/// Chip-based duration input with a ±15 minute stepper — no keyboard needed.
+/// Chip-based duration input with a 15 minute stepper, so no keyboard is needed
 struct DurationPicker: View {
     @Binding var minutes: Int
 
@@ -247,10 +254,7 @@ struct DurationPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("How Long")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
+            SectionLabel("How long")
 
             HStack {
                 Button {
@@ -258,7 +262,8 @@ struct DurationPicker: View {
                 } label: {
                     Image(systemName: "minus.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Decrease by 15 minutes")
@@ -266,7 +271,8 @@ struct DurationPicker: View {
                 Spacer()
 
                 Text(formatPlayMinutes(minutes))
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
+                    .font(Theme.display(34, relativeTo: .largeTitle).monospacedDigit())
+                    .foregroundStyle(Theme.text)
                     .contentTransition(.numericText())
                     .cabinetAnimation(.snappy, value: minutes)
 
@@ -277,7 +283,8 @@ struct DurationPicker: View {
                 } label: {
                     Image(systemName: "plus.circle.fill")
                         .font(.title2)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
+                        .frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Increase by 15 minutes")
@@ -308,15 +315,16 @@ struct DurationPicker: View {
                                 .font(.subheadline.weight(minutes == preset ? .semibold : .regular))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 7)
-                                .foregroundStyle(minutes == preset ? Theme.bg : .primary)
+                                .foregroundStyle(minutes == preset ? Theme.bg : Theme.text)
                                 .background(
                                     minutes == preset
-                                        ? AnyShapeStyle(Color.accentColor)
-                                        : AnyShapeStyle(.fill.secondary),
+                                        ? AnyShapeStyle(Theme.text)
+                                        : AnyShapeStyle(Theme.surface),
                                     in: .capsule
                                 )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityAddTraits(minutes == preset ? .isSelected : [])
                     }
                 }
             }
@@ -326,81 +334,116 @@ struct DurationPicker: View {
 
 // MARK: - Edit Play Session Sheet
 
+/// Edits a session's length, day and notes. Its run stays.
 struct EditPlaySessionSheet: View {
     @Environment(\.dismiss) private var dismiss
     let session: PlaySession
-    @ObservedObject var viewModel: PlayJournalViewModel
+    let model: PlayJournalViewModel
 
     @State private var minutes: Int
     @State private var date: Date
     @State private var notes: String
     @State private var isSaving = false
+    @State private var error: String?
 
-    init(session: PlaySession, viewModel: PlayJournalViewModel) {
+    init(session: PlaySession, model: PlayJournalViewModel) {
         self.session = session
-        self.viewModel = viewModel
-        _minutes = State(initialValue: session.minutes)
+        self.model = model
+        _minutes = State(initialValue: session.minutes ?? 60)
         _notes = State(initialValue: session.notes ?? "")
-        let formatter = DateFormatter()
-        formatter.dateFormat = "yyyy-MM-dd"
-        _date = State(initialValue: formatter.date(from: session.dayKey) ?? Date())
+        // The day was saved at 00:00 UTC, so it's read back as that same day
+        _date = State(initialValue: session.playedOn.flatMap { DateFormatting.releaseDay($0) } ?? Date())
     }
 
     var body: some View {
+        let release = session.run?.release
+
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 24) {
                     HStack(spacing: 12) {
-                        CachedImageFixed(url: session.game.coverUrl, width: 48, height: 64, cornerRadius: 6)
-                        Text(session.game.title)
-                            .font(.headline)
-                        Spacer()
+                        GameCoverCell(coverUrl: release?.coverUrl ?? release?.edition?.game?.coverUrl, title: release?.edition?.game?.title ?? "")
+                            .frame(width: 48)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(release?.edition?.game?.title ?? "")
+                                .font(.headline)
+                                .foregroundStyle(Theme.text)
+                            if let platform = release?.platform?.name {
+                                Text(platform)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Theme.text2)
+                            }
+                        }
+                        Spacer(minLength: 0)
                     }
 
                     DurationPicker(minutes: $minutes)
 
-                    DatePicker("Date", selection: $date, in: ...Date(), displayedComponents: .date)
-                        .datePickerStyle(.compact)
+                    DatePicker("Played on", selection: $date, in: ...Date(), displayedComponents: .date)
 
-                    TextField("Notes (optional)", text: $notes, axis: .vertical)
-                        .lineLimit(2...4)
-                        .padding(10)
-                        .background(Cabinet.card, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    VStack(alignment: .leading, spacing: 8) {
+                        SectionLabel("Notes")
+                        TextField("Notes (optional)", text: $notes, axis: .vertical)
+                            .lineLimit(2...4)
+                            .fieldBox()
+                    }
 
                     Button {
-                        isSaving = true
-                        Task {
-                            if await viewModel.update(id: session.id, playedOn: date, minutes: minutes, notes: notes) {
-                                dismiss()
-                            }
-                            isSaving = false
-                        }
+                        save()
                     } label: {
-                        HStack {
-                            Spacer()
+                        Group {
                             if isSaving {
                                 ProgressView().tint(Theme.bg)
                             } else {
-                                Text("Save Changes").fontWeight(.semibold)
+                                Text("Save")
                             }
-                            Spacer()
                         }
-                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.primary)
                     .disabled(isSaving)
                 }
                 .padding()
             }
-            .navigationTitle("Edit Session")
+            .background(Theme.bg)
+            .navigationTitle("Edit session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                 }
             }
+            .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(error ?? "")
+            }
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled(isSaving)
+    }
+
+    private func save() {
+        isSaving = true
+        Task {
+            do {
+                try await model.update(id: session.id, playedOn: date, minutes: minutes, notes: notes)
+                dismiss()
+            } catch {
+                if !PlayJournalViewModel.cancelled(error) { self.error = error.localizedDescription }
+            }
+            isSaving = false
+        }
+    }
+}
+
+private extension View {
+    /// A text field's box: `surface` fill, `lineStrong` border, 6pt corners
+    func fieldBox() -> some View {
+        padding(10)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 6, style: .continuous).strokeBorder(Theme.lineStrong, lineWidth: 1))
     }
 }

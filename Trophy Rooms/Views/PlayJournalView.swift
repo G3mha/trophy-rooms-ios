@@ -1,82 +1,107 @@
 import SwiftUI
 
-/// Daily play journal: day-grouped log of play sessions with streak and
-/// weekly totals. Entry point for logging new sessions.
+/// The play journal: sessions logged on runs, by day, with the streak and the
+/// week's and all-time totals. Sessions are logged here.
 struct PlayJournalView: View {
-    @StateObject private var viewModel = PlayJournalViewModel()
+    @EnvironmentObject private var authManager: AuthManager
+    @State private var model = PlayJournalViewModel()
     @State private var showLogSheet = false
+    @State private var showAuth = false
     @State private var editingSession: PlaySession?
 
     var body: some View {
         Group {
-            if viewModel.isLoading && !viewModel.hasLoadedOnce {
-                CabinetLoadingView("Loading journal...")
-            } else if viewModel.sessions.isEmpty {
-                ContentUnavailableView {
-                    Label("No Play Sessions", systemImage: "gamecontroller")
-                } description: {
-                    Text("Log what you played and for how long — your gaming diary starts here.")
-                } actions: {
-                    Button("Log a Session") {
+            if !authManager.isSignedIn {
+                SignInPrompt(message: "Sign in to keep a play journal") { showAuth = true }
+            } else if let sessions = model.sessions {
+                if sessions.isEmpty {
+                    EmptyStateView(
+                        icon: "calendar.badge.clock",
+                        title: "No play sessions yet",
+                        subtitle: "Log what you played and for how long.",
+                        actionTitle: "Log a session"
+                    ) {
                         showLogSheet = true
                     }
-                    .buttonStyle(.primary)
+                } else {
+                    journalList
                 }
+            } else if let error = model.loadError {
+                ErrorStateView(error) { Task { await model.load() } }
             } else {
-                journalList
+                CabinetLoadingView("Loading journal")
             }
         }
-        .cabinetCanvas()
-        .navigationTitle("Play Journal")
+        .background(Theme.bg)
+        .navigationTitle("Play journal")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    showLogSheet = true
-                } label: {
-                    Image(systemName: "plus")
+            if authManager.isSignedIn {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showLogSheet = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel("Log a session")
                 }
-                .accessibilityLabel("Log a play session")
             }
+        }
+        .sheet(isPresented: $showAuth) {
+            AuthView()
         }
         .sheet(isPresented: $showLogSheet) {
-            LogPlaySheet(preselectedGame: nil) {
-                Task { await viewModel.fetch() }
-            }
+            LogPlaySheet(model: model)
         }
         .sheet(item: $editingSession) { session in
-            EditPlaySessionSheet(session: session, viewModel: viewModel)
+            EditPlaySessionSheet(session: session, model: model)
+        }
+        .alert("Something went wrong", isPresented: showsError) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.error ?? "")
         }
         .task {
-            await viewModel.fetch()
+            if authManager.isSignedIn {
+                await model.load()
+            }
         }
+    }
+
+    private var showsError: Binding<Bool> {
+        Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
     }
 
     private var journalList: some View {
         List {
-            if let stats = viewModel.stats {
+            if let stats = model.stats {
                 Section {
                     PlayStatsHeader(stats: stats)
-                        .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Theme.bg)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 16, trailing: 16))
+                        .listRowSeparator(.hidden)
                 }
             }
 
-            ForEach(viewModel.dayGroups) { group in
+            ForEach(model.dayGroups) { group in
                 Section {
                     ForEach(group.sessions) { session in
                         PlaySessionRow(session: session)
-                            .listRowBackground(Color.clear)
+                            .listRowBackground(Theme.bg)
+                            .listRowSeparatorTint(Theme.line)
                             .contentShape(Rectangle())
                             .onTapGesture {
                                 editingSession = session
                             }
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityHint("Edits the session")
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
-                                    Task { await viewModel.delete(id: session.id) }
+                                    Task { await model.delete(id: session.id) }
                                 } label: {
                                     Label("Delete", systemImage: "trash")
                                 }
+                                .tint(Theme.destructive)
                                 Button {
                                     editingSession = session
                                 } label: {
@@ -86,12 +111,12 @@ struct PlayJournalView: View {
                     }
                 } header: {
                     HStack {
-                        Text(group.label)
+                        SectionLabel(group.label)
                         Spacer()
                         Text(formatPlayMinutes(group.totalMinutes))
-                            .foregroundStyle(.secondary)
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(Theme.text3)
                     }
-                    .font(.footnote.weight(.semibold))
                 }
             }
         }
@@ -99,63 +124,27 @@ struct PlayJournalView: View {
         .scrollContentBackground(.hidden)
         .contentMargins(.bottom, 40, for: .scrollContent)
         .refreshable {
-            await viewModel.fetch()
+            await model.load()
         }
     }
 }
 
+/// The streak, this week and all time, each number once
 private struct PlayStatsHeader: View {
     let stats: PlayStats
 
     var body: some View {
-        HStack(spacing: 8) {
-            statTile(
-                value: "\(stats.currentStreakDays)",
-                unit: stats.currentStreakDays == 1 ? "day" : "days",
-                label: "Streak",
-                icon: "flame.fill",
-                tint: .orange
+        HStack(alignment: .top, spacing: 24) {
+            StatCard(
+                title: "Streak",
+                value: stats.currentStreakDays == 1 ? "1 day" : "\(stats.currentStreakDays) days",
+                icon: "flame",
+                color: Theme.text2
             )
-            statTile(
-                value: formatPlayMinutes(stats.thisWeekMinutes),
-                unit: nil,
-                label: "This Week",
-                icon: "calendar",
-                tint: .accentColor
-            )
-            statTile(
-                value: formatPlayMinutes(stats.totalMinutes),
-                unit: nil,
-                label: "All Time",
-                icon: "clock.fill",
-                tint: .blue
-            )
+            StatCard(title: "This week", value: formatPlayMinutes(stats.thisWeekMinutes), icon: "calendar", color: Theme.text2)
+            StatCard(title: "All time", value: formatPlayMinutes(stats.totalMinutes), icon: "clock", color: Theme.text2)
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
-    }
-
-    private func statTile(value: String, unit: String?, label: String, icon: String, tint: Color) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(tint)
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text(value)
-                    .font(.headline)
-                if let unit {
-                    Text(unit)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            Text(label)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(Cabinet.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -163,43 +152,35 @@ private struct PlaySessionRow: View {
     let session: PlaySession
 
     var body: some View {
-        HStack(spacing: 12) {
-            CachedImageFixed(
-                url: session.game.coverUrl,
-                width: 40,
-                height: 54,
-                cornerRadius: 6
-            )
+        let release = session.run?.release
+        let game = release?.edition?.game
+        let detail = [release?.platform?.name, session.notes].compactMap { $0 }.filter { !$0.isEmpty }
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(session.game.title)
+        HStack(spacing: 12) {
+            GameCoverCell(coverUrl: release?.coverUrl ?? game?.coverUrl, title: game?.title ?? "")
+                .frame(width: 40)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(game?.title ?? "")
                     .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.text)
                     .lineLimit(1)
-                HStack(spacing: 5) {
-                    if let slug = session.game.platform?.slug {
-                        PlatformIcon(slug: slug, size: 13)
-                    }
-                    if let notes = session.notes, !notes.isEmpty {
-                        Text(notes)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                if !detail.isEmpty {
+                    Text(detail.joined(separator: " · "))
+                        .font(.footnote)
+                        .foregroundStyle(Theme.text2)
+                        .lineLimit(2)
                 }
             }
 
-            Spacer()
+            Spacer(minLength: 8)
 
-            Text(formatPlayMinutes(session.minutes))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color.accentColor)
+            Text(formatPlayMinutes(session.minutes ?? 0))
+                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .foregroundStyle(Theme.text)
         }
-        .padding(.vertical, 2)
-    }
-}
-
-#Preview {
-    NavigationStack {
-        PlayJournalView()
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
     }
 }
