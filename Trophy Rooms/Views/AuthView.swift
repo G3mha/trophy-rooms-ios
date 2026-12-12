@@ -215,6 +215,13 @@ struct AuthView: View {
             .font(.subheadline)
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
+
+            Text("By continuing, you agree to the [Terms of Service](https://trophyrooms.org/terms) and [Privacy Policy](https://trophyrooms.org/privacy)")
+                .font(.footnote)
+                .foregroundStyle(Theme.text3)
+                .tint(Theme.text2)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
         }
     }
 
