@@ -95,6 +95,104 @@ func dollars(_ value: Double) -> String {
     String(format: "$%.2f", value)
 }
 
+// MARK: - Buylist
+
+enum BuylistKind: String, Codable, CaseIterable {
+    case RELEASE
+    case PRODUCT
+
+    var label: String { self == .RELEASE ? "Games" : "Products" }
+}
+
+/// Something the viewer wants: a release, which any product holding it
+/// answers, or one exact product. Exactly one of the two is set.
+struct BuylistItem: Codable, Identifiable {
+    let id: String
+    let priority: BuylistPriority?
+    let notes: String?
+    let targetPrice: Double?
+    let addedAt: String?
+    let release: Release?
+    let product: Product?
+
+    static let fields = """
+    id
+    priority
+    notes
+    targetPrice
+    addedAt
+    release {
+        id
+        coverUrl
+        platform { id name slug }
+        edition { id name game { id slug title coverUrl } }
+    }
+    product { \(Product.cardFields) }
+    """
+
+    var kind: BuylistKind { product == nil ? .RELEASE : .PRODUCT }
+    var title: String { product?.name ?? release?.edition?.game?.title ?? "" }
+    var coverUrl: String? { product?.coverUrl ?? release?.coverUrl ?? release?.edition?.game?.coverUrl }
+    var platform: Platform? { product?.platform ?? release?.platform }
+
+    /// "Nintendo Switch · Standard" for a release, "Cartridge · Europe" for a product
+    var line: String {
+        if let product { return product.line }
+        return [release?.platform?.name, release?.edition?.name].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// The product, or the game on the release
+    var route: Route? {
+        if let product { return .product(id: product.id) }
+        guard let slug = release?.edition?.game?.slug else { return nil }
+        return .game(slug: slug, releaseId: release?.id)
+    }
+}
+
+struct BuylistStats: Codable {
+    let totalItems: Int?
+    let totalTargetCost: Double?
+    let highPriorityCount: Int?
+    let mediumPriorityCount: Int?
+    let lowPriorityCount: Int?
+    let releaseCount: Int?
+    let productCount: Int?
+}
+
+// MARK: - Sell list
+
+/// A copy the viewer is selling or sold. Its condition is the copy's.
+struct SellListItem: Codable, Identifiable {
+    let id: String
+    let price: Double?
+    let listingUrl: String?
+    let notes: String?
+    let status: SellListItemStatus?
+    let salePrice: Double?
+    let soldAt: String?
+    let addedAt: String?
+    let copy: Copy?
+
+    static let fields = """
+    id
+    price
+    listingUrl
+    notes
+    status
+    salePrice
+    soldAt
+    addedAt
+    copy { \(Copy.fields) }
+    """
+}
+
+struct SellListStats: Codable {
+    let activeCount: Int?
+    let soldCount: Int?
+    let totalAskingValue: Double?
+    let totalSoldValue: Double?
+}
+
 /// A price typed into a field. Empty is no price; a comma works as the decimal point.
 struct TypedPrice {
     let value: Double?

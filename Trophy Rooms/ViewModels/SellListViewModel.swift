@@ -1,393 +1,130 @@
 import Foundation
-import Combine
+import Observation
 
-@MainActor
-class SellListViewModel: ObservableObject {
-    @Published var sellListItems: [SellListItem] = []
-    @Published var stats: SellListStats?
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    @Published var selectedCondition: ItemCondition?
-    @Published var showSoldItems: Bool = false
-    @Published var selectedSortOption: SellListSortOption = .dateAddedDesc {
-        didSet {
-            UserDefaults.standard.set(selectedSortOption.rawValue, forKey: "sellList_sortOption")
-        }
-    }
-    @Published var groupByPlatform: Bool = false {
-        didSet {
-            UserDefaults.standard.set(groupByPlatform, forKey: "sellList_groupByPlatform")
-        }
-    }
-    var hasLoadedOnce = false
+/// The Sell list tab: copies for sale and copies sold. The list isn't paged,
+/// so it loads whole and sorts on the client; the condition is the copy's.
+@Observable
+final class SellListViewModel {
+    /// Nil until loaded. Listings taken down don't come back.
+    private(set) var items: [SellListItem]?
+    private(set) var loadError: String?
+    /// Nil until loaded, or when the load failed: then the totals line hides
+    private(set) var stats: SellListStats?
+    var status = SellListItemStatus.ACTIVE
+    var condition: ItemCondition?
+    private(set) var busyIds: Set<String> = []
+    /// The last refused or failed write
+    var error: String?
 
-    init() {
-        // Load persisted preferences
-        if let sortRaw = UserDefaults.standard.string(forKey: "sellList_sortOption"),
-           let sortOption = SellListSortOption(rawValue: sortRaw) {
-            self.selectedSortOption = sortOption
-        }
-        self.groupByPlatform = UserDefaults.standard.bool(forKey: "sellList_groupByPlatform")
-    }
-
-    var filteredItems: [SellListItem] {
-        var items = sellListItems
-
-        // Filter by status (show active or active + sold)
-        if !showSoldItems {
-            items = items.filter { $0.status == .ACTIVE }
-        } else {
-            items = items.filter { $0.status == .ACTIVE || $0.status == .SOLD }
-        }
-
-        // Filter by condition
-        if let condition = selectedCondition {
-            items = items.filter { $0.condition == condition }
-        }
-
-        return items
-    }
-
-    var conditionCounts: [ItemCondition: Int] {
-        var counts: [ItemCondition: Int] = [:]
-        for item in sellListItems where item.status == .ACTIVE {
-            counts[item.condition, default: 0] += 1
-        }
-        return counts
-    }
-
-    /// Groups filtered items by platform
-    var groupedItems: [(platform: SellListPlatform?, items: [SellListItem])] {
-        var groups: [String: (platform: SellListPlatform?, items: [SellListItem])] = [:]
-
-        for item in filteredItems {
-            let key = item.displayPlatform?.id ?? "other"
-            if groups[key] != nil {
-                groups[key]!.items.append(item)
-            } else {
-                groups[key] = (platform: item.displayPlatform, items: [item])
-            }
-        }
-
-        // Sort groups: platforms with names first, then "Other" (nil platform)
-        return groups.values.sorted { lhs, rhs in
-            if lhs.platform == nil { return false }
-            if rhs.platform == nil { return true }
-            return (lhs.platform?.name ?? "") < (rhs.platform?.name ?? "")
-        }
-    }
-
-    /// Available platforms from current sell list items
-    var availablePlatforms: [SellListPlatform] {
-        var platforms: [SellListPlatform] = []
-        var seen: Set<String> = []
-
-        for item in sellListItems where item.status == .ACTIVE {
-            if let platform = item.displayPlatform, !seen.contains(platform.id) {
-                platforms.append(platform)
-                seen.insert(platform.id)
-            }
-        }
-
-        return platforms.sorted { $0.name < $1.name }
-    }
-
-    func fetchSellList(forceRefresh: Bool = false) async {
-        // Load from cache immediately (no loading state)
-        if !forceRefresh, let cached: SellListResponse = await CacheManager.shared.get(.sellList) {
-            sellListItems = cached.mySellList
-            // If we have cached data and not forcing refresh, we're done
-            if !sellListItems.isEmpty && hasLoadedOnce {
-                return
-            }
-        }
-
-        // Show loading only if no data at all (first load with no cache)
-        if sellListItems.isEmpty && !hasLoadedOnce {
-            isLoading = true
-        }
-        errorMessage = nil
-
-        let query = """
-        query GetMySellList($orderBy: SellListOrderBy) {
-            mySellList(orderBy: $orderBy) {
-                id
-                collectionItemId
-                askingPrice
-                condition
-                conditionNotes
-                listingUrl
-                notes
-                status
-                salePrice
-                soldAt
-                displayTitle
-                displayCoverUrl
-                displayPlatform {
-                    id
-                    name
-                    slug
-                }
-                addedAt
-                updatedAt
-            }
-        }
-        """
-
+    func load() async {
+        if items == nil { loadError = nil }
+        async let stats: Void = loadStats()
         do {
-            let response: SellListResponse = try await NetworkService.shared.fetch(
-                query: query,
-                variables: ["orderBy": selectedSortOption.rawValue]
-            )
-            await CacheManager.shared.set(.sellList, value: response)
-            sellListItems = response.mySellList
-            hasLoadedOnce = true
+            let response: SellListResponse = try await NetworkService.shared.fetch(query: Self.sellListQuery)
+            items = response.mySellList ?? []
+            loadError = nil
         } catch {
-            // Only show error if no data at all
-            if sellListItems.isEmpty {
-                errorMessage = error.localizedDescription
-            }
+            if items == nil, !isCancellation(error) { loadError = error.localizedDescription }
         }
-        isLoading = false
+        await stats
     }
 
-    func fetchStats(forceRefresh: Bool = false) async {
-        // Load from cache immediately
-        if !forceRefresh, let cached: SellListStatsResponse = await CacheManager.shared.get(.sellListStats) {
-            stats = cached.sellListStats
-            // If we have cached stats and not forcing refresh, we're done
-            if stats != nil && hasLoadedOnce {
-                return
-            }
-        }
-
-        let query = """
-        query GetSellListStats {
-            sellListStats {
-                activeCount
-                soldCount
-                totalAskingValue
-                totalSoldValue
-            }
-        }
-        """
-
-        do {
-            let response: SellListStatsResponse = try await NetworkService.shared.fetch(query: query)
-            await CacheManager.shared.set(.sellListStats, value: response)
+    private func loadStats() async {
+        if let response: StatsResponse = try? await NetworkService.shared.fetch(query: Self.statsQuery) {
             stats = response.sellListStats
-        } catch {
-            // Only show error if no stats at all
-            if stats == nil {
-                errorMessage = error.localizedDescription
+        }
+    }
+
+    // MARK: - What the tab shows
+
+    func count(_ status: SellListItemStatus) -> Int { items?.filter { $0.status == status }.count ?? 0 }
+
+    /// The conditions of the shown status's copies, best first
+    var conditions: [ItemCondition] {
+        let present = Set((items ?? []).filter { $0.status == status }.compactMap { $0.copy?.condition })
+        return ItemCondition.allCases.filter(present.contains)
+    }
+
+    /// The listing of a copy that's for sale or sold
+    func listing(of copyId: String) -> SellListItem? {
+        items?.first { $0.copy?.id == copyId }
+    }
+
+    func shown(_ sort: SellListSortOption) -> [SellListItem] {
+        let filtered = (items ?? []).filter { item in
+            item.status == status && (condition == nil || item.copy?.condition == condition)
+        }
+        return Self.sorted(filtered, by: sort)
+    }
+
+    /// Ties go by when they were added, newest first, then by id. A missing
+    /// price or condition goes last either way.
+    static func sorted(_ items: [SellListItem], by sort: SellListSortOption) -> [SellListItem] {
+        let rank = Dictionary(uniqueKeysWithValues: ItemCondition.allCases.enumerated().map { ($1, $0) })
+        func newer(_ a: SellListItem, _ b: SellListItem) -> Bool { (a.addedAt ?? "", a.id) > (b.addedAt ?? "", b.id) }
+        /// Some values first, in order; then nils
+        func compare<T: Comparable>(_ x: T?, _ y: T?, descending: Bool, _ a: SellListItem, _ b: SellListItem) -> Bool {
+            switch (x, y) {
+            case let (x?, y?) where x != y: return descending ? x > y : x < y
+            case (nil, _?): return false
+            case (_?, nil): return true
+            default: return newer(a, b)
+            }
+        }
+        switch sort {
+        case .dateAddedDesc:
+            return items.sorted(by: newer)
+        case .dateAddedAsc:
+            return items.sorted { newer($1, $0) }
+        case .priceDesc, .priceAsc:
+            return items.sorted { a, b in
+                let price = { (item: SellListItem) in item.status == .SOLD ? item.salePrice : item.price }
+                return compare(price(a), price(b), descending: sort == .priceDesc, a, b)
+            }
+        case .conditionDesc, .conditionAsc:
+            // allCases runs best to worst, so the best has the lowest rank
+            return items.sorted { a, b in
+                compare(a.copy?.condition.flatMap { rank[$0] }, b.copy?.condition.flatMap { rank[$0] },
+                        descending: sort == .conditionAsc, a, b)
             }
         }
     }
 
-    func addToSellList(
-        collectionItemId: String,
-        askingPrice: Double? = nil,
-        condition: ItemCondition = .GOOD,
-        conditionNotes: String? = nil,
-        listingUrl: String? = nil,
-        notes: String? = nil
-    ) async -> Bool {
-        let mutation = """
-        mutation AddToSellList($input: AddToSellListInput!) {
-            addToSellList(input: $input) {
-                success
-                sellListItem {
-                    id
-                }
-            }
+    // MARK: - Writes
+
+    /// Takes a listing down. A sold one stays as the record of the sale.
+    func remove(_ item: SellListItem) async {
+        await write(item) {
+            _ = try await sendWrite(CollectionMutations.removeFromSellList, ["id": item.id], \.removeFromSellList, or: "Couldn't take it off your sell list.")
+            self.items?.removeAll { $0.id == item.id }
         }
-        """
+    }
 
-        var input: [String: Any] = [
-            "collectionItemId": collectionItemId,
-            "condition": condition.rawValue
-        ]
-        if let askingPrice = askingPrice { input["askingPrice"] = askingPrice }
-        if let conditionNotes = conditionNotes { input["conditionNotes"] = conditionNotes }
-        if let listingUrl = listingUrl { input["listingUrl"] = listingUrl }
-        if let notes = notes { input["notes"] = notes }
-
+    /// Runs one item's write once at a time, then reloads the totals
+    private func write(_ item: SellListItem, _ body: () async throws -> Void) async {
+        guard !busyIds.contains(item.id) else { return }
+        busyIds.insert(item.id)
+        defer { busyIds.remove(item.id) }
         do {
-            let response: AddToSellListResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["input": input]
-            )
-            if response.addToSellList.success {
-                await CacheInvalidation.forSellListChange()
-                await fetchSellList(forceRefresh: true)
-                await fetchStats(forceRefresh: true)
-            }
-            return response.addToSellList.success
+            try await body()
+            await loadStats()
         } catch {
-            errorMessage = error.localizedDescription
-            return false
+            if !isCancellation(error) { self.error = error.localizedDescription }
         }
     }
 
-    func updateSellListItem(
-        id: String,
-        askingPrice: Double? = nil,
-        condition: ItemCondition? = nil,
-        conditionNotes: String? = nil,
-        listingUrl: String? = nil,
-        notes: String? = nil
-    ) async -> Bool {
-        let mutation = """
-        mutation UpdateSellListItem($id: ID!, $input: UpdateSellListItemInput!) {
-            updateSellListItem(id: $id, input: $input) {
-                success
-                sellListItem {
-                    id
-                }
-            }
-        }
-        """
-
-        var input: [String: Any] = [:]
-        if let askingPrice = askingPrice { input["askingPrice"] = askingPrice }
-        if let condition = condition { input["condition"] = condition.rawValue }
-        if let conditionNotes = conditionNotes { input["conditionNotes"] = conditionNotes }
-        if let listingUrl = listingUrl { input["listingUrl"] = listingUrl }
-        if let notes = notes { input["notes"] = notes }
-
-        do {
-            let response: UpdateSellListItemResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["id": id, "input": input]
-            )
-            if response.updateSellListItem.success {
-                await CacheInvalidation.forSellListChange()
-                await fetchSellList(forceRefresh: true)
-                await fetchStats(forceRefresh: true)
-            }
-            return response.updateSellListItem.success
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
-        }
+    private static let sellListQuery = """
+    query MySellList {
+        mySellList(orderBy: ADDED_AT_DESC) { \(SellListItem.fields) }
     }
+    """
 
-    func removeFromSellList(id: String) async -> Bool {
-        let mutation = """
-        mutation RemoveFromSellList($id: ID!) {
-            removeFromSellList(id: $id) {
-                success
-            }
-        }
-        """
-
-        do {
-            let response: RemoveFromSellListResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["id": id]
-            )
-            if response.removeFromSellList.success {
-                await CacheInvalidation.forSellListChange()
-                sellListItems.removeAll { $0.id == id }
-                await fetchStats(forceRefresh: true)
-            }
-            return response.removeFromSellList.success
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
-        }
+    private static let statsQuery = """
+    query SellListStats {
+        sellListStats { totalAskingValue totalSoldValue }
     }
+    """
 
-    func markAsSold(
-        id: String,
-        salePrice: Double,
-        soldAt: Date? = nil
-    ) async -> Bool {
-        let mutation = """
-        mutation MarkAsSold($id: ID!, $input: MarkAsSoldInput!) {
-            markAsSold(id: $id, input: $input) {
-                success
-            }
-        }
-        """
-
-        var input: [String: Any] = ["salePrice": salePrice]
-        if let soldAt = soldAt {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime]
-            input["soldAt"] = formatter.string(from: soldAt)
-        }
-
-        do {
-            let response: MarkAsSoldResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["id": id, "input": input]
-            )
-            if response.markAsSold.success {
-                await CacheInvalidation.forMarkAsSold()
-                await fetchSellList(forceRefresh: true)
-                await fetchStats(forceRefresh: true)
-            }
-            return response.markAsSold.success
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
-        }
-    }
-
-    func markAsSoldAndRemoveFromCollection(
-        id: String,
-        salePrice: Double,
-        soldAt: Date? = nil
-    ) async -> Bool {
-        let mutation = """
-        mutation MarkAsSoldAndRemoveFromCollection($id: ID!, $input: MarkAsSoldInput!) {
-            markAsSoldAndRemoveFromCollection(id: $id, input: $input) {
-                success
-            }
-        }
-        """
-
-        var input: [String: Any] = ["salePrice": salePrice]
-        if let soldAt = soldAt {
-            let formatter = ISO8601DateFormatter()
-            formatter.formatOptions = [.withInternetDateTime]
-            input["soldAt"] = formatter.string(from: soldAt)
-        }
-
-        do {
-            let response: MarkAsSoldAndRemoveFromCollectionResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["id": id, "input": input]
-            )
-            if response.markAsSoldAndRemoveFromCollection.success {
-                // This affects both sell list and collection
-                await CacheInvalidation.forMarkAsSold()
-                await fetchSellList(forceRefresh: true)
-                await fetchStats(forceRefresh: true)
-            }
-            return response.markAsSoldAndRemoveFromCollection.success
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
-        }
-    }
-
-    func isInSellList(collectionItemId: String) async -> Bool {
-        let query = """
-        query IsInSellList($collectionItemId: ID!) {
-            isInSellList(collectionItemId: $collectionItemId)
-        }
-        """
-
-        do {
-            let response: IsInSellListResponse = try await NetworkService.shared.fetch(
-                query: query,
-                variables: ["collectionItemId": collectionItemId]
-            )
-            return response.isInSellList
-        } catch {
-            return false
-        }
-    }
+    private struct SellListResponse: Decodable { let mySellList: [SellListItem]? }
+    private struct StatsResponse: Decodable { let sellListStats: SellListStats? }
 }

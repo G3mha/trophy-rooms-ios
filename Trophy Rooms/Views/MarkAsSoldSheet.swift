@@ -1,189 +1,97 @@
 import SwiftUI
-import Combine
 
+/// Marks a listing sold, with what it went for and when. The copy stays in the
+/// collection: removing it would take the sale's record with it.
 struct MarkAsSoldSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var viewModel = MarkAsSoldSheetViewModel()
-
     let item: SellListItem
-    let onComplete: () -> Void
+    let onSold: () -> Void
+
+    @State private var price: String
+    @State private var soldOn = Date()
+    @State private var busy = false
+    @State private var error: String?
+
+    init(item: SellListItem, onSold: @escaping () -> Void) {
+        self.item = item
+        self.onSold = onSold
+        _price = State(initialValue: TypedPrice.text(item.price))
+    }
+
+    private var typedPrice: TypedPrice { TypedPrice(price) }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    // Sale Price (required)
-                    HStack {
-                        Text("Sale Price")
-                        Spacer()
-                        TextField("0.00", value: $viewModel.salePrice, format: .currency(code: "USD"))
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 100)
-                    }
-
-                    // Sale Date
-                    DatePicker(
-                        "Sale Date",
-                        selection: $viewModel.soldAt,
-                        displayedComponents: [.date]
-                    )
-                }
-
-                Section {
-                    // Mark as Sold (keep in collection)
-                    Button {
-                        Task {
-                            let success = await viewModel.markAsSold(id: item.id, removeFromCollection: false)
-                            if success {
-                                Haptics.success()
-                                onComplete()
-                                dismiss()
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Spacer()
-                            if viewModel.isLoading && !viewModel.isRemovingFromCollection {
-                                ProgressView()
-                            } else {
-                                VStack(spacing: 4) {
-                                    Text("Mark as Sold")
-                                        .fontWeight(.semibold)
-                                    Text("Keep in collection")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                        }
-                    }
-                    .disabled(viewModel.isLoading || viewModel.salePrice == nil || viewModel.salePrice == 0)
-                }
-
-                Section {
-                    // Mark as Sold AND Remove from Collection
-                    Button(role: .destructive) {
-                        Task {
-                            let success = await viewModel.markAsSold(id: item.id, removeFromCollection: true)
-                            if success {
-                                Haptics.success()
-                                onComplete()
-                                dismiss()
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Spacer()
-                            if viewModel.isLoading && viewModel.isRemovingFromCollection {
-                                ProgressView()
-                            } else {
-                                VStack(spacing: 4) {
-                                    Text("Mark as Sold & Remove")
-                                        .fontWeight(.semibold)
-                                    Text("Remove from collection")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer()
-                        }
-                    }
-                    .disabled(viewModel.isLoading || viewModel.salePrice == nil || viewModel.salePrice == 0)
-                }
-
-                if let error = viewModel.errorMessage {
+                Group {
                     Section {
-                        Text(error)
-                            .foregroundColor(.red)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.copy?.product?.name ?? "Copy")
+                                .font(.headline)
+                                .foregroundStyle(Theme.text)
+                            if let asking = item.price {
+                                Text("Listed at \(dollars(asking))")
+                                    .font(.subheadline)
+                                    .foregroundStyle(Theme.text2)
+                            }
+                        }
+                    }
+
+                    Section {
+                        TextField("Sale price", text: $price)
+                            .keyboardType(.decimalPad)
+                        DatePicker("Sold on", selection: $soldOn, in: ...Date(), displayedComponents: .date)
+                    } header: {
+                        SectionLabel("Sale")
+                    } footer: {
+                        if !typedPrice.isValid {
+                            Text("Enter the price as a number, like 25.00.")
+                        }
                     }
                 }
+                .themedGroupedRows()
             }
-            .navigationTitle(item.displayTitle)
+            .themedGroupedList()
+            .disabled(busy)
+            .navigationTitle("Mark as sold")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
+                    Button("Cancel") { dismiss() }
+                        .disabled(busy)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if busy {
+                        ProgressView()
+                    } else {
+                        Button("Sold") { Task { await save() } }
+                            .disabled(!typedPrice.isValid)
                     }
                 }
             }
-            .onAppear {
-                // Pre-fill with asking price if available
-                if let askingPrice = item.askingPrice {
-                    viewModel.salePrice = askingPrice
-                }
+            .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(error ?? "")
             }
         }
+        .interactiveDismissDisabled(busy)
     }
-}
 
-class MarkAsSoldSheetViewModel: ObservableObject {
-    @Published var salePrice: Double?
-    @Published var soldAt: Date = Date()
-    @Published var isLoading = false
-    @Published var isRemovingFromCollection = false
-    @Published var errorMessage: String?
-
-    func markAsSold(id: String, removeFromCollection: Bool) async -> Bool {
-        DispatchQueue.main.async {
-            self.isLoading = true
-            self.isRemovingFromCollection = removeFromCollection
-            self.errorMessage = nil
-        }
-
-        guard let salePrice = salePrice, salePrice > 0 else {
-            DispatchQueue.main.async {
-                self.errorMessage = "Sale price is required"
-                self.isLoading = false
-            }
-            return false
-        }
-
-        let mutationName = removeFromCollection ? "markAsSoldAndRemoveFromCollection" : "markAsSold"
-        let mutation = """
-        mutation MarkAsSold($id: ID!, $input: MarkAsSoldInput!) {
-            \(mutationName)(id: $id, input: $input) {
-                success
-            }
-        }
-        """
-
-        // Format date for GraphQL DateTime
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime]
-
+    private func save() async {
+        busy = true
+        defer { busy = false }
         let input: [String: Any] = [
-            "salePrice": salePrice,
-            "soldAt": formatter.string(from: soldAt)
+            "salePrice": typedPrice.value ?? NSNull(),
+            "soldAt": DateFormatting.releaseDateString(soldOn),
         ]
-
         do {
-            if removeFromCollection {
-                let response: MarkAsSoldAndRemoveFromCollectionResponse = try await NetworkService.shared.fetch(
-                    query: mutation,
-                    variables: ["id": id, "input": input]
-                )
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-                return response.markAsSoldAndRemoveFromCollection.success
-            } else {
-                let response: MarkAsSoldResponse = try await NetworkService.shared.fetch(
-                    query: mutation,
-                    variables: ["id": id, "input": input]
-                )
-                DispatchQueue.main.async {
-                    self.isLoading = false
-                }
-                return response.markAsSold.success
-            }
+            _ = try await sendWrite(CollectionMutations.markAsSold, ["id": item.id, "input": input], \.markAsSold, or: "Couldn't mark it as sold.")
+            Haptics.success()
+            onSold()
+            dismiss()
         } catch {
-            DispatchQueue.main.async {
-                self.errorMessage = error.localizedDescription
-                self.isLoading = false
-            }
-            return false
+            if !isCancellation(error) { self.error = error.localizedDescription }
         }
     }
 }

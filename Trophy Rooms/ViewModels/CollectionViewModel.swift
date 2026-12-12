@@ -1,229 +1,161 @@
 import Foundation
-import Combine
+import Observation
 
-@MainActor
-class CollectionViewModel: ObservableObject {
-    @Published var collectionItems: [CollectionItem] = []
-    @Published var stats: CollectionStats?
-    @Published var isLoading = false
-    @Published var hasLoadedOnce = false
-    @Published var errorMessage: String?
-    @Published var selectedRegion: GameRegion?
-    @Published var selectedPlatformId: String?
-    @Published var showSealedOnly = false
-    @Published var showCompleteOnly = false
-    @Published var selectedSortOption: CollectionSortOption = .titleAsc {
-        didSet {
-            UserDefaults.standard.set(selectedSortOption.rawValue, forKey: "collection_sortOption")
-        }
-    }
-    @Published var groupByPlatform: Bool = false {
-        didSet {
-            UserDefaults.standard.set(groupByPlatform, forKey: "collection_groupByPlatform")
+/// The Collection tab: the viewer's copies. The list isn't paged and there's
+/// no stats query, so counts, filters and sorts all come from the list.
+@Observable
+final class CollectionViewModel {
+    /// The kind tabs, as the web has them
+    enum Kind: CaseIterable {
+        case all, sealed, complete
+
+        var title: String {
+            switch self {
+            case .all: return "All copies"
+            case .sealed: return "Sealed"
+            case .complete: return "Complete"
+            }
         }
     }
 
-    init() {
-        // Load persisted preferences
-        if let sortRaw = UserDefaults.standard.string(forKey: "collection_sortOption"),
-           let sortOption = CollectionSortOption(rawValue: sortRaw) {
-            self.selectedSortOption = sortOption
+    /// Nil until loaded
+    private(set) var copies: [Copy]?
+    /// Why the copies didn't load; never shown as an empty collection
+    private(set) var loadError: String?
+    var platformId: String?
+    var region: Region?
+    var kind = Kind.all
+    /// The last refused or failed write
+    var error: String?
+
+    func load() async {
+        if copies == nil { loadError = nil }
+        do {
+            let response: CopiesResponse = try await NetworkService.shared.fetch(query: Self.copiesQuery)
+            copies = response.myCollection ?? []
+            loadError = nil
+        } catch {
+            // A reload that fails keeps what's on screen
+            if copies == nil, !isCancellation(error) { loadError = error.localizedDescription }
         }
-        self.groupByPlatform = UserDefaults.standard.bool(forKey: "collection_groupByPlatform")
     }
 
-    var filteredItems: [CollectionItem] {
-        var items = collectionItems
+    // MARK: - What the tab shows
 
-        if let region = selectedRegion {
-            items = items.filter { $0.region == region }
-        }
-
-        if let platformId = selectedPlatformId {
-            items = items.filter { $0.platform?.id == platformId }
-        }
-
-        if showSealedOnly {
-            items = items.filter { $0.isSealed }
-        }
-
-        if showCompleteOnly {
-            items = items.filter { $0.isComplete }
-        }
-
-        return sortItems(items)
+    /// The platforms the copies are on, by name
+    var platforms: [Platform] {
+        groupedByPlatform(copies ?? []) { $0.product?.platform }.compactMap(\.platform)
     }
 
-    private func sortItems(_ items: [CollectionItem]) -> [CollectionItem] {
-        switch selectedSortOption {
+    /// The regions the copies are from, in the pickers' order
+    var regions: [Region] {
+        let present = Set((copies ?? []).compactMap { $0.product?.region })
+        return Region.allCases.filter(present.contains)
+    }
+
+    func count(_ kind: Kind) -> Int { copies?.filter { Self.matches($0, kind) }.count ?? 0 }
+    var hasFilters: Bool { platformId != nil || region != nil || kind != .all }
+
+    private static func matches(_ copy: Copy, _ kind: Kind) -> Bool {
+        switch kind {
+        case .all: return true
+        case .sealed: return copy.isSealed == true
+        case .complete: return copy.isComplete
+        }
+    }
+
+    func clearFilters() {
+        platformId = nil
+        region = nil
+        kind = .all
+    }
+
+    /// The filtered copies, in the picked order
+    func shown(_ sort: CollectionSortOption) -> [Copy] {
+        let filtered = (copies ?? []).filter { copy in
+            (platformId == nil || copy.product?.platform?.id == platformId)
+                && (region == nil || copy.product?.region == region)
+                && Self.matches(copy, kind)
+        }
+        return Self.sorted(filtered, by: sort)
+    }
+
+    /// Ties go by id, so the order never jumps
+    static func sorted(_ copies: [Copy], by sort: CollectionSortOption) -> [Copy] {
+        func title(_ copy: Copy) -> String { copy.product?.name ?? "" }
+        func byTitle(_ a: Copy, _ b: Copy, ascending: Bool) -> Bool {
+            let order = title(a).localizedCaseInsensitiveCompare(title(b))
+            if order == .orderedSame { return a.id < b.id }
+            return (order == .orderedAscending) == ascending
+        }
+        switch sort {
         case .titleAsc:
-            return items.sorted { $0.displayTitle.localizedCaseInsensitiveCompare($1.displayTitle) == .orderedAscending }
+            return copies.sorted { byTitle($0, $1, ascending: true) }
         case .titleDesc:
-            return items.sorted { $0.displayTitle.localizedCaseInsensitiveCompare($1.displayTitle) == .orderedDescending }
+            return copies.sorted { byTitle($0, $1, ascending: false) }
         case .dateAddedDesc:
-            return items.sorted { $0.createdAt > $1.createdAt }
+            return copies.sorted { ($0.createdAt ?? "", $0.id) > ($1.createdAt ?? "", $1.id) }
         case .dateAddedAsc:
-            return items.sorted { $0.createdAt < $1.createdAt }
+            return copies.sorted { ($0.createdAt ?? "", $0.id) < ($1.createdAt ?? "", $1.id) }
         case .regionAsc:
-            return items.sorted { regionOrder($0.region) < regionOrder($1.region) }
+            let order = Dictionary(uniqueKeysWithValues: Region.allCases.enumerated().map { ($1, $0) })
+            return copies.sorted { a, b in
+                let ra = a.product?.region.flatMap { order[$0] } ?? Region.allCases.count
+                let rb = b.product?.region.flatMap { order[$0] } ?? Region.allCases.count
+                return ra == rb ? byTitle(a, b, ascending: true) : ra < rb
+            }
         }
     }
 
-    private func regionOrder(_ region: GameRegion) -> Int {
-        switch region {
-        case .NTSC_U: return 0
-        case .PAL: return 1
-        case .NTSC_J: return 2
-        case .OTHER: return 3
-        }
-    }
+    // MARK: - Writes
 
-    /// Groups filtered items (games and bundles alike) by platform
-    var groupedItems: [(platform: Platform?, items: [CollectionItem])] {
-        var groups: [String: (platform: Platform?, items: [CollectionItem])] = [:]
-
-        for item in filteredItems {
-            let key = item.platform?.id ?? "other"
-            if groups[key] != nil {
-                groups[key]!.items.append(item)
-            } else {
-                groups[key] = (platform: item.platform, items: [item])
-            }
-        }
-
-        return groups.values.sorted { lhs, rhs in
-            if lhs.platform == nil { return false }
-            if rhs.platform == nil { return true }
-            return (lhs.platform?.name ?? "") < (rhs.platform?.name ?? "")
-        }
-    }
-
-    // Get unique platforms from collection items
-    var availablePlatforms: [Platform] {
-        var seen = Set<String>()
-        var platforms: [Platform] = []
-        for item in collectionItems {
-            if let platform = item.platform, !seen.contains(platform.id) {
-                seen.insert(platform.id)
-                platforms.append(platform)
-            }
-        }
-        return platforms.sorted { $0.name < $1.name }
-    }
-
-    func fetchCollection(forceRefresh: Bool = false) async {
-        // Load from cache immediately (no loading state)
-        if !forceRefresh, let cached: CollectionWithStatsResponse = await CacheManager.shared.get(.collection) {
-            collectionItems = cached.myCollection
-            stats = cached.collectionStats
-            // If we have cached data and not forcing refresh, we're done
-            if !collectionItems.isEmpty && hasLoadedOnce {
-                return
-            }
-        }
-
-        // Show loading only if no data at all (first load with no cache)
-        if collectionItems.isEmpty && !hasLoadedOnce {
-            isLoading = true
-        }
-        errorMessage = nil
-
-        let query = """
-        query GetMyCollection {
-            myCollection {
-                id
-                gameId
-                game { id title coverUrl }
-                bundleId
-                bundle { id name coverUrl gameFamilies { id title coverUrl } }
-                platform { id name slug }
-                gameVersion { id name coverUrl }
-                gameVersionId
-                isDigital
-                hasDisc
-                hasBox
-                hasManual
-                hasExtras
-                isSealed
-                region
-                notes
-                createdAt
-                updatedAt
-            }
-            collectionStats {
-                totalItems
-                sealedCount
-                completeCount
-                byRegion {
-                    region
-                    count
-                }
-            }
-        }
-        """
-
+    func remove(_ copy: Copy) async {
         do {
-            let response: CollectionWithStatsResponse = try await NetworkService.shared.fetch(query: query)
-            await CacheManager.shared.set(.collection, value: response)
-            collectionItems = response.myCollection
-            stats = response.collectionStats
-            isLoading = false
-            hasLoadedOnce = true
-        } catch is CancellationError {
-            isLoading = false
-            hasLoadedOnce = true
-        } catch let error as NSError where error.code == NSURLErrorCancelled {
-            isLoading = false
-            hasLoadedOnce = true
+            _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn't remove the copy.")
+            copies?.removeAll { $0.id == copy.id }
         } catch {
-            // Only show error if no cached data
-            if collectionItems.isEmpty {
-                errorMessage = error.localizedDescription
-            }
-            isLoading = false
-            hasLoadedOnce = true
+            if !isCancellation(error) { self.error = error.localizedDescription }
         }
     }
 
-    func removeFromCollection(id: String) async -> Bool {
-        let mutation = """
-        mutation RemoveFromCollection($id: ID!) {
-            removeFromCollection(id: $id) {
-                success
-            }
-        }
-        """
-
-        do {
-            let response: RemoveFromCollectionResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["id": id]
-            )
-            if response.removeFromCollection.success {
-                await CacheInvalidation.forCollectionChange()
-                collectionItems.removeAll { $0.id == id }
-                // Update stats
-                if var currentStats = stats {
-                    currentStats = CollectionStats(
-                        totalItems: currentStats.totalItems - 1,
-                        sealedCount: currentStats.sealedCount,
-                        completeCount: currentStats.completeCount,
-                        byRegion: currentStats.byRegion
-                    )
-                    stats = currentStats
-                }
-            }
-            return response.removeFromCollection.success
-        } catch {
-            errorMessage = error.localizedDescription
-            return false
+    /// The add-a-copy flow added, saved or removed a copy
+    func apply(_ outcome: AddCopyFlow.Outcome) async {
+        switch outcome {
+        case .changed:
+            await load()
+        case .added(let copy):
+            // New copies come first, as myCollection orders them
+            copies?.insert(copy, at: 0)
+        case .saved(let copy):
+            if let index = copies?.firstIndex(where: { $0.id == copy.id }) { copies?[index] = copy }
+        case .removed(let copyId):
+            copies?.removeAll { $0.id == copyId }
         }
     }
+
+    private static let copiesQuery = """
+    query MyCollection {
+        myCollection { \(Copy.fields) }
+    }
+    """
+
+    private struct CopiesResponse: Decodable { let myCollection: [Copy]? }
 }
 
-// Response type for combined query
-struct CollectionWithStatsResponse: Codable {
-    let myCollection: [CollectionItem]
-    let collectionStats: CollectionStats
-    let myOwnedBundles: [AppBundle]?
+/// Items in platform sections ordered by name, with the items that have no platform last
+func groupedByPlatform<Item>(_ items: [Item], _ platform: (Item) -> Platform?) -> [(platform: Platform?, items: [Item])] {
+    var groups: [(platform: Platform?, items: [Item])] = []
+    for item in items {
+        let itemPlatform = platform(item)
+        if let index = groups.firstIndex(where: { $0.platform?.id == itemPlatform?.id }) {
+            groups[index].items.append(item)
+        } else {
+            groups.append((itemPlatform, [item]))
+        }
+    }
+    return groups.sorted { a, b in
+        guard let first = a.platform else { return false }
+        guard let second = b.platform else { return true }
+        return first.name.localizedCaseInsensitiveCompare(second.name) == .orderedAscending
+    }
 }

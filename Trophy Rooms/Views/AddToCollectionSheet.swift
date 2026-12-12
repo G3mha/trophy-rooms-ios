@@ -578,3 +578,69 @@ class AddToCollectionViewModel: ObservableObject {
         notes = ""
     }
 }
+
+// catalog-port: moved here from the deleted ConvertToCollectionSheet.swift. Only GameContextMenu's
+// unused QuickAddToCollectionSheet reads it; Task 9 deletes it with this file and that component.
+class GameVersionsViewModel: ObservableObject {
+    @Published var versions: [GameVersion] = []
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+
+    func fetchVersions(forGameId gameId: String) async {
+        DispatchQueue.main.async {
+            self.isLoading = true
+            self.errorMessage = nil
+        }
+
+        let query = """
+        query GameVersions($gameId: ID!) {
+            game(id: $gameId) {
+                versions {
+                    id
+                    name
+                    slug
+                    description
+                    coverUrl
+                    effectiveCoverUrl
+                    releaseDate
+                    isDefault
+                    digitalOnly
+                    games {
+                        id
+                        title
+                        platform {
+                            id
+                            name
+                            slug
+                        }
+                    }
+                }
+            }
+        }
+        """
+
+        do {
+            let response: GameVersionsForConvertResponse = try await NetworkService.shared.fetch(
+                query: query,
+                variables: ["gameId": gameId]
+            )
+            DispatchQueue.main.async {
+                self.versions = response.game?.versions ?? []
+                self.isLoading = false
+            }
+        } catch {
+            DispatchQueue.main.async {
+                self.errorMessage = error.localizedDescription
+                self.isLoading = false
+            }
+        }
+    }
+}
+
+private struct GameVersionsForConvertResponse: Decodable {
+    let game: GameWithVersions?
+}
+
+private struct GameWithVersions: Decodable {
+    let versions: [GameVersion]?
+}

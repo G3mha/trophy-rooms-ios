@@ -482,20 +482,6 @@ enum CollectionSortOption: String, CaseIterable, Identifiable, SortOptionProtoco
     }
 }
 
-struct BuylistPlatform: Codable, Identifiable, Equatable, Hashable {
-    let id: String
-    let name: String
-    let slug: String?
-
-    static func == (lhs: BuylistPlatform, rhs: BuylistPlatform) -> Bool {
-        lhs.id == rhs.id
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
-}
-
 enum BuylistPriority: String, Codable, CaseIterable {
     case HIGH
     case MEDIUM
@@ -548,86 +534,10 @@ enum BuylistItemType: String, Codable, CaseIterable {
     }
 }
 
-struct BuylistItem: Codable, Identifiable {
-    let id: String
-    let gameFamilyId: String?
-    let gameId: String?
-    let gameVersionId: String?
-    let dlcId: String?
-    let bundleId: String?
-    let priority: BuylistPriority
-    let notes: String?
-    let estimatedPrice: Double?
-    let itemType: BuylistItemType
-    let displayTitle: String
-    let displayCoverUrl: String?
-    let displayPlatform: BuylistPlatform?
-    let addedAt: String
-    let updatedAt: String
-}
-
-struct BuylistStats: Codable {
-    let totalItems: Int
-    let totalEstimatedCost: Double
-    let highPriorityCount: Int
-    let mediumPriorityCount: Int
-    let lowPriorityCount: Int
-    let gameCount: Int
-    let dlcCount: Int
-    let bundleCount: Int
-}
-
 // MARK: - Buylist Responses
-
-struct BuylistResponse: Codable {
-    let myBuylist: [BuylistItem]
-}
-
-// Lightweight response for queries that only need id and gameId
-struct BuylistItemIdResponse: Decodable {
-    let myBuylist: [BuylistItemIdOnly]
-}
-
-struct BuylistItemIdOnly: Decodable {
-    let id: String
-    let gameId: String?
-}
-
-struct UserBuylistResponse: Decodable {
-    let userBuylist: [BuylistItem]
-}
-
-struct BuylistStatsResponse: Codable {
-    let buylistStats: BuylistStats
-}
-
-struct IsInBuylistResponse: Decodable {
-    let isInBuylist: Bool
-}
 
 struct AddToBuylistResponse: Decodable {
     let addToBuylist: BuylistMutationResult
-}
-
-struct RemoveFromBuylistResponse: Decodable {
-    let removeFromBuylist: BuylistMutationResult
-}
-
-struct UpdateBuylistItemResponse: Decodable {
-    let updateBuylistItem: BuylistMutationResult
-}
-
-struct MarkAsPurchasedResponse: Decodable {
-    let markAsPurchased: BuylistMutationResult
-}
-
-struct ConvertBuylistToCollectionResponse: Decodable {
-    let convertBuylistToCollection: ConvertBuylistToCollectionResult
-}
-
-struct ConvertBuylistToCollectionResult: Decodable {
-    let success: Bool
-    let collectionItem: CollectionItemRef?
 }
 
 struct BuylistMutationResult: Decodable {
@@ -2056,90 +1966,4 @@ enum SellListSortOption: String, CaseIterable, Identifiable, SortOptionProtocol 
         case .conditionDesc, .conditionAsc: return "Condition"
         }
     }
-}
-
-struct SellListPlatform: Codable, Identifiable, Equatable, Hashable {
-    let id: String
-    let name: String
-    let slug: String?
-
-    static func == (lhs: SellListPlatform, rhs: SellListPlatform) -> Bool {
-        lhs.id == rhs.id
-    }
-
-    func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
-    }
-}
-
-struct SellListItem: Codable, Identifiable {
-    let id: String
-    let collectionItemId: String
-    let askingPrice: Double?
-    let condition: ItemCondition
-    let conditionNotes: String?
-    let listingUrl: String?
-    let notes: String?
-    let status: SellListItemStatus
-    let salePrice: Double?
-    let soldAt: String?
-    let displayTitle: String
-    let displayCoverUrl: String?
-    let displayPlatform: SellListPlatform?
-    let addedAt: String
-    let updatedAt: String
-}
-
-struct SellListStats: Codable {
-    let activeCount: Int
-    let soldCount: Int
-    let totalAskingValue: Double
-    let totalSoldValue: Double
-}
-
-// MARK: - Sell List Responses
-
-struct SellListResponse: Codable {
-    let mySellList: [SellListItem]
-}
-
-struct SellListStatsResponse: Codable {
-    let sellListStats: SellListStats
-}
-
-struct SellHistoryResponse: Decodable {
-    let mySellHistory: [SellListItem]
-}
-
-struct IsInSellListResponse: Decodable {
-    let isInSellList: Bool
-}
-
-struct AddToSellListResponse: Decodable {
-    let addToSellList: SellListMutationResult
-}
-
-struct UpdateSellListItemResponse: Decodable {
-    let updateSellListItem: SellListMutationResult
-}
-
-struct RemoveFromSellListResponse: Decodable {
-    let removeFromSellList: SellListMutationResult
-}
-
-struct MarkAsSoldResponse: Decodable {
-    let markAsSold: SellListMutationResult
-}
-
-struct MarkAsSoldAndRemoveFromCollectionResponse: Decodable {
-    let markAsSoldAndRemoveFromCollection: SellListMutationResult
-}
-
-struct SellListMutationResult: Decodable {
-    let success: Bool
-    let sellListItem: SellListItemRef?
-}
-
-struct SellListItemRef: Decodable {
-    let id: String
 }

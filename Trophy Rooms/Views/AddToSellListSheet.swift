@@ -1,170 +1,137 @@
 import SwiftUI
-import Combine
 
+/// Lists a copy for sale, or edits its listing: the asking price, a link and
+/// notes. The condition is the copy's own, so a change saves on the copy too.
 struct AddToSellListSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var viewModel = AddToSellListSheetViewModel()
+    let copy: Copy
+    /// The listing being edited; nil to list the copy
+    let listing: SellListItem?
+    let onSaved: () -> Void
 
-    let collectionItemId: String
-    let itemTitle: String
-    let onSave: () -> Void
+    @State private var condition: ItemCondition?
+    @State private var price: String
+    @State private var link: String
+    @State private var notes: String
+    @State private var busy = false
+    @State private var error: String?
+
+    init(copy: Copy, listing: SellListItem? = nil, onSaved: @escaping () -> Void) {
+        self.copy = copy
+        self.listing = listing
+        self.onSaved = onSaved
+        _condition = State(initialValue: copy.condition)
+        _price = State(initialValue: TypedPrice.text(listing?.price))
+        _link = State(initialValue: listing?.listingUrl ?? "")
+        _notes = State(initialValue: listing?.notes ?? "")
+    }
+
+    private var typedPrice: TypedPrice { TypedPrice(price) }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    // Condition
-                    Picker("Condition", selection: $viewModel.condition) {
-                        ForEach(ItemCondition.allCases, id: \.self) { condition in
-                            HStack {
-                                Text(condition.shortName)
-                                    .fontWeight(.bold)
-                                    .foregroundColor(conditionColor(for: condition))
-                                Text(condition.displayName)
-                            }
-                            .tag(condition)
-                        }
-                    }
-
-                    // Asking Price
-                    HStack {
-                        Text("Asking Price")
-                        Spacer()
-                        TextField("0.00", value: $viewModel.askingPrice, format: .currency(code: "USD"))
-                            .keyboardType(.decimalPad)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 100)
-                    }
-
-                    // Condition Notes
-                    TextField("Condition Notes (optional)", text: $viewModel.conditionNotes, axis: .vertical)
-                        .lineLimit(2...4)
-
-                    // Listing URL
-                    TextField("Listing URL (optional)", text: $viewModel.listingUrl)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-
-                    // Notes
-                    TextField("Notes (optional)", text: $viewModel.notes, axis: .vertical)
-                        .lineLimit(2...4)
-                }
-
-                Section {
-                    Button {
-                        Task {
-                            let success = await viewModel.addToSellList(collectionItemId: collectionItemId)
-                            if success {
-                                Haptics.success()
-                                onSave()
-                                dismiss()
-                            }
-                        }
-                    } label: {
-                        HStack {
-                            Spacer()
-                            if viewModel.isLoading {
-                                ProgressView()
-                            } else {
-                                Text("Add to Sell List")
-                                    .fontWeight(.semibold)
-                            }
-                            Spacer()
-                        }
-                    }
-                    .disabled(viewModel.isLoading)
-                }
-
-                if let error = viewModel.errorMessage {
+                Group {
                     Section {
-                        Text(error)
-                            .foregroundColor(.red)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(copy.product?.name ?? "Copy")
+                                .font(.headline)
+                                .foregroundStyle(Theme.text)
+                            Text(copy.product?.fullLine ?? "")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.text2)
+                        }
+                    }
+
+                    Section {
+                        Picker("Condition", selection: $condition) {
+                            Text("Not set").tag(ItemCondition?.none)
+                            ForEach(ItemCondition.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                        }
+                    } header: {
+                        SectionLabel("Condition")
+                    } footer: {
+                        Text("It's saved on your copy, so your collection shows it too.")
+                    }
+
+                    Section {
+                        TextField("Asking price", text: $price)
+                            .keyboardType(.decimalPad)
+                        TextField("Listing link", text: $link)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        TextField("Notes", text: $notes, axis: .vertical)
+                            .lineLimit(3...6)
+                    } header: {
+                        SectionLabel("Listing")
+                    } footer: {
+                        if !typedPrice.isValid {
+                            Text("Enter the price as a number, like 25.00.")
+                        }
                     }
                 }
+                .themedGroupedRows()
             }
-            .navigationTitle(itemTitle)
+            .themedGroupedList()
+            .disabled(busy)
+            .navigationTitle(listing == nil ? "Sell this copy" : "Edit listing")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") {
-                        dismiss()
+                    Button("Cancel") { dismiss() }
+                        .disabled(busy)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    if busy {
+                        ProgressView()
+                    } else {
+                        Button(listing == nil ? "List it" : "Save") { Task { await save() } }
+                            .disabled(!typedPrice.isValid)
                     }
                 }
             }
-        }
-    }
-
-    func conditionColor(for condition: ItemCondition) -> Color {
-        switch condition {
-        case .MINT: return .green
-        case .NEAR_MINT: return .teal
-        case .VERY_GOOD: return .blue
-        case .GOOD: return .orange
-        case .FAIR: return .red
-        case .POOR: return .gray
-        }
-    }
-}
-
-class AddToSellListSheetViewModel: ObservableObject {
-    @Published var condition: ItemCondition = .GOOD
-    @Published var askingPrice: Double?
-    @Published var conditionNotes = ""
-    @Published var listingUrl = ""
-    @Published var notes = ""
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-
-    func addToSellList(collectionItemId: String) async -> Bool {
-        DispatchQueue.main.async {
-            self.isLoading = true
-            self.errorMessage = nil
-        }
-
-        let mutation = """
-        mutation AddToSellList($input: AddToSellListInput!) {
-            addToSellList(input: $input) {
-                success
-                sellListItem {
-                    id
-                }
+            .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(error ?? "")
             }
         }
-        """
+        .interactiveDismissDisabled(busy)
+    }
 
-        var input: [String: Any] = [
-            "collectionItemId": collectionItemId,
-            "condition": condition.rawValue
+    private func save() async {
+        busy = true
+        defer { busy = false }
+        let trimmedLink = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fields: [String: Any?] = [
+            "price": typedPrice.value,
+            "listingUrl": trimmedLink.isEmpty ? nil : trimmedLink,
+            "notes": trimmedNotes.isEmpty ? nil : trimmedNotes,
         ]
-        if let askingPrice = askingPrice, askingPrice > 0 {
-            input["askingPrice"] = askingPrice
-        }
-        if !conditionNotes.isEmpty {
-            input["conditionNotes"] = conditionNotes
-        }
-        if !listingUrl.isEmpty {
-            input["listingUrl"] = listingUrl
-        }
-        if !notes.isEmpty {
-            input["notes"] = notes
-        }
-
+        let input = fields.mapValues { $0 ?? NSNull() }
         do {
-            let response: AddToSellListResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: ["input": input]
-            )
-            DispatchQueue.main.async {
-                self.isLoading = false
+            // The condition first: a retry after a failed listing finds it saved
+            if condition != copy.condition {
+                let update: [String: Any] = ["condition": condition?.rawValue ?? NSNull()]
+                _ = try await sendWrite(CollectionMutations.updateCopy, ["id": copy.id, "input": update], \.updateCopy, or: "Couldn't save the condition.")
             }
-            return response.addToSellList.success
+            if let listing {
+                _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": listing.id, "input": input], \.updateSellListItem, or: "Couldn't save the listing.")
+            } else {
+                _ = try await sendWrite(
+                    CollectionMutations.addToSellList,
+                    ["input": input.merging(["copyId": copy.id]) { $1 }],
+                    \.addToSellList,
+                    or: "Couldn't add it to your sell list."
+                )
+            }
+            Haptics.success()
+            onSaved()
+            dismiss()
         } catch {
-            DispatchQueue.main.async {
-                self.errorMessage = error.localizedDescription
-                self.isLoading = false
-            }
-            return false
+            if !isCancellation(error) { self.error = error.localizedDescription }
         }
     }
 }
