@@ -79,7 +79,12 @@ struct TrophyRoomView: View {
             .padding()
         }
         .contentMargins(.bottom, 100, for: .scrollContent)
-        .refreshable { await model.load() }
+        .refreshable { await model.load(reportsFailure: true) }
+        .alert("Couldn't refresh", isPresented: Binding(get: { model.refreshError != nil }, set: { if !$0 { model.refreshError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.refreshError ?? "")
+        }
     }
 }
 

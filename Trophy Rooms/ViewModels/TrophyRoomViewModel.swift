@@ -39,10 +39,13 @@ final class TrophyRoomViewModel {
     private(set) var totals: Totals?
     private(set) var trophies: [Trophy] = []
     private(set) var runs: [Run] = []
+    /// A pull to refresh that failed, for the screen to show
+    var refreshError: String?
 
     var inProgress: [Run] { TrophyRoomRows.inProgress(runs: runs, trophies: trophies) }
 
-    func load() async {
+    /// `reportsFailure`: the viewer asked for it, so a failure over loaded data says so
+    func load(reportsFailure: Bool = false) async {
         if totals == nil { phase = .loading }
         do {
             async let me: MeResponse = NetworkService.shared.fetch(query: Self.meQuery)
@@ -55,7 +58,11 @@ final class TrophyRoomViewModel {
             phase = .loaded
         } catch {
             guard !(error is CancellationError), (error as? URLError)?.code != .cancelled else { return }
-            if totals == nil { phase = .failed(error.localizedDescription) }
+            if totals == nil {
+                phase = .failed(error.localizedDescription)
+            } else if reportsFailure {
+                refreshError = error.localizedDescription
+            }
         }
     }
 
