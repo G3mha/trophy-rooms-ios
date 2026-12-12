@@ -41,6 +41,12 @@ struct LibraryView: View {
                     }
                     .accessibilityLabel("Play journal")
                 }
+                ToolbarItem(placement: .topBarLeading) {
+                    NavigationLink(destination: SteamSyncView()) {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                    }
+                    .accessibilityLabel("Sync Steam")
+                }
             }
             if model.runs?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
