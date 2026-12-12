@@ -41,6 +41,8 @@ struct AccountView: View {
                 form(for: user)
             } else if let loadError {
                 ErrorStateView(loadError) {
+                    // Clearing the error shows the skeleton while it retries
+                    self.loadError = nil
                     Task { await loadUser() }
                 }
             } else {
