@@ -243,7 +243,7 @@ final class RunEditorModel {
         busy = true
         defer { busy = false }
         if let run {
-            return await write(Self.updateRun, ["id": run.id, "input": draft.input], \.updateRun, or: "Couldn't save the run.")?.run
+            return await write(Self.updateRun, ["id": run.id, "input": draft.input], \.updateRun, or: "Couldn’t save the run.")?.run
         }
         guard let runTick else { return nil }
         let started = await runTick.startRun(
@@ -263,7 +263,7 @@ final class RunEditorModel {
         guard let run else { return nil }
         busy = true
         defer { busy = false }
-        return await write(Self.deleteRun, ["id": run.id], \.deleteRun, or: "Couldn't delete the run.")
+        return await write(Self.deleteRun, ["id": run.id], \.deleteRun, or: "Couldn’t delete the run.")
     }
 
     private func write(
@@ -409,7 +409,7 @@ struct RunEditorSheet: View {
         NavigationStack {
             Group {
                 if model.devicesFailed {
-                    ErrorStateView("Couldn't load this run's options.") { Task { await model.load() } }
+                    ErrorStateView("Couldn’t load this run’s options.") { Task { await model.load() } }
                 } else if model.devices == nil {
                     CabinetLoadingView("Loading the run")
                 } else {
@@ -441,7 +441,7 @@ struct RunEditorSheet: View {
             .confirmationDialog("Delete this run?", isPresented: $confirmsDelete, titleVisibility: .visible) {
                 Button("Delete run", role: .destructive) { Task { await delete() } }
             } message: {
-                Text("Its ticks and logged sessions go with it. This can't be undone.")
+                Text("Its ticks and logged sessions go with it. This can’t be undone.")
             }
         }
         .interactiveDismissDisabled(model.busy)
@@ -515,7 +515,7 @@ struct RunEditorSheet: View {
                     ProgressView()
                         .frame(maxWidth: .infinity)
                 } else if model.searchFailed {
-                    Text("Couldn't search. Try again in a moment.")
+                    Text("Couldn’t search. Try again in a moment.")
                         .foregroundStyle(Theme.text2)
                 } else if !model.term.isEmpty && model.found.isEmpty {
                     Text("No games found")

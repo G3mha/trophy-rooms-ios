@@ -271,9 +271,9 @@ enum AuthManagerError: LocalizedError {
         case .missingAppleToken:
             return "Unable to retrieve the Apple identity token."
         case .steamURL:
-            return "Couldn't start Steam sign-in."
+            return "Couldn’t start Steam sign-in."
         case .steamLink(let message):
-            return message ?? "Couldn't connect Steam."
+            return message ?? "Couldn’t connect Steam."
         }
     }
 }

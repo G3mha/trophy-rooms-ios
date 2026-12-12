@@ -42,7 +42,7 @@ enum BarcodeScanAccess: Equatable {
         switch self {
         case .ready, .askFirst: return nil
         case .denied: return "Camera access is off, so type the barcode instead. You can turn it on in Settings."
-        case .unavailable: return "This device can't scan barcodes, so type it instead."
+        case .unavailable: return "This device can’t scan barcodes, so type it instead."
         }
     }
 }

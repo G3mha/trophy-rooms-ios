@@ -57,7 +57,7 @@ struct EditProfileView: View {
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     await viewModel.uploadAvatar(data)
                 } else {
-                    viewModel.avatarError = "Couldn't read that photo."
+                    viewModel.avatarError = "Couldn’t read that photo."
                 }
                 photoItem = nil
             }
@@ -261,7 +261,7 @@ private struct ShowcaseGamePicker: View {
                 if searching {
                     ProgressView()
                 } else if shown.isEmpty, viewModel.candidatesFailed.contains(list) {
-                    ErrorStateView("Couldn't load your games.") { Task { await viewModel.loadCandidates() } }
+                    ErrorStateView("Couldn’t load your games.") { Task { await viewModel.loadCandidates() } }
                 } else if shown.isEmpty {
                     if list == .allTime && search.trimmingCharacters(in: .whitespaces).isEmpty {
                         EmptyStateView(icon: "magnifyingglass", title: "Search for a game")

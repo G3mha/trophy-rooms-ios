@@ -150,7 +150,7 @@ final class GameViewModel {
             // The viewer picked another release meanwhile: saving this would hide that one's lists
             guard releaseId == id else { return }
             guard let release = response.release else {
-                listsError = "This release isn't in the catalog anymore."
+                listsError = "This release isn’t in the catalog anymore."
                 return
             }
             trophies[id] = release.myTrophy
@@ -209,14 +209,14 @@ final class GameViewModel {
 
     func addToBuylist() async {
         guard let releaseId,
-              let item = await write(Self.addToBuylist, ["input": ["releaseId": releaseId]], \.addToBuylist, or: "Couldn't add it to your buylist.")?.item
+              let item = await write(Self.addToBuylist, ["input": ["releaseId": releaseId]], \.addToBuylist, or: "Couldn’t add it to your buylist.")?.item
         else { return }
         buylist?.append(item)
     }
 
     func removeFromBuylist() async {
         guard let itemId = buylist?.first(where: { $0.release?.id == releaseId })?.id,
-              await write(Self.removeFromBuylist, ["id": itemId], \.removeFromBuylist, or: "Couldn't remove it from your buylist.") != nil
+              await write(Self.removeFromBuylist, ["id": itemId], \.removeFromBuylist, or: "Couldn’t remove it from your buylist.") != nil
         else { return }
         buylist?.removeAll { $0.id == itemId }
     }

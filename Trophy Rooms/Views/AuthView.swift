@@ -210,7 +210,7 @@ struct AuthView: View {
 
             // Switch mode
             HStack(spacing: 4) {
-                Text(mode == .signIn ? "Don't have an account?" : "Already have an account?")
+                Text(mode == .signIn ? "Don’t have an account?" : "Already have an account?")
                     .foregroundStyle(Theme.text2)
 
                 Button(mode == .signIn ? "Sign up" : "Sign in") {
@@ -319,7 +319,7 @@ struct AuthView: View {
 
             VStack(spacing: 10) {
                 HStack(spacing: 4) {
-                    Text("Didn't receive a code?")
+                    Text("Didn’t receive a code?")
                         .foregroundStyle(Theme.text2)
 
                     Button("Resend") {

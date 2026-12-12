@@ -95,7 +95,7 @@ final class SellListViewModel {
     /// Takes a listing down. A sold one stays as the record of the sale.
     func remove(_ item: SellListItem) async {
         await write(item) {
-            _ = try await sendWrite(CollectionMutations.removeFromSellList, ["id": item.id], \.removeFromSellList, or: "Couldn't take it off your sell list.")
+            _ = try await sendWrite(CollectionMutations.removeFromSellList, ["id": item.id], \.removeFromSellList, or: "Couldn’t take it off your sell list.")
             self.items?.removeAll { $0.id == item.id }
         }
     }

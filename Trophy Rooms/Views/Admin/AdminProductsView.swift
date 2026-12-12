@@ -55,7 +55,7 @@ struct AdminProductsView: View {
                 }
             }
         } message: {
-            Text("Its box photos go with it. A product with copies or buylist items can't be deleted: merge it into another product instead.")
+            Text("Its box photos go with it. A product with copies or buylist items can’t be deleted: merge it into another product instead.")
         }
         .adminAlert($error)
     }
@@ -153,7 +153,7 @@ private struct AdminMergeProductSheet: View {
                     }
                 }
             } message: {
-                Text("\(product.name) is deleted. Its copies, buylist items, releases and DLC move to \(keep?.name ?? "the kept product"). This can't be undone.")
+                Text("\(product.name) is deleted. Its copies, buylist items, releases and DLC move to \(keep?.name ?? "the kept product"). This can’t be undone.")
             }
         }
     }

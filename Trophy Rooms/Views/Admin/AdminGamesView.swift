@@ -531,7 +531,7 @@ struct AdminReleaseSheet: View {
             onSave: { Task { await save() } }
         ) {
             Section {
-                TextField("Cover URL (empty uses the game's)", text: $coverUrl)
+                TextField("Cover URL (empty uses the game’s)", text: $coverUrl)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .keyboardType(.URL)

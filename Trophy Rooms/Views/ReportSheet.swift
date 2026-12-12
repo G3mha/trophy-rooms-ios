@@ -15,7 +15,7 @@ struct ReportSheet: View {
         NavigationStack {
             Group {
                 if sent {
-                    EmptyStateView(icon: "checkmark.circle", title: "Thanks. We'll take a look.", actionTitle: "Done") { dismiss() }
+                    EmptyStateView(icon: "checkmark.circle", title: "Thanks. We’ll take a look.", actionTitle: "Done") { dismiss() }
                 } else {
                     form
                 }

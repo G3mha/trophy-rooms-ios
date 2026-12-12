@@ -259,14 +259,14 @@ final class AddCopyModel {
         let input = draft.input(physical: physical)
         do {
             if let copy {
-                let result = try await sendWrite(CollectionMutations.updateCopy, ["id": copy.id, "input": input], \.updateCopy, or: "Couldn't save the copy.")
+                let result = try await sendWrite(CollectionMutations.updateCopy, ["id": copy.id, "input": input], \.updateCopy, or: "Couldn’t save the copy.")
                 return .saved(result.copy ?? copy)
             }
             let result = try await sendWrite(
                 CollectionMutations.addCopy,
                 ["input": input.merging(["productId": product.id]) { $1 }],
                 \.addCopy,
-                or: "Couldn't add the copy."
+                or: "Couldn’t add the copy."
             )
             return result.copy.map { .added($0) } ?? .changed
         } catch {
@@ -280,7 +280,7 @@ final class AddCopyModel {
         busy = true
         defer { busy = false }
         do {
-            _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn't remove the copy.")
+            _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn’t remove the copy.")
             return .removed(copyId: copy.id)
         } catch {
             if !isCancellation(error) { self.error = error.localizedDescription }
@@ -417,7 +417,7 @@ struct AddCopyFlow: View {
                     }
                     .disabled(!model.canCreate)
                 } footer: {
-                    Text("Can't find it? Add the box you have, and anyone can find it after you.")
+                    Text("Can’t find it? Add the box you have, and anyone can find it after you.")
                 }
             }
             .themedGroupedRows()
@@ -470,7 +470,7 @@ struct AddCopyFlow: View {
             }
 
             if model.lookupFailed {
-                Text("Couldn't look up that barcode. Try again in a moment.")
+                Text("Couldn’t look up that barcode. Try again in a moment.")
                     .foregroundStyle(Theme.text2)
             } else if let unknown = model.unknownBarcode {
                 VStack(alignment: .leading, spacing: 6) {
@@ -495,7 +495,7 @@ struct AddCopyFlow: View {
                 ProgressView()
                     .frame(maxWidth: .infinity)
             } else if model.searchFailed {
-                Text("Couldn't search the products. Try again in a moment.")
+                Text("Couldn’t search the products. Try again in a moment.")
                     .foregroundStyle(Theme.text2)
             } else if !model.term.isEmpty, model.found.isEmpty {
                 Text("No products match \"\(model.term)\".")
@@ -513,7 +513,7 @@ struct AddCopyFlow: View {
     private var releaseSection: some View {
         Section {
             if model.releaseFailed {
-                Text("Couldn't load this release's products. Try a search instead.")
+                Text("Couldn’t load this release’s products. Try a search instead.")
                     .foregroundStyle(Theme.text2)
                 Button("Try again") { Task { await model.loadRelease() } }
             } else if let release = model.release {
@@ -576,7 +576,7 @@ struct AddCopyFlow: View {
                     }
                 } footer: {
                     if model.form?.photosFailed == true, model.steps.addedProductId == product?.id {
-                        Text("The product was added, but its photos didn't upload. You can add them later from the product page.")
+                        Text("The product was added, but its photos didn’t upload. You can add them later from the product page.")
                     }
                 }
 
@@ -653,7 +653,7 @@ struct AddCopyFlow: View {
         .confirmationDialog("Remove this copy from your collection?", isPresented: $confirmsRemove, titleVisibility: .visible) {
             Button("Remove copy", role: .destructive) { Task { finish(await model.remove()) } }
         } message: {
-            Text("Runs played from it keep going without it. If it's on your sell list, that listing goes too, sold or not.")
+            Text("Runs played from it keep going without it. If it’s on your sell list, that listing goes too, sold or not.")
         }
     }
 }

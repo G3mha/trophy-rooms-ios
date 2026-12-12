@@ -86,7 +86,7 @@ final class PlayJournalViewModel {
         var input: [String: Any] = ["runId": runId, "playedOn": DateFormatting.releaseDateString(playedOn), "minutes": minutes]
         let trimmed = notes.trimmingCharacters(in: .whitespacesAndNewlines)
         if !trimmed.isEmpty { input["notes"] = trimmed }
-        try await write(Self.logSession, ["input": input], \.logPlaySession, or: "Couldn't log the session.")
+        try await write(Self.logSession, ["input": input], \.logPlaySession, or: "Couldn’t log the session.")
         await load()
     }
 
@@ -98,13 +98,13 @@ final class PlayJournalViewModel {
             "minutes": minutes,
             "notes": trimmed.isEmpty ? NSNull() : trimmed,
         ]
-        try await write(Self.updateSession, ["id": id, "input": input], \.updatePlaySession, or: "Couldn't save the session.")
+        try await write(Self.updateSession, ["id": id, "input": input], \.updatePlaySession, or: "Couldn’t save the session.")
         await load()
     }
 
     func delete(id: String) async {
         do {
-            try await write(Self.deleteSession, ["id": id], \.deletePlaySession, or: "Couldn't delete the session.")
+            try await write(Self.deleteSession, ["id": id], \.deletePlaySession, or: "Couldn’t delete the session.")
             await load()
         } catch {
             if !Self.cancelled(error) { self.error = error.localizedDescription }

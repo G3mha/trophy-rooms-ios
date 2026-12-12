@@ -31,7 +31,7 @@ final class RunTick {
         pending.insert(achievementId)
         defer { pending.remove(achievementId) }
         let variables: [String: Any] = ["runId": runId, "achievementId": achievementId, "earned": earned]
-        guard let result = await write(Self.setRunAchievement, variables, \.setRunAchievement, or: "Couldn't update the trophy."),
+        guard let result = await write(Self.setRunAchievement, variables, \.setRunAchievement, or: "Couldn’t update the trophy."),
               let run = result.run else { return nil }
         return (run, result.trophy)
     }
@@ -51,7 +51,7 @@ final class RunTick {
             "method": PlayMethod.NATIVE.rawValue, "status": status.rawValue,
         ]
         input.merge(fields) { _, picked in picked }
-        let start = Task { await write(Self.createRun, ["input": input], \.createRun, or: "Couldn't start a run.")?.run }
+        let start = Task { await write(Self.createRun, ["input": input], \.createRun, or: "Couldn’t start a run.")?.run }
         starting[releaseId] = start
         defer { starting[releaseId] = nil }
         return await start.value

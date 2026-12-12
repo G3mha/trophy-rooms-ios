@@ -169,7 +169,7 @@ final class DLCDetailViewModel {
             // The viewer picked another release meanwhile
             guard releaseId == id else { return }
             guard let release = response.release else {
-                listsError = "This release isn't in the catalog anymore."
+                listsError = "This release isn’t in the catalog anymore."
                 return
             }
             trophy = release.myTrophy

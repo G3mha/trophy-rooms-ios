@@ -111,7 +111,7 @@ final class CollectionViewModel {
 
     func remove(_ copy: Copy) async {
         do {
-            _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn't remove the copy.")
+            _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn’t remove the copy.")
             copies?.removeAll { $0.id == copy.id }
         } catch {
             if !isCancellation(error) { self.error = error.localizedDescription }

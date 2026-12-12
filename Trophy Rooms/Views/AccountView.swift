@@ -244,7 +244,7 @@ struct AccountView: View {
             return
         }
         guard password == confirmPassword else {
-            passwordError = "Passwords don't match."
+            passwordError = "Passwords don’t match."
             return
         }
         await savePassword()
@@ -281,7 +281,7 @@ struct AccountView: View {
             try await authManager.sendReauthenticationCode()
             codePrompt = resend
                 ? "We sent a new code to \(email)."
-                : "Enter the code we emailed to \(email) to confirm it's you."
+                : "Enter the code we emailed to \(email) to confirm it’s you."
         } catch {
             passwordError = error.localizedDescription
         }

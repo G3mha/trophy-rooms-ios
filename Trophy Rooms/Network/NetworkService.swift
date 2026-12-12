@@ -54,7 +54,7 @@ class NetworkService {
         } else if AuthManager.shared.isSignedIn {
             // Sent without a token, myCollection and the like answer [], which reads
             // as "your collection is empty"; fail so the screen offers a retry
-            throw NSError(domain: "Auth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Couldn't confirm your sign-in. Check your connection and try again."])
+            throw NSError(domain: "Auth", code: 0, userInfo: [NSLocalizedDescriptionKey: "Couldn’t confirm your sign-in. Check your connection and try again."])
         }
 
         let body: [String: Any] = [

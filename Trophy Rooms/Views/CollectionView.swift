@@ -136,7 +136,7 @@ struct CollectionView: View {
                 }
             }
         } message: { _ in
-            Text("Runs played from it keep going without it. If it's on your sell list, that listing goes too, sold or not.")
+            Text("Runs played from it keep going without it. If it’s on your sell list, that listing goes too, sold or not.")
         }
         .alert("Something went wrong", isPresented: showsError) {
             Button("OK", role: .cancel) {}

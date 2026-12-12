@@ -178,12 +178,12 @@ struct AdminReportDetailView: View {
             Button("Cancel", role: .cancel) { reason = "" }
             Button("Suspend", role: .destructive) { Task { await moderate(.suspendOwner, reason: reason) } }
         } message: {
-            Text("They can't write anything and see a notice until you unsuspend them.")
+            Text("They can’t write anything and see a notice until you unsuspend them.")
         }
         .confirmationDialog("Delete \(group.title)?", isPresented: $deleting, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { await delete() } }
         } message: {
-            Text(group.target == .product ? "A product with copies or buylist items can't be deleted." : "This can't be undone.")
+            Text(group.target == .product ? "A product with copies or buylist items can’t be deleted." : "This can’t be undone.")
         }
         .task { await loadReports() }
     }

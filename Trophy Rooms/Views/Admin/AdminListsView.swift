@@ -180,7 +180,7 @@ struct AdminListSheet: View {
                 }
             } footer: {
                 if privateList {
-                    Text("A private list's type can't change until its owner publishes it.")
+                    Text("A private list’s type can’t change until its owner publishes it.")
                 }
             }
             if game != nil {
@@ -189,7 +189,7 @@ struct AdminListSheet: View {
                     if list == nil && !(parts.dlcs ?? []).isEmpty {
                         Section {
                             Picker("DLC", selection: $dlcId) {
-                                Text("None, the base game's list").tag("")
+                                Text("None, the base game’s list").tag("")
                                 ForEach(parts.dlcs ?? []) { Text($0.name).tag($0.id) }
                             }
                         }

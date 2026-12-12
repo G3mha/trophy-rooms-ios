@@ -165,7 +165,7 @@ struct DLCDetailView: View {
         )
 
         if model.signedIn, model.runsFailed {
-            Text("Couldn't load your runs, so ticking is off.")
+            Text("Couldn’t load your runs, so ticking is off.")
                 .font(.footnote)
                 .foregroundStyle(Theme.text3)
         }
@@ -189,7 +189,7 @@ struct DLCDetailView: View {
         }
 
         if sets.isEmpty {
-            EmptyStateView(icon: "trophy", title: "No trophies yet", subtitle: "None of this DLC's lists are linked to this release.")
+            EmptyStateView(icon: "trophy", title: "No trophies yet", subtitle: "None of this DLC’s lists are linked to this release.")
         } else if let error = model.listsError {
             ErrorStateView(error) { Task { await model.loadRelease() } }
         } else if let gating = model.gatingIds {
@@ -214,7 +214,7 @@ struct DLCDetailView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Theme.text)
                     if !gating.contains(set.id) {
-                        Text("Doesn't count toward the trophy")
+                        Text("Doesn’t count toward the trophy")
                             .font(.footnote)
                             .foregroundStyle(Theme.text3)
                     }

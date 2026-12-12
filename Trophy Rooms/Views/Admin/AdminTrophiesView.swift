@@ -63,7 +63,7 @@ struct AdminTrophiesView: View {
                     Button("Try again") { Task { await load() } }
                 case .ready:
                     if game == nil {
-                        Text("Trophies sit in a game's lists. Pick a game to see them.").foregroundStyle(Theme.text3)
+                        Text("Trophies sit in a game’s lists. Pick a game to see them.").foregroundStyle(Theme.text3)
                     } else if lists.isEmpty {
                         Text("This game has no trophy lists yet.").foregroundStyle(Theme.text3)
                     } else if let list {
@@ -303,7 +303,7 @@ struct AdminCSVImportSheet: View {
         run.error = nil
         do {
             let url = try picked.get()
-            guard url.startAccessingSecurityScopedResource() else { throw AdminAPI.Refused(message: "Couldn't open that file.") }
+            guard url.startAccessingSecurityScopedResource() else { throw AdminAPI.Refused(message: "Couldn’t open that file.") }
             defer { url.stopAccessingSecurityScopedResource() }
             rows = try Self.rows(from: String(contentsOf: url, encoding: .utf8))
         } catch {

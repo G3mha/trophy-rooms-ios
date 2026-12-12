@@ -79,7 +79,7 @@ final class ProductViewModel {
 
     func addToBuylist() async {
         await write {
-            let result = try await sendWrite(CollectionMutations.addToBuylist, ["input": ["productId": productId]], \.addToBuylist, or: "Couldn't add it to your buylist.")
+            let result = try await sendWrite(CollectionMutations.addToBuylist, ["input": ["productId": productId]], \.addToBuylist, or: "Couldn’t add it to your buylist.")
             if let item = result.item { buylistItemIds?.append(item.id) }
         }
     }
@@ -87,7 +87,7 @@ final class ProductViewModel {
     func removeFromBuylist() async {
         guard let itemId = buylistItemIds?.first else { return }
         await write {
-            _ = try await sendWrite(CollectionMutations.removeFromBuylist, ["id": itemId], \.removeFromBuylist, or: "Couldn't remove it from your buylist.")
+            _ = try await sendWrite(CollectionMutations.removeFromBuylist, ["id": itemId], \.removeFromBuylist, or: "Couldn’t remove it from your buylist.")
             buylistItemIds?.removeAll { $0 == itemId }
         }
     }

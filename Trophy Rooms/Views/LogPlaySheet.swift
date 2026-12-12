@@ -174,7 +174,7 @@ struct LogPlaySheet: View {
             } else if model.runsFailed {
                 // Without the runs, "Start a run" could start one that's already there
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Couldn't load your runs.")
+                    Text("Couldn’t load your runs.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.text2)
                     Spacer(minLength: 8)

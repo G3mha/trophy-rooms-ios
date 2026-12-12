@@ -190,7 +190,7 @@ struct GameView: View {
     private func trophies(_ board: Board?) -> some View {
         if model.signedIn, model.runsFailed {
             HStack(alignment: .firstTextBaseline) {
-                Text("Couldn't load your runs, so ticking is off.")
+                Text("Couldn’t load your runs, so ticking is off.")
                     .font(.footnote)
                     .foregroundStyle(Theme.text3)
                 Spacer(minLength: 8)
@@ -728,7 +728,7 @@ private struct TrophyLists: View {
                             .accessibilityLabel("More")
                         }
                     }
-                    Text("Doesn't count toward the trophy")
+                    Text("Doesn’t count toward the trophy")
                         .font(.footnote)
                         .foregroundStyle(Theme.text3)
                     rows(extra.achievements)

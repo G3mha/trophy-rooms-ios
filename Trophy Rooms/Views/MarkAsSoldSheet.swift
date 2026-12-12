@@ -87,7 +87,7 @@ struct MarkAsSoldSheet: View {
             "soldAt": DateFormatting.releaseDateString(soldOn),
         ]
         do {
-            _ = try await sendWrite(CollectionMutations.markAsSold, ["id": item.id, "input": input], \.markAsSold, or: "Couldn't mark it as sold.")
+            _ = try await sendWrite(CollectionMutations.markAsSold, ["id": item.id, "input": input], \.markAsSold, or: "Couldn’t mark it as sold.")
             Haptics.success()
             onSold()
             dismiss()

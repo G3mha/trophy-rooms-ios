@@ -25,7 +25,7 @@ enum ProductPhoto {
         let message: String
         var errorDescription: String? { message }
 
-        static let unreadable = Problem(message: "Couldn't read that image. Try another one.")
+        static let unreadable = Problem(message: "Couldn’t read that image. Try another one.")
         static let tooBig = Problem(message: "That photo is still over 5 MB after shrinking it. Try a smaller one.")
     }
 
@@ -258,11 +258,11 @@ final class ProductFormModel {
         do {
             if let productId {
                 let response = try await send(CollectionMutations.updateProduct, ["id": productId, "input": draft.input])
-                _ = try checked(response.updateProduct, or: "Couldn't save the product.")
+                _ = try checked(response.updateProduct, or: "Couldn’t save the product.")
             } else {
                 let response = try await send(CollectionMutations.createProduct, ["input": draft.input])
-                guard let id = try checked(response.createProduct, or: "Couldn't add the product.").id else {
-                    throw WriteFailure(message: "Couldn't add the product.")
+                guard let id = try checked(response.createProduct, or: "Couldn’t add the product.").id else {
+                    throw WriteFailure(message: "Couldn’t add the product.")
                 }
                 productId = id
             }
@@ -288,7 +288,7 @@ final class ProductFormModel {
                     CollectionMutations.setProductImage,
                     ["productId": productId, "side": side.rawValue, "path": path]
                 )
-                _ = try checked(response.setProductImage, or: "Couldn't save the photo.")
+                _ = try checked(response.setProductImage, or: "Couldn’t save the photo.")
                 uploadedPhotos[side] = jpeg
                 photos[side] = nil
             } catch {
@@ -308,7 +308,7 @@ final class ProductFormModel {
                 CollectionMutations.setProductImage,
                 ["productId": productId, "side": side.rawValue, "path": NSNull()]
             )
-            _ = try checked(response.setProductImage, or: "Couldn't remove the photo.")
+            _ = try checked(response.setProductImage, or: "Couldn’t remove the photo.")
             savedPhotos[side] = nil
             uploadedPhotos[side] = nil
         } catch {
@@ -394,7 +394,7 @@ struct ProductFormView: View {
         ) { side in
             Button("Remove photo", role: .destructive) { Task { await model.removePhoto(side) } }
         } message: { _ in
-            Text("This deletes the file, and it can't be undone.")
+            Text("This deletes the file, and it can’t be undone.")
         }
         .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK", role: .cancel) {}
@@ -426,7 +426,7 @@ struct ProductFormView: View {
                 .disabled(platforms.isEmpty)
             } else if model.platformsFailed {
                 HStack {
-                    Text("Couldn't load the platforms.")
+                    Text("Couldn’t load the platforms.")
                         .foregroundStyle(Theme.text2)
                     Spacer(minLength: 8)
                     Button("Try again") { Task { await model.loadPlatforms() } }
@@ -587,7 +587,7 @@ private struct ReleaseSearch: View {
                         ProgressView()
                             .frame(maxWidth: .infinity)
                     } else if failed {
-                        Text("Couldn't search. Try again in a moment.")
+                        Text("Couldn’t search. Try again in a moment.")
                             .foregroundStyle(Theme.text2)
                     } else if !term.isEmpty, found.isEmpty {
                         Text("No games found")

@@ -198,7 +198,7 @@ final class EditProfileViewModel: ObservableObject {
         avatarError = nil
         guard let supabaseId = AuthManager.shared.userId else { return }
         guard let image = UIImage(data: data), let jpeg = Self.avatarJPEG(image) else {
-            avatarError = "Couldn't read that image."
+            avatarError = "Couldn’t read that image."
             return
         }
         avatarBusy = true
@@ -239,7 +239,7 @@ final class EditProfileViewModel: ObservableObject {
         let result = response.updateMyProfile
         guard result.success else {
             throw NSError(domain: "Profile", code: 0, userInfo: [
-                NSLocalizedDescriptionKey: result.error?.message ?? "Couldn't update your picture.",
+                NSLocalizedDescriptionKey: result.error?.message ?? "Couldn’t update your picture.",
             ])
         }
         avatarUrl = result.user?.avatarUrl

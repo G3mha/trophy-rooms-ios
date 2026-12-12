@@ -172,7 +172,7 @@ struct UserRow: View {
                 Task { await viewModel.setSuspended(true, userId: user.id, reason: given) }
             }
         } message: {
-            Text("They can't write anything and see a notice until you unsuspend them.")
+            Text("They can’t write anything and see a notice until you unsuspend them.")
         }
     }
 }

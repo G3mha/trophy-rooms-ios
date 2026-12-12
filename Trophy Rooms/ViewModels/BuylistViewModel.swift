@@ -92,13 +92,13 @@ final class BuylistViewModel {
         busyIds.insert(item.id)
         defer { busyIds.remove(item.id) }
         do {
-            _ = try await sendWrite(CollectionMutations.removeFromBuylist, ["id": item.id], \.removeFromBuylist, or: "Couldn't remove it from your buylist.")
+            _ = try await sendWrite(CollectionMutations.removeFromBuylist, ["id": item.id], \.removeFromBuylist, or: "Couldn’t remove it from your buylist.")
             items?.removeAll { $0.id == item.id }
             await loadStats()
         } catch {
             guard !isCancellation(error) else { return }
             self.error = bought
-                ? "Added to your collection, but couldn't take it off your buylist. \(error.localizedDescription)"
+                ? "Added to your collection, but couldn’t take it off your buylist. \(error.localizedDescription)"
                 : error.localizedDescription
         }
     }

@@ -51,7 +51,7 @@ struct AddToSellListSheet: View {
                     } header: {
                         SectionLabel("Condition")
                     } footer: {
-                        Text("It's saved on your copy, so your collection shows it too.")
+                        Text("It’s saved on your copy, so your collection shows it too.")
                     }
 
                     Section {
@@ -116,21 +116,21 @@ struct AddToSellListSheet: View {
             // The condition first: a retry after a failed listing finds it saved
             if condition != copy.condition {
                 let update: [String: Any] = ["condition": condition?.rawValue ?? NSNull()]
-                _ = try await sendWrite(CollectionMutations.updateCopy, ["id": copy.id, "input": update], \.updateCopy, or: "Couldn't save the condition.")
+                _ = try await sendWrite(CollectionMutations.updateCopy, ["id": copy.id, "input": update], \.updateCopy, or: "Couldn’t save the condition.")
             }
             if let listing {
-                _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": listing.id, "input": input], \.updateSellListItem, or: "Couldn't save the listing.")
+                _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": listing.id, "input": input], \.updateSellListItem, or: "Couldn’t save the listing.")
             } else {
                 let added = try await sendWrite(
                     CollectionMutations.addToSellList,
                     ["input": input.merging(["copyId": copy.id]) { $1 }],
                     \.addToSellList,
-                    or: "Couldn't add it to your sell list."
+                    or: "Couldn’t add it to your sell list."
                 )
                 // A copy already listed answers with its listing as it was, so the
                 // details go on it too (this screen's sell list may not be loaded)
                 if let id = added.item?.id {
-                    _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": id, "input": input], \.updateSellListItem, or: "Couldn't save the listing.")
+                    _ = try await sendWrite(CollectionMutations.updateSellListItem, ["id": id, "input": input], \.updateSellListItem, or: "Couldn’t save the listing.")
                 }
             }
             Haptics.success()

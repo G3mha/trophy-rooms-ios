@@ -62,10 +62,10 @@ struct ProductView: View {
         } message: {
             Text(model.error ?? "")
         }
-        .alert("Photos didn't upload", isPresented: $photosFailed) {
+        .alert("Photos didn’t upload", isPresented: $photosFailed) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("The product was saved, but its photos didn't upload. Try adding them again.")
+            Text("The product was saved, but its photos didn’t upload. Try adding them again.")
         }
         .sheet(isPresented: $addingCopy) {
             if let product = model.product {

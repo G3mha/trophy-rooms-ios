@@ -20,7 +20,7 @@ struct LibraryView: View {
                     EmptyStateView(
                         icon: "books.vertical",
                         title: "Your library is empty",
-                        subtitle: "Start a run from any game's page to track it here."
+                        subtitle: "Start a run from any game’s page to track it here."
                     )
                 } else {
                     library(runs)
