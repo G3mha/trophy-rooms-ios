@@ -286,6 +286,7 @@ final class GameViewModel {
                     id
                     coverUrl
                     platform { id name slug }
+                    edition { id name }
                     releaseDates { date region }
                 }
             }
