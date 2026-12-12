@@ -9,7 +9,7 @@ struct AdminUsersView: View {
             // Search bar
             HStack {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.text2)
                 TextField("Search users by email or name", text: $searchText)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
@@ -24,33 +24,38 @@ struct AdminUsersView: View {
                         viewModel.users = []
                     } label: {
                         Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.text2)
                     }
+                    .accessibilityLabel("Clear search")
                 }
             }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Theme.lineStrong, lineWidth: 1)
+            )
             .padding()
-            .background(Color(.systemGray6))
 
             if viewModel.isLoading {
                 CabinetLoadingView("Loading users...")
             } else if let error = viewModel.errorMessage {
-                ContentUnavailableView(
-                    "Error",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(error)
-                )
+                ErrorStateView(error) {
+                    Task { await viewModel.searchUsers(query: searchText) }
+                }
             } else if viewModel.users.isEmpty {
                 if searchText.isEmpty {
-                    ContentUnavailableView(
-                        "Search Users",
-                        systemImage: "person.2",
-                        description: Text("Enter a search term to find users")
+                    EmptyStateView(
+                        icon: "person.2",
+                        title: "Search users",
+                        subtitle: "Enter a search term to find users"
                     )
                 } else {
-                    ContentUnavailableView(
-                        "No Results",
-                        systemImage: "person.slash",
-                        description: Text("No users found matching '\(searchText)'")
+                    EmptyStateView(
+                        icon: "person.slash",
+                        title: "No results",
+                        subtitle: "No users found matching '\(searchText)'"
                     )
                 }
             } else {
@@ -58,10 +63,14 @@ struct AdminUsersView: View {
                     ForEach(viewModel.filteredUsers) { user in
                         UserRow(user: user, viewModel: viewModel)
                     }
+                    .themedGroupedRows()
                 }
+                .listStyle(.insetGrouped)
+                .themedGroupedList()
             }
         }
-        .navigationTitle("Users & Roles")
+        .background(Theme.bg)
+        .navigationTitle("Users & roles")
         .onChange(of: searchText) { _, newValue in
             // Debounce search
             Task {
@@ -91,10 +100,11 @@ struct UserRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(user.name ?? user.email)
                     .font(.headline)
+                    .foregroundStyle(Theme.text)
                 if user.name != nil {
                     Text(user.email)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
                 }
             }
 
