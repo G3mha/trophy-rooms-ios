@@ -217,6 +217,7 @@ final class AddCopyModel {
         guard !term.isEmpty else {
             found = []
             searchedTerm = ""
+            searchFailed = false
             return
         }
         // Waits for a pause in typing; a new keystroke cancels this one

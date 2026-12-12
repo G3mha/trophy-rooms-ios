@@ -623,6 +623,7 @@ private struct ReleaseSearch: View {
         guard !term.isEmpty else {
             found = []
             searchedTerm = ""
+            failed = false
             return
         }
         // Waits for a pause in typing; a new keystroke cancels this one
