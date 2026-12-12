@@ -154,6 +154,8 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 
 - Sentence case for labels, buttons and titles: "Edit profile", "Account settings", "Sign in".
 - No em dashes in UI copy.
+- Apostrophes are curly (’) in every string people see. Developer-only asserts and `fatalError` text can stay plain.
+- Error and confirmation messages are one or two short sentences, each ending in a period. A failure starts with "Couldn’t" and adds a next step when there is one: "Couldn’t search. Try again in a moment." Never "Failed to", "Unable to", "Please try again", "successfully" or an exclamation mark. Alert and screen titles ("Something went wrong") take no period. Messages from the API already follow the same rule.
 - No filler: no tags, no subtitle under a heading, no small label above a heading.
 - Show each number once per screen and keep the fullest version.
 - Status, priority, type, region and condition are `text2` text with an SF Symbol where it helps. Never color them, not even high priority, fair condition or "no game" (the owner ruled on 2026-12-11). Every `*Color` and `badgeColor` property returns `text2`.
