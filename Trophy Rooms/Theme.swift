@@ -51,3 +51,36 @@ struct Hairline: View {
             .accessibilityHidden(true)
     }
 }
+
+/// The small uppercase label that heads its block, such as a section header
+/// in a grouped form or list
+struct SectionLabel: View {
+    let text: String
+
+    init(_ text: String) {
+        self.text = text
+    }
+
+    var body: some View {
+        Text(text)
+            .font(.caption.weight(.semibold))
+            .textCase(.uppercase)
+            .tracking(1.2)
+            .foregroundStyle(Theme.text3)
+    }
+}
+
+extension View {
+    /// A grouped Form or List on `Theme.bg` instead of the system background
+    func themedGroupedList() -> some View {
+        scrollContentBackground(.hidden)
+            .background(Theme.bg)
+    }
+
+    /// Rows of a grouped Form or List: `surface` fill, `line` separators.
+    /// Apply it to a Group around the sections, inside the List.
+    func themedGroupedRows() -> some View {
+        listRowBackground(Theme.surface)
+            .listRowSeparatorTint(Theme.line)
+    }
+}
