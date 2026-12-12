@@ -9,12 +9,19 @@ class NetworkService {
         #if DEBUG
         // A Debug build can talk to a dev API, such as the catalog API on the
         // owner's Mac: DEBUG_GRAPHQL_URL in Config.xcconfig. Release never reads it.
-        let debugUrl = Bundle.main.object(forInfoDictionaryKey: "DEBUG_GRAPHQL_URL") as? String
+        let debugValue = Bundle.main.object(forInfoDictionaryKey: "DEBUG_GRAPHQL_URL") as? String ?? ""
+        let debugUrl = debugValue.isEmpty ? nil : URL(string: debugValue)
+        if !debugValue.isEmpty {
+            // A typo must stop the app, not quietly fall back to production with a real account
+            guard let debugUrl, debugUrl.scheme == "http" || debugUrl.scheme == "https", debugUrl.host() != nil else {
+                fatalError("DEBUG_GRAPHQL_URL isn't a URL: \(debugValue)")
+            }
+        }
         #else
-        let debugUrl: String? = nil
+        let debugUrl: URL? = nil
         #endif
-        if let debugUrl, let parsedUrl = URL(string: debugUrl) {
-            self.url = parsedUrl
+        if let debugUrl {
+            self.url = debugUrl
         } else if let configuredUrl = Bundle.main.object(forInfoDictionaryKey: "GRAPHQL_URL") as? String,
            let parsedUrl = URL(string: configuredUrl) {
             self.url = parsedUrl
