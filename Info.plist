@@ -13,6 +13,19 @@
 			</array>
 		</dict>
 	</array>
+	<!-- This file goes through the C preprocessor (INFOPLIST_PREPROCESS), so a bare
+	     double slash starts a comment: write a URL here as https:/$()/host -->
+#ifdef DEBUG
+	<key>DEBUG_GRAPHQL_URL</key>
+	<string>$(DEBUG_GRAPHQL_URL)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Debug builds of Trophy Rooms talk to the API on your Mac.</string>
+#endif
 	<key>GRAPHQL_URL</key>
 	<string>$(GRAPHQL_URL)</string>
 	<key>SUPABASE_PUBLISHABLE_KEY</key>

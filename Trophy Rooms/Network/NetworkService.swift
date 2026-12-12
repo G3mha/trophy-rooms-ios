@@ -6,12 +6,24 @@ class NetworkService {
     private let url: URL
 
     private init() {
-        if let configuredUrl = Bundle.main.object(forInfoDictionaryKey: "GRAPHQL_URL") as? String,
+        #if DEBUG
+        // A Debug build can talk to a dev API, such as the catalog API on the
+        // owner's Mac: DEBUG_GRAPHQL_URL in Config.xcconfig. Release never reads it.
+        let debugUrl = Bundle.main.object(forInfoDictionaryKey: "DEBUG_GRAPHQL_URL") as? String
+        #else
+        let debugUrl: String? = nil
+        #endif
+        if let debugUrl, let parsedUrl = URL(string: debugUrl) {
+            self.url = parsedUrl
+        } else if let configuredUrl = Bundle.main.object(forInfoDictionaryKey: "GRAPHQL_URL") as? String,
            let parsedUrl = URL(string: configuredUrl) {
             self.url = parsedUrl
         } else {
             self.url = URL(string: "https://api.trophyrooms.org/graphql")!
         }
+        #if DEBUG
+        print("NetworkService: GraphQL endpoint \(url)")
+        #endif
     }
 
     func fetch<T: Decodable>(query: String, variables: [String: Any] = [:]) async throws -> T {
