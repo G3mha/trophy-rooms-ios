@@ -19,12 +19,28 @@ struct RemoteImage<Fallback: View>: View {
             KFImage(url)
                 .placeholder { Rectangle().fill(CabinetLoadingView.fill) }
                 .onFailureView(fallback)
-                .retry(maxCount: 3, interval: .accumulated(2))
+                .retry(RemoteImageRetry())
                 .resizable()
                 .contentConfigure { $0.aspectRatio(contentMode: contentMode) }
         } else {
             fallback()
         }
+    }
+}
+
+/// Retries network failures and server errors (3 times, waiting 2, 4 and 6
+/// seconds), but not a 4xx: a dead link won't come back, so it shows the
+/// fallback right away instead of after about 12 seconds of retries.
+struct RemoteImageRetry: RetryStrategy {
+    private let base = DelayRetryStrategy(maxRetryCount: 3, retryInterval: .accumulated(2))
+
+    func retry(context: RetryContext, retryHandler: @escaping @Sendable (RetryDecision) -> Void) {
+        if case .responseError(reason: .invalidHTTPStatusCode(let response)) = context.error,
+           (400..<500).contains(response.statusCode) {
+            retryHandler(.stop)
+            return
+        }
+        base.retry(context: context, retryHandler: retryHandler)
     }
 }
 
