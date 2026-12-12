@@ -259,9 +259,9 @@ private struct ShowcaseGamePicker: View {
                     ProgressView()
                 } else if shown.isEmpty {
                     if list == .allTime && search.trimmingCharacters(in: .whitespaces).isEmpty {
-                        ContentUnavailableView("Search for a game", systemImage: "magnifyingglass")
+                        EmptyStateView(icon: "magnifyingglass", title: "Search for a game")
                     } else {
-                        ContentUnavailableView("Nothing to add", systemImage: "gamecontroller", description: Text(list.emptyCandidatesText))
+                        EmptyStateView(icon: "gamecontroller", title: "Nothing to add", subtitle: list.emptyCandidatesText)
                     }
                 }
             }
