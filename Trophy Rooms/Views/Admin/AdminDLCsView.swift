@@ -4,6 +4,7 @@ import SwiftUI
 struct AdminDLCsView: View {
     private nonisolated struct Answer: Decodable { let game: AdminData.Game? }
 
+    @EnvironmentObject private var adminViewModel: AdminViewModel
     @State var game: AdminGamePickerSheet.Pick?
     @State private var data: AdminData.Game?
     @State private var phase = AdminPager<AdminData.Game>.Phase.ready
@@ -49,7 +50,10 @@ struct AdminDLCsView: View {
                                     }
                                 }
                                 .swipeActions {
-                                    Button("Delete", role: .destructive) { deleting = dlc }
+                                    // ADMIN-only on the API
+                                    if adminViewModel.isAdmin {
+                                        Button("Delete", role: .destructive) { deleting = dlc }
+                                    }
                                 }
                             }
                             if (data?.dlcs ?? []).isEmpty {

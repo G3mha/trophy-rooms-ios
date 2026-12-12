@@ -33,6 +33,7 @@ struct GameView: View {
         .navigationTitle(model.game?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // TRUSTED can edit a game's details, editions, releases and DLC; deletes inside are ADMIN-only
             if adminViewModel.canAccessAdmin, let game = model.game {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink { AdminGameView(id: game.id) } label: {

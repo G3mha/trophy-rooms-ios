@@ -180,7 +180,8 @@ struct AdminGameView: View {
                     SectionLabel("Related games")
                 }
 
-                if adminViewModel.canAccessAdmin {
+                // Deletes are ADMIN-only on the API
+                if adminViewModel.isAdmin {
                     Section {
                         Button("Delete game", role: .destructive) { removal = Removal(kind: .game, id: game.id, name: game.title) }
                     }
@@ -200,7 +201,7 @@ struct AdminGameView: View {
             Menu {
                 Button("Edit edition") { sheet = .edition(edition) }
                 Button("Add releases") { sheet = .releases(edition) }
-                if edition.isDefault != true {
+                if edition.isDefault != true, adminViewModel.isAdmin {
                     Button("Delete edition", role: .destructive) { removal = Removal(kind: .edition, id: edition.id, name: edition.name) }
                 }
             } label: {
@@ -219,8 +220,10 @@ struct AdminGameView: View {
             }
             .padding(.leading, 16)
             .swipeActions {
-                Button("Delete", role: .destructive) {
-                    removal = Removal(kind: .release, id: release.id, name: "\(edition.name) on \(release.platform?.name ?? "this platform")")
+                if adminViewModel.isAdmin {
+                    Button("Delete", role: .destructive) {
+                        removal = Removal(kind: .release, id: release.id, name: "\(edition.name) on \(release.platform?.name ?? "this platform")")
+                    }
                 }
             }
         }

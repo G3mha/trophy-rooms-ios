@@ -1,14 +1,20 @@
 import SwiftUI
 
+/// TRUSTED users curate games, lists, trophies, DLC and products; platforms
+/// and users are ADMIN-only on the API, so they're hidden from TRUSTED.
 struct AdminDashboardView: View {
+    @EnvironmentObject private var adminViewModel: AdminViewModel
+
     var body: some View {
         List {
             Group {
                 Section {
-                    NavigationLink {
-                        AdminPlatformsView()
-                    } label: {
-                        AdminDashboardLabel("Platforms", icon: "gamecontroller")
+                    if adminViewModel.isAdmin {
+                        NavigationLink {
+                            AdminPlatformsView()
+                        } label: {
+                            AdminDashboardLabel("Platforms", icon: "gamecontroller")
+                        }
                     }
 
                     NavigationLink {
@@ -44,14 +50,16 @@ struct AdminDashboardView: View {
                     SectionLabel("Content management")
                 }
 
-                Section {
-                    NavigationLink {
-                        AdminUsersView()
-                    } label: {
-                        AdminDashboardLabel("Users & roles", icon: "person.2")
+                if adminViewModel.isAdmin {
+                    Section {
+                        NavigationLink {
+                            AdminUsersView()
+                        } label: {
+                            AdminDashboardLabel("Users & roles", icon: "person.2")
+                        }
+                    } header: {
+                        SectionLabel("User management")
                     }
-                } header: {
-                    SectionLabel("User management")
                 }
             }
             .themedGroupedRows()
@@ -87,4 +95,5 @@ private struct AdminDashboardLabel: View {
     NavigationStack {
         AdminDashboardView()
     }
+    .environmentObject(AdminViewModel())
 }

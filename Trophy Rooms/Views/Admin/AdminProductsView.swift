@@ -6,6 +6,7 @@ struct AdminProductsView: View {
     fileprivate nonisolated struct Answer: Decodable { let products: [AdminData.Product]? }
     fileprivate static let pageSize = 50
 
+    @EnvironmentObject private var adminViewModel: AdminViewModel
     @State private var pager = AdminPager<AdminData.Product>()
     @State private var search = ""
     @State private var deleting: AdminData.Product?
@@ -22,8 +23,11 @@ struct AdminProductsView: View {
                 AdminProductRow(product: product)
             }
             .swipeActions {
-                Button("Delete", role: .destructive) { deleting = product }
-                Button("Merge") { merging = product }.tint(Theme.text3)
+                // ADMIN-only on the API; TRUSTED users edit a product on its own screen
+                if adminViewModel.isAdmin {
+                    Button("Delete", role: .destructive) { deleting = product }
+                    Button("Merge") { merging = product }.tint(Theme.text3)
+                }
             }
         }
         .background(Theme.bg)
