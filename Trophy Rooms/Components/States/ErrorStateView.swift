@@ -40,7 +40,7 @@ struct ErrorStateView: View {
 }
 
 #Preview("With Retry") {
-    ErrorStateView("Failed to load data", retryAction: {})
+    ErrorStateView("Couldn’t load this page", retryAction: {})
 }
 
 #Preview("Without Retry") {
