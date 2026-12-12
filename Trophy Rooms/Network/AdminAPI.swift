@@ -171,7 +171,35 @@ enum AdminAPI {
     }
     """
 
+    static let moderate = """
+    mutation Moderate($input: ModerateInput!) { moderate(input: $input) { success error { message } } }
+    """
+
+    static let suspendUser = """
+    mutation SuspendUser($userId: ID!, $reason: String) { suspendUser(userId: $userId, reason: $reason) { success error { message } } }
+    """
+
+    static let unsuspendUser = """
+    mutation UnsuspendUser($userId: ID!) { unsuspendUser(userId: $userId) { success error { message } } }
+    """
+
     // MARK: Reads
+
+    static let openReportCount = """
+    query OpenReportCount { openReportCount }
+    """
+
+    static let reportQueue = """
+    query ReportQueue {
+        reportQueue { target targetId title imageUrl gameSlug ownerId ownerSuspended count reasons latestAt }
+    }
+    """
+
+    static let reportsFor = """
+    query ReportsFor($target: ReportTarget!, $targetId: ID!) {
+        reportsFor(target: $target, targetId: $targetId) { reason details createdAt reporter { id name } }
+    }
+    """
 
     static let platforms = """
     query AdminPlatforms {
@@ -249,7 +277,7 @@ enum AdminAPI {
     static let users = """
     query AdminUsers($search: String, $after: String) {
         users(search: $search, first: 30, after: $after) {
-            edges { node { id name email role } }
+            edges { node { id name email role suspendedAt suspensionReason } }
             pageInfo { hasNextPage endCursor }
             totalCount
         }

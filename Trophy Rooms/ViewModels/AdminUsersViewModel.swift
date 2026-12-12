@@ -71,12 +71,33 @@ class AdminUsersViewModel: ObservableObject {
             try await AdminAPI.write(AdminAPI.setUserRole, ["userId": userId, "role": role.rawValue])
             if let index = users.firstIndex(where: { $0.id == userId }) {
                 let user = users[index]
-                users[index] = AdminData.User(id: user.id, name: user.name, email: user.email, role: role)
+                users[index] = AdminData.User(id: user.id, name: user.name, email: user.email, role: role, suspendedAt: user.suspendedAt, suspensionReason: user.suspensionReason)
             }
             return true
         } catch {
             actionError = error.localizedDescription
             return false
+        }
+    }
+
+    /// Suspends with an optional reason, or lifts the suspension; the row follows the answer
+    func setSuspended(_ suspended: Bool, userId: String, reason: String = "") async {
+        actionError = nil
+        let trimmed = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            if suspended {
+                var variables: [String: Any] = ["userId": userId]
+                if !trimmed.isEmpty { variables["reason"] = trimmed }
+                try await AdminAPI.write(AdminAPI.suspendUser, variables)
+            } else {
+                try await AdminAPI.write(AdminAPI.unsuspendUser, ["userId": userId])
+            }
+            if let index = users.firstIndex(where: { $0.id == userId }) {
+                users[index].suspendedAt = suspended ? ISO8601DateFormatter().string(from: Date()) : nil
+                users[index].suspensionReason = suspended && !trimmed.isEmpty ? trimmed : nil
+            }
+        } catch {
+            actionError = error.localizedDescription
         }
     }
 }

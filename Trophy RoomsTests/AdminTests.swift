@@ -40,4 +40,16 @@ struct AdminTests {
         #expect(AdminDate.iso(date) == "2026-12-31T00:00:00.000Z")
         #expect(AdminDate.date(nil) == nil)
     }
+
+    @Test func moderationActionsFollowTheItemKind() {
+        #expect(ModerationAction.allowed(for: .user) == [.dismiss, .clearName, .clearBio, .removeAvatar, .removeSocialLinks, .suspendOwner])
+        #expect(ModerationAction.allowed(for: .product) == [.dismiss, .removeProductPhotos, .suspendOwner])
+        #expect(ModerationAction.allowed(for: .list) == [.dismiss, .makeListPrivate, .suspendOwner])
+    }
+
+    @Test func moderationActionsSendTheApisNames() {
+        #expect(ModerationAction.removeSocialLinks.rawValue == "REMOVE_SOCIAL_LINKS")
+        #expect(ModerationAction.removeProductPhotos.rawValue == "REMOVE_PRODUCT_PHOTOS")
+        #expect(ModerationAction.makeListPrivate.rawValue == "MAKE_LIST_PRIVATE")
+    }
 }

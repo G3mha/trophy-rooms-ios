@@ -143,6 +143,8 @@ nonisolated enum AdminData {
         let name: String?
         let email: String?
         let role: UserRole?
+        var suspendedAt: String? = nil
+        var suspensionReason: String? = nil
     }
 
     struct PageInfo: Decodable {
