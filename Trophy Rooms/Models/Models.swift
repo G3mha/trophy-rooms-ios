@@ -430,12 +430,12 @@ enum BuylistSortOption: String, CaseIterable, Identifiable, SortOptionProtocol {
 
     var title: String {
         switch self {
-        case .priorityDesc: return "Priority (High first)"
-        case .priorityAsc: return "Priority (Low first)"
-        case .dateAddedDesc: return "Date Added (Newest)"
-        case .dateAddedAsc: return "Date Added (Oldest)"
-        case .priceDesc: return "Price (High to Low)"
-        case .priceAsc: return "Price (Low to High)"
+        case .priorityDesc: return "Priority (high first)"
+        case .priorityAsc: return "Priority (low first)"
+        case .dateAddedDesc: return "Date added (newest)"
+        case .dateAddedAsc: return "Date added (oldest)"
+        case .priceDesc: return "Price (high to low)"
+        case .priceAsc: return "Price (low to high)"
         }
     }
 
@@ -466,8 +466,8 @@ enum CollectionSortOption: String, CaseIterable, Identifiable, SortOptionProtoco
         switch self {
         case .titleAsc: return "Title (A-Z)"
         case .titleDesc: return "Title (Z-A)"
-        case .dateAddedDesc: return "Date Added (Newest)"
-        case .dateAddedAsc: return "Date Added (Oldest)"
+        case .dateAddedDesc: return "Date added (newest)"
+        case .dateAddedAsc: return "Date added (oldest)"
         case .regionAsc: return "Region"
         }
     }
@@ -1949,12 +1949,12 @@ enum SellListSortOption: String, CaseIterable, Identifiable, SortOptionProtocol 
 
     var title: String {
         switch self {
-        case .dateAddedDesc: return "Date Added (Newest)"
-        case .dateAddedAsc: return "Date Added (Oldest)"
-        case .priceDesc: return "Price (High to Low)"
-        case .priceAsc: return "Price (Low to High)"
-        case .conditionDesc: return "Condition (Best)"
-        case .conditionAsc: return "Condition (Worst)"
+        case .dateAddedDesc: return "Date added (newest)"
+        case .dateAddedAsc: return "Date added (oldest)"
+        case .priceDesc: return "Price (high to low)"
+        case .priceAsc: return "Price (low to high)"
+        case .conditionDesc: return "Condition (best)"
+        case .conditionAsc: return "Condition (worst)"
         }
     }
 
