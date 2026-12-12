@@ -228,6 +228,8 @@ private struct SearchItemRow: View {
         HStack(spacing: 12) {
             GameCoverCell(coverUrl: item.coverUrl, title: item.title)
                 .frame(width: 48)
+                // The title next to it already says the name
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(.headline)
