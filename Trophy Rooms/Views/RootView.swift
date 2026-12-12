@@ -25,6 +25,7 @@ struct RootView: View {
                 NavigationStack {
                     HomeView()
                         .cabinetCanvas()
+                        .routeDestinations()
                 }
                 .id(authManager.userId)
             }
@@ -33,6 +34,7 @@ struct RootView: View {
                 NavigationStack {
                     TrophyRoomView()
                         .cabinetCanvas()
+                        .routeDestinations()
                 }
                 .id(authManager.userId)
             }
@@ -41,6 +43,7 @@ struct RootView: View {
                 NavigationStack {
                     LibraryView()
                         .cabinetCanvas()
+                        .routeDestinations()
                 }
                 .id(authManager.userId)
             }
@@ -49,6 +52,7 @@ struct RootView: View {
                 NavigationStack {
                     CollectionView()
                         .cabinetCanvas()
+                        .routeDestinations()
                 }
                 .id(authManager.userId)
             }
@@ -113,6 +117,7 @@ private struct GlobalSearchSheet: View {
             .searchable(text: $searchText, prompt: "Search games, users, platforms...")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
+            .routeDestinations()
         }
         .onChange(of: searchText) {
             Task {
