@@ -8,9 +8,9 @@
 //
 // A \(Type.name) inside a document is replaced by the """ literal bound to
 // `name` in `Type`, as Swift composes it; anything else interpolated is an error.
-// Exits 1 if a checked document has an error.
+// Exits 1 if a checked document has an error, or a file named holds no document.
 import { createRequire } from "node:module";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -24,9 +24,9 @@ const swiftFiles = (dir) =>
     entry.isDirectory() ? swiftFiles(join(dir, entry.name)) : entry.name.endsWith(".swift") ? [join(dir, entry.name)] : []
   );
 
-// A named operation starts a line: keyword, name (interpolation allowed), then ( or {.
-// A field called query or subscription doesn't match.
-const isOperation = (raw) => /^[ \t]*(query|mutation|subscription)[ \t]+(\w|\\\([^)]*\))+[ \t]*[({]/m.test(raw);
+// An operation starts a line: keyword, an optional name (interpolation allowed), then ( or {
+// on the same line. A field called subscription with no arguments or selection doesn't match.
+const isOperation = (raw) => /^[ \t]*(query|mutation|subscription)\b[ \t]*(\w|\\\([^)]*\))*[ \t]*[({]/m.test(raw);
 
 // Every """ literal, with the name it's bound to and the type declared nearest above it
 const literals = swiftFiles(join(root, "Trophy Rooms")).flatMap((file) => {
@@ -73,11 +73,17 @@ function swiftText(lit, problems, seen = [lit]) {
 
 const only = process.argv.slice(2).map((path) => resolve(path));
 const documents = literals.filter((lit) => isOperation(lit.raw) && (only.length === 0 || only.includes(lit.file)));
+let unchecked = 0;
+for (const path of only) {
+  if (documents.some((lit) => lit.file === path)) continue;
+  unchecked++;
+  console.log(`${relative(root, path)}: ${existsSync(path) ? "no GraphQL document in this file" : "no such file"}`);
+}
 let failing = 0;
 for (const lit of documents) {
   const problems = [];
   const text = swiftText(lit, problems);
-  let operation = text.match(/\b(?:query|mutation|subscription)\s+(\w+)/)?.[1] ?? "(unnamed)";
+  let operation = text.match(/^[ \t]*(?:query|mutation|subscription)[ \t]+(\w+)/m)?.[1] ?? "(unnamed)";
   if (problems.length === 0) {
     try {
       const document = parse(text);
@@ -94,4 +100,4 @@ for (const lit of documents) {
 }
 
 console.log(`\n${documents.length} documents: ${documents.length - failing} valid, ${failing} still on the old schema or broken`);
-process.exit(failing > 0 ? 1 : 0);
+process.exit(failing + unchecked > 0 ? 1 : 0);
