@@ -7,6 +7,8 @@ struct EmptyStateView: View {
     let actionTitle: String?
     let action: (() -> Void)?
 
+    @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 32
+
     init(
         icon: String,
         title: String,
@@ -22,24 +24,29 @@ struct EmptyStateView: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             Image(systemName: icon)
-                .font(.system(size: 48))
-                .foregroundStyle(.secondary)
+                .font(.system(size: iconSize))
+                .foregroundStyle(Theme.text3)
+                .padding(.bottom, 8)
+                .accessibilityHidden(true)
 
             Text(title)
                 .font(.headline)
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
 
             if let subtitle = subtitle {
                 Text(subtitle)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.text2)
                     .multilineTextAlignment(.center)
             }
 
             if let actionTitle = actionTitle, let action = action {
                 Button(actionTitle, action: action)
-                    .buttonStyle(.primary)
+                    .buttonStyle(.secondary)
+                    .padding(.top, 16)
             }
         }
         .padding()
@@ -52,7 +59,7 @@ struct EmptyStateView: View {
         icon: "books.vertical",
         title: "Your library is empty",
         subtitle: "Browse games and add them to your library",
-        actionTitle: "Browse Games",
+        actionTitle: "Browse games",
         action: {}
     )
 }

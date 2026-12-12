@@ -10,10 +10,11 @@ struct LoadingStateView: View {
     var body: some View {
         VStack(spacing: 12) {
             ProgressView()
+                .tint(Theme.text2)
             if let message = message {
                 Text(message)
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.text2)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -1,39 +1,35 @@
 import SwiftUI
 
-/// Zero state for the collection-style tabs.
-///
-/// Uses the backlit trophy shelf as its emblem in place of a grey SF Symbol,
-/// so an empty room looks like an empty cabinet rather than a missing asset.
+/// Zero state for the collection-style tabs: a title and a line of help.
 struct CabinetEmptyState: View {
     let title: String
     let message: String
 
     var body: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 8) {
             Spacer()
-
-            TrophyShelfView()
 
             Text(title)
                 .font(.headline)
-                .foregroundStyle(Cabinet.bone)
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
 
             Text(message)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.text2)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
 
             Spacer()
         }
+        .padding(.horizontal, 40)
         .frame(maxWidth: .infinity)
     }
 }
 
 #Preview {
     CabinetEmptyState(
-        title: "Your Library Is Empty",
+        title: "Your library is empty",
         message: "Browse games and add them to your library"
     )
-    .background(Cabinet.canvas)
+    .background(Theme.bg)
 }

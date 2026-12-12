@@ -52,21 +52,20 @@ struct CabinetLoadingView: View {
     }
 
     private var rows: some View {
-        VStack(spacing: 8) {
-            ForEach(0..<6, id: \.self) { _ in
+        VStack(spacing: 0) {
+            ForEach(0..<6, id: \.self) { index in
                 HStack(spacing: 12) {
-                    bone(width: 48, height: 64, radius: 6)
+                    bone(width: 48, height: 64)
                     VStack(alignment: .leading, spacing: 6) {
                         bone(width: 180, height: 14)
                         bone(width: 120, height: 10)
                     }
                     Spacer(minLength: 0)
                 }
-                .padding(12)
-                .background(
-                    Cabinet.card,
-                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-                )
+                .padding(.vertical, 12)
+                if index < 5 {
+                    Hairline()
+                }
             }
         }
     }
@@ -74,7 +73,7 @@ struct CabinetLoadingView: View {
     private var grid: some View {
         LazyVGrid(columns: GameCoverGridLayout.columns(), spacing: 12) {
             ForEach(0..<12, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 4)
                     .fill(Self.fill)
                     .aspectRatio(3 / 4, contentMode: .fit)
             }
@@ -83,7 +82,7 @@ struct CabinetLoadingView: View {
 
     private var detail: some View {
         VStack(alignment: .leading, spacing: 12) {
-            bone(width: 160, height: 213, radius: 12)
+            bone(width: 160, height: 213)
                 .frame(maxWidth: .infinity)
                 .padding(.bottom, 8)
             bone(width: 220, height: 22)
@@ -105,15 +104,15 @@ struct CabinetLoadingView: View {
 
 #Preview("Rows") {
     CabinetLoadingView("Loading activity...")
-        .background(Cabinet.canvas)
+        .background(Theme.bg)
 }
 
 #Preview("Grid") {
     CabinetLoadingView("Loading library...", layout: .grid)
-        .background(Cabinet.canvas)
+        .background(Theme.bg)
 }
 
 #Preview("Detail") {
     CabinetLoadingView("Loading bundle...", layout: .detail)
-        .background(Cabinet.canvas)
+        .background(Theme.bg)
 }

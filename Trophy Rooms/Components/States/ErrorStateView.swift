@@ -4,28 +4,37 @@ struct ErrorStateView: View {
     let message: String
     let retryAction: (() -> Void)?
 
+    @ScaledMetric(relativeTo: .title) private var iconSize: CGFloat = 32
+
     init(_ message: String, retryAction: (() -> Void)? = nil) {
         self.message = message
         self.retryAction = retryAction
     }
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle")
-                .font(.system(size: 40))
-                .foregroundStyle(.red)
+                .font(.system(size: iconSize))
+                .foregroundStyle(Theme.text3)
+                .padding(.bottom, 8)
+                .accessibilityHidden(true)
+
+            Text("Something went wrong")
+                .font(.headline)
+                .foregroundStyle(Theme.text)
 
             Text(message)
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.text2)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
 
             if let retryAction = retryAction {
-                Button("Retry", action: retryAction)
-                    .buttonStyle(.primary)
+                Button("Try again", action: retryAction)
+                    .buttonStyle(.secondary)
+                    .padding(.top, 16)
             }
         }
+        .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
