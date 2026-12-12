@@ -3,8 +3,8 @@ import Combine
 
 // MARK: - Game Cover Cell
 
-/// A reusable game cover cell with optional overlay badges and context menu support
-/// Uses CachedImage internally for reliable loading and caching
+/// A reusable game cover cell with optional overlay badges and context menu support.
+/// A missing or failed cover shows `GameCoverPlaceholder`, the title's first letter.
 struct GameCoverCell<Overlay: View>: View {
     let coverUrl: String?
     let title: String
@@ -16,7 +16,7 @@ struct GameCoverCell<Overlay: View>: View {
         coverUrl: String?,
         title: String,
         aspectRatio: CGFloat = 3/4,
-        cornerRadius: CGFloat = 8,
+        cornerRadius: CGFloat = 4,
         @ViewBuilder overlay: @escaping () -> Overlay = { EmptyView() }
     ) {
         self.coverUrl = coverUrl
@@ -27,70 +27,84 @@ struct GameCoverCell<Overlay: View>: View {
     }
 
     var body: some View {
-        CachedImage(
-            url: coverUrl,
-            aspectRatio: aspectRatio,
-            cornerRadius: cornerRadius
-        )
-        .accessibilityLabel(title)
-        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-        .overlay(
-            overlay()
-                // These chips sit on artwork whose size is fixed by the grid,
-                // so they cannot grow without end - at AX5 the group indicator
-                // covered a third of the cover. They still scale, just within
-                // a ceiling, and everything they convey is also on the detail
-                // screen and read aloud by the labels below.
-                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-        )
-        // The cell draws cover art and nothing else - `title` is passed in but
-        // never rendered - so without this the grid is a wall of unlabelled
-        // images to VoiceOver. Combining folds the overlay badges (status,
-        // region, group) into one announcement after the title.
-        .accessibilityElement(children: .combine)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        // The slot sets the size and the image fills it (see CachedImage)
+        Color.clear
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .overlay {
+                RemoteImage(url: coverUrl) { GameCoverPlaceholder(title: title) }
+            }
+            .clipShape(shape)
+            // A faint ring so dark art doesn't melt into the background
+            .overlay(shape.strokeBorder(Color.white.opacity(0.06), lineWidth: 1))
+            .contentShape(Rectangle())
+            .accessibilityLabel(title)
+            .overlay(
+                overlay()
+                    // These chips sit on artwork whose size is fixed by the grid,
+                    // so they cannot grow without end - at AX5 the group indicator
+                    // covered a third of the cover. They still scale, just within
+                    // a ceiling, and everything they convey is also on the detail
+                    // screen and read aloud by the labels below.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+            )
+            // The cell draws cover art and nothing else - `title` is passed in but
+            // never rendered - so without this the grid is a wall of unlabelled
+            // images to VoiceOver. Combining folds the overlay badges (status,
+            // region, group) into one announcement after the title.
+            .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: - Game Cover Placeholder
 
+/// The cover slot with no art: the title's first letter in the display font
 struct GameCoverPlaceholder: View {
     let title: String
+    /// Kept so callers compile; the letter replaced the icon
     var icon: String = "gamecontroller"
 
     var body: some View {
         Rectangle()
-            .fill(Color.gray.opacity(0.3))
+            .fill(Theme.surface)
             .overlay(
-                VStack(spacing: 4) {
-                    Image(systemName: icon)
-                        .font(.title2)
-                        .foregroundColor(.secondary)
-                    Text(title)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .padding(.horizontal, 4)
-                }
+                Text(title.first.map { String($0).uppercased() } ?? "")
+                    .font(Theme.display(28, relativeTo: .title))
+                    .foregroundStyle(Theme.text2)
+                    .accessibilityHidden(true)
             )
     }
 }
 
 // MARK: - Overlay Badges
 
+/// The one chip every cover overlay uses: neutral, never colored, so the
+/// symbol and the VoiceOver label carry the meaning.
+private struct CoverChip<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 4)
+            .background(Theme.bg.opacity(0.8), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+            .padding(4)
+    }
+}
+
 /// Group indicator badge (top-right corner)
 struct GroupIndicatorOverlay: View {
+    @ScaledMetric(relativeTo: .caption2) private var chip: CGFloat = 10
+
     var body: some View {
         VStack {
             HStack {
                 Spacer()
-                Image(systemName: "square.stack.fill")
-                    .font(.caption)
-                    .foregroundColor(.white)
-                    .padding(4)
-                    .background(Color.black.opacity(0.6))
-                    .cornerRadius(4)
-                    .padding(4)
+                CoverChip {
+                    Image(systemName: "square.stack.fill")
+                        .font(.system(size: chip, weight: .semibold))
+                }
             }
             Spacer()
         }
@@ -108,77 +122,58 @@ struct StatusOverlayBadge: View {
         VStack {
             HStack {
                 Spacer()
-                HStack(spacing: 2) {
+                CoverChip {
                     Image(systemName: status.iconName)
                         .font(.system(size: chip, weight: .bold))
                 }
-                .foregroundColor(Cabinet.inkOn(statusColor))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .background(statusColor)
-                .cornerRadius(4)
-                .padding(4)
             }
             Spacer()
         }
-        // Icon + colour only, no text: the status has to reach VoiceOver
-        // some other way.
+        // Icon only, no text: the status has to reach VoiceOver some other way.
         .accessibilityElement()
         .accessibilityLabel(status.displayName)
     }
 
-    var statusColor: Color {
-        switch status {
-        case .BACKLOG: return Cabinet.Tint.info
-        case .PLAYING: return Cabinet.Tint.positive
-        case .PAUSED: return Cabinet.Tint.warm
-        case .COMPLETED: return Cabinet.Tint.violet
-        case .DROPPED: return Cabinet.Tint.muted
-        }
-    }
+    var statusColor: Color { Theme.text2 }
 }
 
 /// Region overlay badge for collection items (top-left corner)
 struct RegionOverlayBadge: View {
     let region: GameRegion
+    @ScaledMetric(relativeTo: .caption2) private var chip: CGFloat = 10
 
     var body: some View {
         VStack {
             HStack {
-                Tag(region.shortName, tint: regionColor, style: .overlay)
-                    .padding(4)
+                CoverChip {
+                    Text(region.shortName)
+                        .font(.system(size: chip, weight: .bold))
+                }
                 Spacer()
             }
             Spacer()
         }
+        .accessibilityElement()
+        .accessibilityLabel(region.displayName)
     }
 
-    var regionColor: Color {
-        switch region {
-        case .NTSC_U: return Cabinet.Tint.info
-        case .PAL: return Cabinet.Tint.positive
-        case .NTSC_J: return Cabinet.Tint.alert
-        case .OTHER: return Cabinet.Tint.muted
-        }
-    }
+    var regionColor: Color { Theme.text2 }
 }
 
 /// Badge color per collector condition
 extension CollectionCondition {
-    var badgeColor: Color {
+    var badgeColor: Color { self == .noGame ? Theme.destructive : Theme.text2 }
+
+    /// The tag spelled out for VoiceOver ("CIB" is read letter by letter)
+    var spokenLabel: String? {
         switch self {
-        case .digital: return Cabinet.Tint.info
-        case .sealed: return Cabinet.Tint.violet
-        case .cib: return Cabinet.Tint.positive
-        case .loose: return Cabinet.Tint.warm
-        case .noManual, .noBox: return Cabinet.Tint.amber
-        case .noGame: return Cabinet.Tint.alert
-        case .unspecified: return Cabinet.Tint.muted
+        case .cib: return "Complete in box"
+        default: return label
         }
     }
 }
 
-/// Condition indicators overlay for collection items (bottom):
+/// Condition indicators overlay for collection items (bottom-left):
 /// the collector tag (CIB, Loose, Sealed, ...) plus component icons
 struct CollectionConditionOverlay: View {
     let condition: CollectionCondition
@@ -187,39 +182,40 @@ struct CollectionConditionOverlay: View {
     let hasManual: Bool
     @ScaledMetric(relativeTo: .caption2) private var chip: CGFloat = 10
 
+    private var showsParts: Bool {
+        condition != .sealed && condition != .digital && (hasDisc || hasBox || hasManual)
+    }
+
     var body: some View {
-        VStack {
-            Spacer()
-            HStack(spacing: 2) {
-                if let label = condition.label {
-                    Text(label)
-                        .font(.system(size: chip * 0.9, weight: .bold))
-                        .foregroundColor(condition.badgeColor.legible(on: Cabinet.ink))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                }
-                Spacer(minLength: 2)
-                if condition != .sealed && condition != .digital {
-                    if hasDisc { conditionIcon("opticaldisc", label: "Has disc", color: .white) }
-                    if hasBox { conditionIcon("shippingbox.fill", label: "Has box", color: .white) }
-                    if hasManual { conditionIcon("book.closed.fill", label: "Has manual", color: .white) }
+        if condition.label != nil || showsParts {
+            VStack {
+                Spacer()
+                HStack {
+                    CoverChip {
+                        HStack(spacing: 3) {
+                            if let label = condition.label {
+                                Text(label)
+                                    .font(.system(size: chip * 0.9, weight: .bold))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                    .accessibilityLabel(condition.spokenLabel ?? label)
+                            }
+                            if showsParts {
+                                if hasDisc { conditionIcon("opticaldisc", label: "Has disc") }
+                                if hasBox { conditionIcon("shippingbox.fill", label: "Has box") }
+                                if hasManual { conditionIcon("book.closed.fill", label: "Has manual") }
+                            }
+                        }
+                    }
+                    Spacer(minLength: 0)
                 }
             }
-            .padding(4)
-            .background(
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.7)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
         }
     }
 
-    private func conditionIcon(_ name: String, label: String, color: Color) -> some View {
+    private func conditionIcon(_ name: String, label: String) -> some View {
         Image(systemName: name)
             .font(.system(size: chip))
-            .foregroundColor(color)
             .accessibilityLabel(label)
     }
 }
@@ -233,14 +229,10 @@ struct PriorityOverlayBadge: View {
         VStack {
             HStack {
                 Spacer()
-                Text(priorityMarker)
-                    .font(.system(size: chip, weight: .bold))
-                    .foregroundColor(Cabinet.inkOn(priorityColor))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 4)
-                    .background(priorityColor)
-                    .cornerRadius(4)
-                    .padding(4)
+                CoverChip {
+                    Text(priorityMarker)
+                        .font(.system(size: chip, weight: .bold))
+                }
             }
             Spacer()
         }
@@ -258,13 +250,7 @@ struct PriorityOverlayBadge: View {
         }
     }
 
-    var priorityColor: Color {
-        switch priority {
-        case .HIGH: return Cabinet.Tint.alert
-        case .MEDIUM: return Cabinet.Tint.warm
-        case .LOW: return Cabinet.Tint.positive
-        }
-    }
+    var priorityColor: Color { priority == .HIGH ? Theme.destructive : Theme.text2 }
 }
 
 /// Item type overlay badge for buylist items (top-left corner)
@@ -275,13 +261,10 @@ struct ItemTypeOverlayBadge: View {
     var body: some View {
         VStack {
             HStack {
-                Image(systemName: itemType.iconName)
-                    .font(.system(size: chip, weight: .bold))
-                    .foregroundColor(Cabinet.inkOn(itemTypeColor))
-                    .padding(5)
-                    .background(itemTypeColor)
-                    .cornerRadius(4)
-                    .padding(4)
+                CoverChip {
+                    Image(systemName: itemType.iconName)
+                        .font(.system(size: chip, weight: .bold))
+                }
                 Spacer()
             }
             Spacer()
@@ -290,13 +273,7 @@ struct ItemTypeOverlayBadge: View {
         .accessibilityLabel(itemType.displayName)
     }
 
-    var itemTypeColor: Color {
-        switch itemType {
-        case .GAME: return Cabinet.Tint.info
-        case .DLC: return Cabinet.Tint.violet
-        case .BUNDLE: return Cabinet.Tint.violet
-        }
-    }
+    var itemTypeColor: Color { Theme.text2 }
 }
 
 /// Condition overlay badge for sell list items (top-right corner)
@@ -308,14 +285,10 @@ struct ConditionOverlayBadge: View {
         VStack {
             HStack {
                 Spacer()
-                Text(condition.shortName)
-                    .font(.system(size: chip, weight: .bold))
-                    .foregroundColor(Cabinet.inkOn(conditionColor))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 4)
-                    .background(conditionColor)
-                    .cornerRadius(4)
-                    .padding(4)
+                CoverChip {
+                    Text(condition.shortName)
+                        .font(.system(size: chip, weight: .bold))
+                }
             }
             Spacer()
         }
@@ -324,16 +297,7 @@ struct ConditionOverlayBadge: View {
         .accessibilityLabel(condition.displayName)
     }
 
-    var conditionColor: Color {
-        switch condition {
-        case .MINT: return Cabinet.Tint.positive
-        case .NEAR_MINT: return Cabinet.Tint.info
-        case .VERY_GOOD: return Cabinet.Tint.info
-        case .GOOD: return Cabinet.Tint.warm
-        case .FAIR: return Cabinet.Tint.alert
-        case .POOR: return Cabinet.Tint.muted
-        }
-    }
+    var conditionColor: Color { condition == .FAIR ? Theme.destructive : Theme.text2 }
 }
 
 /// Sold status overlay for sell list items (bottom)
@@ -348,29 +312,22 @@ struct SoldStatusOverlay: View {
                 Spacer()
                 HStack {
                     Spacer()
-                    VStack(spacing: 2) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.system(size: chip * 1.2))
-                        Text("SOLD")
-                            .font(.system(size: chip * 0.8, weight: .bold))
-                        if let price = price {
-                            Text(String(format: "$%.0f", price))
-                                .font(.system(size: chip * 0.9, weight: .semibold))
+                    CoverChip {
+                        HStack(spacing: 3) {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.system(size: chip))
+                            Text("Sold")
+                                .font(.system(size: chip, weight: .bold))
+                            if let price = price {
+                                Text(String(format: "$%.0f", price))
+                                    .font(.system(size: chip, weight: .semibold))
+                            }
                         }
                     }
-                    .foregroundColor(Cabinet.inkOn(Cabinet.Tint.positive))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
                     Spacer()
                 }
-                .background(
-                    LinearGradient(
-                        colors: [.clear, Cabinet.Tint.positive.opacity(0.92)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                )
             }
+            .accessibilityElement(children: .combine)
         }
     }
 }
@@ -384,14 +341,10 @@ struct PriceOverlay: View {
         VStack {
             Spacer()
             HStack {
-                Text(String(format: "$%.0f", price))
-                    .font(.system(size: chip, weight: .bold))
-                    .foregroundColor(Cabinet.inkOn(Cabinet.Tint.amber))
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(Cabinet.Tint.amber.opacity(0.95))
-                    .cornerRadius(4)
-                    .padding(4)
+                CoverChip {
+                    Text(String(format: "$%.0f", price))
+                        .font(.system(size: chip, weight: .bold))
+                }
                 Spacer()
             }
         }
@@ -483,7 +436,7 @@ struct PlatformGridSectionHeader: View {
             }
             .padding(.horizontal)
             .padding(.vertical, 8)
-            .background(Cabinet.canvas)
+            .background(Theme.bg)
         }
         .buttonStyle(.plain)
     }
