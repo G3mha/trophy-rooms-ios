@@ -16,6 +16,8 @@
 #   fastlane whoami                      # the key works and reaches the app
 #   fastlane release                     # archive and upload the build
 #   fastlane store notes:"What's new"    # version, notes, cards, build (once processed)
+#
+# `fastlane cards version:"2.0.0"` uploads only the cards, ahead of a release.
 #   fastlane submit                      # ask Apple to review it
 
 require "shellwords"
@@ -54,6 +56,16 @@ end
 
 def project_build
   get_build_number(xcodeproj: PROJECT)
+end
+
+# deliver wants <dir>/<language>/*.png and tells iPhone from iPad by size
+def stage_cards(locale)
+  cards = Dir[File.join(CARDS_DIR, "*.png")].sort
+  UI.user_error!("No cards in #{CARDS_DIR}") if cards.empty?
+  target = File.join(SCREENSHOTS_DIR, locale)
+  FileUtils.rm_rf(SCREENSHOTS_DIR)
+  FileUtils.mkdir_p(target)
+  FileUtils.cp(cards, target)
 end
 
 def find_app
@@ -137,13 +149,7 @@ platform :ios do
     UI.user_error!("Pass notes:\"What's new in this version\".") if notes.empty?
     locale = options[:locale] || "en-US"
 
-    # deliver wants <dir>/<language>/*.png and tells iPhone from iPad by size
-    cards = Dir[File.join(CARDS_DIR, "*.png")].sort
-    UI.user_error!("No cards in #{CARDS_DIR}") if cards.empty?
-    target = File.join(SCREENSHOTS_DIR, locale)
-    FileUtils.rm_rf(SCREENSHOTS_DIR)
-    FileUtils.mkdir_p(target)
-    FileUtils.cp(cards, target)
+    stage_cards(locale)
     empty_metadata = File.join(Dir.tmpdir, "trophy-rooms-empty-metadata")
     FileUtils.mkdir_p(empty_metadata)
 
@@ -162,6 +168,29 @@ platform :ios do
       release_notes: { locale => notes },
       submit_for_review: false,
       automatic_release: true,
+      force: true,
+      run_precheck_before_submit: false,
+      precheck_include_in_app_purchases: false,
+    )
+  end
+
+  desc "Upload only the cards in AppStore/generator/upload to version:, creating it " \
+       "if needed. Screenshots can't change on a live version. Changes no text, attaches no build."
+  lane :cards do |options|
+    api_key = asc_api_key
+    version = options[:version].to_s.strip
+    UI.user_error!("Pass version:\"2.0.0\", the version that isn't live yet.") if version.empty?
+    stage_cards(options[:locale] || "en-US")
+
+    upload_to_app_store(
+      api_key: api_key,
+      app_version: version,
+      skip_binary_upload: true,
+      skip_metadata: true,
+      skip_screenshots: false,
+      screenshots_path: SCREENSHOTS_DIR,
+      overwrite_screenshots: true,
+      submit_for_review: false,
       force: true,
       run_precheck_before_submit: false,
       precheck_include_in_app_purchases: false,
