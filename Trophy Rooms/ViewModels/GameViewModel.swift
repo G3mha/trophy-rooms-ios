@@ -177,7 +177,7 @@ final class GameViewModel {
 
     @discardableResult
     private func start(_ status: RunStatus) async -> Run? {
-        guard let release, let platformId = release.platform?.id,
+        guard ticking, let release, let platformId = release.platform?.id,
               let run = await runTick.startRun(releaseId: release.id, platformId: platformId, status: status) else { return nil }
         save(run)
         pickedRunId = run.id

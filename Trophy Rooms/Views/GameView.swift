@@ -76,7 +76,8 @@ struct GameView: View {
                     PlatinumBlock(model: model, board: board, game: game)
                 }
 
-                if model.signedIn, model.release != nil {
+                // Without the viewer's runs, "Add to library" could start a second run
+                if model.ticking, model.release != nil {
                     YourPlay(model: model)
                 }
 
