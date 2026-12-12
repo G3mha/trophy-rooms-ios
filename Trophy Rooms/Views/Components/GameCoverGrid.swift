@@ -71,6 +71,10 @@ struct GameCoverPlaceholder: View {
                 Text(title.first.map { String($0).uppercased() } ?? "")
                     .font(Theme.display(28, relativeTo: .title))
                     .foregroundStyle(Theme.text2)
+                    // Shrinks to fit the small covers in rows at large text sizes
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.3)
+                    .padding(2)
                     .accessibilityHidden(true)
             )
     }
