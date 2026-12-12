@@ -175,8 +175,7 @@ struct AccountView: View {
                             }
                         }
                         // Keeps the tap on the button instead of the whole row
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+                        .buttonStyle(.secondary)
                     }
                 } header: {
                     SectionLabel("Sign-in methods")
