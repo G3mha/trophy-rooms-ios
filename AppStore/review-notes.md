@@ -35,6 +35,16 @@ ACCOUNT DELETION (guideline 5.1.1(v))
 This permanently deletes the account, the sign-in identity, and all collection,
 library, trophy, and play journal data. It is not a deactivation.
 
+USER-GENERATED CONTENT (guideline 1.2)
+- Report: on another person's profile, a product page or a public custom
+  achievement list, open the menu (•••) and choose Report.
+- Block: on another person's profile, open the menu (•••) and choose Block.
+  Account > Blocked people lists everyone you've blocked, with Unblock.
+- Offensive words are refused in names, bios, list titles and product names.
+- Reports go to an admin queue that we review within 24 hours. We remove
+  content that breaks the terms and can suspend the account that posted it.
+- The sign-in screen links the Terms of Service, which say this.
+
 ADDITIONAL NOTES
 - Game titles, cover art, and release dates are reference data in our catalog.
   Users add their own ownership and progress records on top of that catalog.
