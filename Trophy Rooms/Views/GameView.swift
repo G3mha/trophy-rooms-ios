@@ -690,6 +690,8 @@ private struct TrophyLists: View {
     let ticking: Bool
     let pending: Set<String>
     let onToggle: (String) -> Void
+    @EnvironmentObject private var authManager: AuthManager
+    @State private var reportingListId: String?
     @State private var chosenFilter = TrophyFilter.all
     @State private var revealsDescriptions = false
 
@@ -711,9 +713,21 @@ private struct TrophyLists: View {
 
             ForEach(board.extra) { extra in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(extra.list.title ?? "")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.text)
+                    HStack {
+                        Text(extra.list.title ?? "")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.text)
+                        Spacer()
+                        if canReport(extra.list) {
+                            Menu {
+                                Button("Report", systemImage: "flag") { reportingListId = extra.list.id }
+                            } label: {
+                                Image(systemName: "ellipsis")
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .accessibilityLabel("More")
+                        }
+                    }
                     Text("Doesn't count toward the trophy")
                         .font(.footnote)
                         .foregroundStyle(Theme.text3)
@@ -722,6 +736,16 @@ private struct TrophyLists: View {
                 .padding(.top, 8)
             }
         }
+        .sheet(item: Binding(get: { reportingListId.map(ListId.init) }, set: { reportingListId = $0?.id })) { list in
+            ReportSheet(target: .list, targetId: list.id)
+        }
+    }
+
+    private struct ListId: Identifiable { let id: String }
+
+    /// Only a public custom list somebody else made can be reported
+    private func canReport(_ list: CatalogAchievementSet) -> Bool {
+        authManager.isSignedIn && list.type == .CUSTOM && list.visibility == .PUBLIC && list.createdByMe == false
     }
 
     @ViewBuilder

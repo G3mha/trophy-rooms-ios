@@ -162,6 +162,8 @@ struct CatalogAchievementSet: Codable, Identifiable {
     let title: String?
     let type: AchievementSetType?
     let visibility: AchievementSetVisibility?
+    /// Whether the viewer made the list; nil when signed out
+    let createdByMe: Bool?
     let countsTowardTrophy: Bool?
     let achievementCount: Int
     let game: GameRef

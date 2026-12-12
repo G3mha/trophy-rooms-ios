@@ -323,6 +323,9 @@ final class GameViewModel {
             achievementSets {
                 id
                 title
+                type
+                visibility
+                createdByMe
                 achievementCount
                 game { id }
                 achievements { id title description iconUrl tier earnedPercent }
