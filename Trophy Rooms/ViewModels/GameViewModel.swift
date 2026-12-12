@@ -69,14 +69,15 @@ final class GameViewModel {
 
     // MARK: - Loading
 
-    func load(signedIn: Bool) async {
+    /// `quietly`: a reload the viewer didn't ask for keeps a failure to itself
+    func load(signedIn: Bool, quietly: Bool = false) async {
         self.signedIn = signedIn
         async let holders: Void = loadHolders()
-        await loadGame()
+        await loadGame(quietly: quietly)
         await holders
     }
 
-    private func loadGame() async {
+    private func loadGame(quietly: Bool) async {
         if game == nil { phase = .loading }
         do {
             let response: GameResponse = try await fetch(Self.gameQuery, ["slug": slug])
@@ -102,7 +103,7 @@ final class GameViewModel {
             guard !Self.cancelled(error) else { return }
             if game == nil {
                 phase = .failed(error.localizedDescription)
-            } else {
+            } else if !quietly {
                 self.error = error.localizedDescription
             }
         }

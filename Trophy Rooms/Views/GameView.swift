@@ -51,7 +51,7 @@ struct GameView: View {
         // Back from a pushed screen: a DLC tick may have moved this game's trophy line
         .onAppear {
             if hasAppeared, case .loaded = model.phase {
-                Task { await refresh() }
+                Task { await refresh(quietly: true) }
             }
             hasAppeared = true
         }
@@ -90,8 +90,8 @@ struct GameView: View {
         )
     }
 
-    private func refresh() async {
-        await model.load(signedIn: authManager.isSignedIn)
+    private func refresh(quietly: Bool = false) async {
+        await model.load(signedIn: authManager.isSignedIn, quietly: quietly)
         await model.loadLists()
     }
 
