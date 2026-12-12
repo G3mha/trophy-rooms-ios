@@ -102,6 +102,39 @@ final class AuthManager: ObservableObject {
     /// The app's deep link back from Supabase-hosted pages (OAuth, email links)
     static let callbackURL = URL(string: "trophyrooms://auth-callback")!
 
+    /// Supabase's name for the custom Steam OAuth provider. supabase-swift 2.x
+    /// has no `Provider` case for it, so the Steam flows go by raw string.
+    static let steamProvider = "custom:steam"
+
+    // shortcut: supabase-swift 2.x can't name `custom:steam`, so Steam URLs are
+    // built by rewriting the SDK's own Google URL (which also stores the PKCE
+    // verifier). Remove when the app moves to supabase-swift 3.
+    /// Turns the SDK's Google OAuth URL into the Steam one. With `linking`,
+    /// the URL targets the identity-link endpoint and asks for JSON instead
+    /// of a redirect.
+    nonisolated static func steamURL(from googleURL: URL, linking: Bool = false) -> URL? {
+        guard var components = URLComponents(url: googleURL, resolvingAgainstBaseURL: false) else { return nil }
+        var items = components.queryItems ?? []
+        guard let index = items.firstIndex(where: { $0.name == "provider" && $0.value == Provider.google.rawValue }) else {
+            return nil
+        }
+        items[index].value = steamProvider
+        if linking {
+            guard components.path.hasSuffix("/authorize") else { return nil }
+            components.path = String(components.path.dropLast("authorize".count)) + "user/identities/authorize"
+            items.append(URLQueryItem(name: "skip_http_redirect", value: "true"))
+        }
+        components.queryItems = items
+        return components.url
+    }
+
+    /// `launch` runs Steam's web page and returns the callback URL
+    func signInWithSteam(launch: (URL) async throws -> URL) async throws {
+        let googleURL = try client.auth.getOAuthSignInURL(provider: .google, redirectTo: Self.callbackURL)
+        guard let url = Self.steamURL(from: googleURL) else { throw AuthManagerError.steamURL }
+        try await client.auth.session(from: launch(url))
+    }
+
     /// Fully native Sign in with Apple: system sheet, then the identity
     /// token is exchanged with Supabase (nonce-bound).
     func signInWithApple() async throws {
@@ -165,6 +198,27 @@ final class AuthManager: ObservableObject {
         try await client.auth.linkIdentityWithIdToken(credentials: appleCredentials())
     }
 
+    /// Same as `signInWithSteam`, but the authorize call carries the access
+    /// token so Supabase links Steam to the signed-in account
+    func linkSteam(launch: (URL) async throws -> URL) async throws {
+        let googleURL = try client.auth.getOAuthSignInURL(provider: .google, redirectTo: Self.callbackURL)
+        guard let linkURL = Self.steamURL(from: googleURL, linking: true),
+              let token = await accessToken()
+        else { throw AuthManagerError.steamURL }
+
+        var request = URLRequest(url: linkURL)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue(Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String, forHTTPHeaderField: "apikey")
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard (response as? HTTPURLResponse)?.statusCode == 200,
+              let url = (try? JSONDecoder().decode([String: String].self, from: data))?["url"].flatMap(URL.init(string:))
+        else {
+            let message = (try? JSONDecoder().decode([String: String].self, from: data))?["msg"]
+            throw AuthManagerError.steamLink(message)
+        }
+        try await client.auth.session(from: launch(url))
+    }
+
     func unlink(_ identity: UserIdentity) async throws {
         try await client.auth.unlinkIdentity(identity)
     }
@@ -209,11 +263,17 @@ final class AuthManager: ObservableObject {
 
 enum AuthManagerError: LocalizedError {
     case missingAppleToken
+    case steamURL
+    case steamLink(String?)
 
     var errorDescription: String? {
         switch self {
         case .missingAppleToken:
             return "Unable to retrieve the Apple identity token."
+        case .steamURL:
+            return "Couldn't start Steam sign-in."
+        case .steamLink(let message):
+            return message ?? "Couldn't connect Steam."
         }
     }
 }
