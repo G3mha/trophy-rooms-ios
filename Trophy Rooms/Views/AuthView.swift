@@ -44,68 +44,43 @@ struct AuthView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                // One cabinet panel with the title inside it, standing on a
-                // lit shelf edge - the same frame as the web sign-in card
-                VStack(spacing: 0) {
-                    VStack(spacing: 16) {
-                        VStack(spacing: 8) {
-                            Text(headerTitle)
-                                .font(Cabinet.display(36))
-                                .textCase(.uppercase)
-                                .foregroundStyle(Cabinet.bone)
-                                .shadow(color: Cabinet.shadowRed.opacity(0.85), radius: 0, x: 3, y: 3)
-                                .multilineTextAlignment(.center)
-                                .contentTransition(.opacity)
-
-                            if step == .verification {
-                                Text("We sent a verification code to \(email).")
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.center)
-                            }
-                        }
-                        .padding(.bottom, 8)
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(headerTitle)
+                            .font(Theme.display(32, relativeTo: .largeTitle))
+                            .foregroundStyle(Theme.text)
+                            .accessibilityAddTraits(.isHeader)
+                            .contentTransition(.opacity)
 
                         if step == .verification {
-                            verificationView
-                        } else {
-                            formView
+                            Text("We sent a verification code to \(email).")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.text2)
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 28)
-                    .padding(.bottom, 22)
+                    .padding(.bottom, 8)
 
-                    CabinetShelfEdge()
+                    if step == .verification {
+                        verificationView
+                    } else {
+                        formView
+                    }
                 }
-                .background(CabinetPanelBackground())
-                .clipShape(panelShape)
-                .overlay(panelShape.strokeBorder(Cabinet.brass.opacity(0.3), lineWidth: 1))
-                // Print-style hard shadow, never blurred
-                .background(panelShape.fill(Cabinet.ink.opacity(0.6)).offset(x: 6, y: 6))
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 20)
                 .padding(.top, 12)
                 .padding(.bottom, 40)
             }
-            .cabinetCanvas()
+            .background(Theme.bg)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
                         dismiss()
                     }
-                    .foregroundStyle(Cabinet.bone)
                 }
             }
         }
-        // The cabinet is always dark; keeps the keyboard and provider
-        // buttons on their dark variants even when the phone is in light mode
-        .preferredColorScheme(.dark)
         .presentationDragIndicator(.visible)
-    }
-
-    private var panelShape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 10, style: .continuous)
     }
 
     // MARK: - Header
@@ -140,21 +115,17 @@ struct AuthView: View {
                 .disabled(isLoading)
             }
 
-            // "or" with a brass hairline on each side
+            // "or" between two hairlines
             HStack(spacing: 14) {
-                Rectangle()
-                    .fill(Cabinet.brass.opacity(0.2))
-                    .frame(height: 1)
+                Hairline()
                 Text("or")
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
-                Rectangle()
-                    .fill(Cabinet.brass.opacity(0.2))
-                    .frame(height: 1)
+                    .foregroundStyle(Theme.text3)
+                Hairline()
             }
             .padding(.vertical, 4)
 
-            CabinetField(label: "Email", isFocused: focusedField == .email) {
+            AuthField(label: "Email", isFocused: focusedField == .email) {
                 TextField("you@example.com", text: $email)
                     .textContentType(.emailAddress)
                     .keyboardType(.emailAddress)
@@ -168,7 +139,7 @@ struct AuthView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                CabinetField(label: "Password", isFocused: focusedField == .password) {
+                AuthField(label: "Password", isFocused: focusedField == .password) {
                     HStack(spacing: 10) {
                         Group {
                             if showPassword {
@@ -188,7 +159,9 @@ struct AuthView: View {
                             showPassword.toggle()
                         } label: {
                             Image(systemName: showPassword ? "eye.slash" : "eye")
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.text2)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(showPassword ? "Hide password" : "Show password")
@@ -198,7 +171,7 @@ struct AuthView: View {
                 if mode == .signUp {
                     Text("Must be at least 8 characters")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
                 }
             }
 
@@ -211,21 +184,24 @@ struct AuthView: View {
             Button {
                 submitCredentials()
             } label: {
-                if loadingAction == .credentials {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Text(mode == .signIn ? "Sign In" : "Create Account")
+                Group {
+                    if loadingAction == .credentials {
+                        ProgressView()
+                            .tint(Theme.bg)
+                    } else {
+                        Text(mode == .signIn ? "Sign in" : "Create account")
+                    }
                 }
+                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(CabinetPrimaryButtonStyle())
+            .buttonStyle(.primary)
             .disabled(isLoading || email.isEmpty || password.isEmpty)
             .padding(.top, 4)
 
             // Switch mode
             HStack(spacing: 4) {
                 Text(mode == .signIn ? "Don't have an account?" : "Already have an account?")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Theme.text2)
 
                 Button(mode == .signIn ? "Sign up" : "Sign in") {
                     Motion.animate {
@@ -233,10 +209,11 @@ struct AuthView: View {
                         errorMessage = nil
                     }
                 }
-                .foregroundStyle(Cabinet.brassLight)
+                .foregroundStyle(Theme.text)
                 .fontWeight(.semibold)
             }
             .font(.subheadline)
+            .frame(maxWidth: .infinity)
             .padding(.top, 6)
         }
     }
@@ -272,18 +249,18 @@ struct AuthView: View {
 
                         Text(index < digits.count ? String(digits[index]) : " ")
                             .font(.title2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Cabinet.bone)
+                            .foregroundStyle(Theme.text)
                             // Shrinks below 44 so every box fits a narrow phone
                             .frame(maxWidth: 44)
                             .frame(height: 54)
                             .background(
-                                Cabinet.ink.opacity(0.55),
-                                in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                Theme.surface,
+                                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
                             )
                             .overlay(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
                                     .strokeBorder(
-                                        isCursor ? Cabinet.brass : Cabinet.brass.opacity(0.24),
+                                        isCursor ? Theme.text : Theme.lineStrong,
                                         lineWidth: isCursor ? 2 : 1
                                     )
                             )
@@ -310,27 +287,30 @@ struct AuthView: View {
                     await handleVerification()
                 }
             } label: {
-                if loadingAction == .credentials {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Text("Verify Email")
+                Group {
+                    if loadingAction == .credentials {
+                        ProgressView()
+                            .tint(Theme.bg)
+                    } else {
+                        Text("Verify email")
+                    }
                 }
+                .frame(maxWidth: .infinity)
             }
-            .buttonStyle(CabinetPrimaryButtonStyle())
+            .buttonStyle(.primary)
             .disabled(isLoading || verificationCode.count < AuthManager.emailCodeLength)
 
             VStack(spacing: 10) {
                 HStack(spacing: 4) {
                     Text("Didn't receive a code?")
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
 
                     Button("Resend") {
                         Task {
                             await handleResendCode()
                         }
                     }
-                    .foregroundStyle(Cabinet.brassLight)
+                    .foregroundStyle(Theme.text)
                     .fontWeight(.semibold)
                 }
 
@@ -341,9 +321,10 @@ struct AuthView: View {
                         errorMessage = nil
                     }
                 }
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.text2)
             }
             .font(.subheadline)
+            .frame(maxWidth: .infinity)
         }
     }
 
@@ -457,100 +438,36 @@ struct AuthView: View {
     }
 }
 
-// MARK: - Cabinet form pieces
-// Mirrors the web auth card (trophy-rooms-web/src/components/auth).
+// MARK: - Form pieces
 
-/// Labeled input on a dark inset well, brass border that brightens on focus
-private struct CabinetField<Content: View>: View {
+/// A labeled text field: surface fill, hairline border, 6pt radius. The
+/// border lightens on focus.
+private struct AuthField<Content: View>: View {
     let label: String
     let isFocused: Bool
     @ViewBuilder let content: Content
 
     private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
+        RoundedRectangle(cornerRadius: 6, style: .continuous)
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(Cabinet.bone)
+                .foregroundStyle(Theme.text)
 
             content
                 .textFieldStyle(.plain)
-                .tint(Cabinet.brass)
+                .tint(Theme.text)
                 .padding(.horizontal, 14)
                 .frame(minHeight: 46)
-                .background(Cabinet.ink.opacity(0.55), in: shape)
+                .background(Theme.surface, in: shape)
                 .overlay(
-                    shape.strokeBorder(isFocused ? Cabinet.brass : Cabinet.brass.opacity(0.24), lineWidth: 1)
-                )
-                // Soft brass focus ring outside the border
-                .overlay(
-                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(Cabinet.brass.opacity(isFocused ? 0.22 : 0), lineWidth: 3)
-                        .padding(-3)
+                    shape.strokeBorder(isFocused ? Theme.text2 : Theme.lineStrong, lineWidth: 1)
                 )
                 .cabinetAnimation(.easeOut(duration: 0.15), value: isFocused)
         }
-    }
-}
-
-/// Crimson call to action with a print-style hard shadow that the button
-/// presses into
-private struct CabinetPrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        let press: CGFloat = configuration.isPressed ? 2 : 0
-
-        configuration.label
-            .font(.body.weight(.bold))
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, minHeight: 46)
-            .background(Cabinet.crimson, in: shape)
-            .offset(x: press, y: press)
-            .background(shape.fill(Cabinet.shadowRed.opacity(0.85)).offset(x: 4, y: 4))
-            .opacity(isEnabled ? 1 : 0.55)
-            .contentShape(shape)
-            .cabinetAnimation(.easeOut(duration: 0.1), value: configuration.isPressed)
-    }
-}
-
-/// Walnut panel lit by a warm pool of light from above
-private struct CabinetPanelBackground: View {
-    var body: some View {
-        ZStack {
-            LinearGradient(
-                colors: [Cabinet.walnut, Color(red: 0.106, green: 0.067, blue: 0.031)], // -> #1b1108
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            EllipticalGradient(
-                colors: [Cabinet.amber.opacity(0.12), .clear],
-                center: .top,
-                startRadiusFraction: 0,
-                endRadiusFraction: 0.75
-            )
-        }
-    }
-}
-
-/// Lit wooden shelf edge the panel stands on
-private struct CabinetShelfEdge: View {
-    var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: Color(red: 0.910, green: 0.835, blue: 0.675), location: 0),    // #e8d5ac
-                .init(color: Color(red: 0.690, green: 0.553, blue: 0.329), location: 0.22), // #b08d54
-                .init(color: Color(red: 0.361, green: 0.247, blue: 0.133), location: 0.6),  // #5c3f22
-                .init(color: Color(red: 0.110, green: 0.067, blue: 0.031), location: 1),    // #1c1108
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: 10)
     }
 }
 
@@ -560,22 +477,20 @@ private struct AuthErrorBanner: View {
     let message: String
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
             Text(message)
         }
         .font(.caption)
-        .foregroundStyle(.red)
+        .foregroundStyle(Theme.destructive)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(10)
-        .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
 // MARK: - Apple Sign In Button
 // Follows Apple's HIG for custom Sign in with Apple buttons: system logo,
 // black style with an outline (as on web), same size and prominence as Google.
-// A white button would be the brightest thing on the walnut panel.
+// A white button would be the brightest thing on the screen.
 
 struct AppleSignInButton: View {
     let isLoading: Bool
@@ -606,7 +521,7 @@ struct AppleSignInButton: View {
             .cornerRadius(8)
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
-                    .stroke(Cabinet.Tint.muted, lineWidth: 1)
+                    .stroke(Theme.lineStrong, lineWidth: 1)
             )
         }
         .disabled(isLoading)
