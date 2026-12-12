@@ -79,6 +79,7 @@ struct MarkAsSoldSheet: View {
     }
 
     private func save() async {
+        guard !busy else { return }
         busy = true
         defer { busy = false }
         let input: [String: Any] = [

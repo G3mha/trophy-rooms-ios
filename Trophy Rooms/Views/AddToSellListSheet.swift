@@ -101,6 +101,7 @@ struct AddToSellListSheet: View {
     }
 
     private func save() async {
+        guard !busy else { return }
         busy = true
         defer { busy = false }
         let trimmedLink = link.trimmingCharacters(in: .whitespacesAndNewlines)
