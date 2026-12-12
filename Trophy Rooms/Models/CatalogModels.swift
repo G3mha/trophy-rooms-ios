@@ -33,6 +33,8 @@ struct GameRef: Codable, Identifiable {
     let title: String?
     let coverUrl: String?
     let type: GameType?
+    /// What a product holding one of the game's releases can include
+    let dlcs: [CatalogDLC]?
 }
 
 struct GameRelation: Codable, Identifiable {
