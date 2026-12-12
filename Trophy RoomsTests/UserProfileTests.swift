@@ -14,10 +14,18 @@ struct UserProfileTests {
 
     @Test func aProfileListsPlayingAndPausedRunsOnly() throws {
         let json = ["PLAYING", "PAUSED", "COMPLETED", "DROPPED", "BACKLOG"]
-            .enumerated().map { #"{ "id": "r\#($0.offset)", "status": "\#($0.element)" }"# }
+            .enumerated().map { #"{ "id": "r\#($0.offset)", "status": "\#($0.element)", "createdAt": "2026-01-0\#(9 - $0.offset)" }"# }
             .joined(separator: ",")
         let runs = try JSONDecoder().decode([Run].self, from: Data("[\(json)]".utf8))
         #expect(UserProfileViewModel.inProgress(runs).map(\.id) == ["r0", "r1"])
+    }
+
+    @Test func playingAndPausedMergeNewestFirst() throws {
+        let runs = try JSONDecoder().decode([Run].self, from: Data(#"""
+        [{ "id": "playing-old", "status": "PLAYING", "createdAt": "2026-01-01T00:00:00.000Z" },
+         { "id": "paused-new", "status": "PAUSED", "createdAt": "2026-03-01T00:00:00.000Z" }]
+        """#.utf8))
+        #expect(UserProfileViewModel.inProgress(runs).map(\.id) == ["paused-new", "playing-old"])
     }
 
     @Test func aNewPlayerDecodesWithNoRunsAndZeroCounts() throws {
@@ -25,11 +33,11 @@ struct UserProfileTests {
         { "user": { "id": "u", "name": null, "createdAt": null, "achievementCount": 0, "trophyCount": 0, "gamesPlayedCount": 0,
           "bio": null, "avatarUrl": null, "socialLinks": [], "allTime": [], "platinums": [], "collection": [],
           "stats": { "goldCount": 0, "silverCount": 0, "bronzeCount": 0, "completionRate": 0 } },
-          "userRuns": [] }
+          "playing": [], "paused": [] }
         """#
         let response = try JSONDecoder().decode(UserProfileQueryResponse.self, from: Data(json.utf8))
         #expect(response.user?.gamesPlayedCount == 0)
-        #expect(response.userRuns.isEmpty)
+        #expect(response.playing.isEmpty && response.paused.isEmpty)
     }
 }
 

@@ -9,10 +9,27 @@ class UserProfileViewModel: ObservableObject {
     @Published var isLoading = true
     @Published var errorMessage: String?
 
-    /// Playing or paused: the runs a profile shows as in progress
+    /// Playing or paused: the runs a profile shows as in progress, newest first
     static func inProgress(_ runs: [Run]) -> [Run] {
         runs.filter { $0.status == .PLAYING || $0.status == .PAUSED }
+            .sorted { ($0.createdAt ?? "") > ($1.createdAt ?? "") }
     }
+
+    // A run's copy, device, method, subscription and notes are its owner's
+    // only, so they stay out of this selection
+    private static let runFields = """
+        id
+        status
+        startedAt
+        createdAt
+        progress { ticked total }
+        release {
+            id
+            coverUrl
+            platform { id name slug }
+            edition { id name game { id slug title coverUrl } }
+        }
+    """
 
     /// The server's completionRate runs 0 to 100, with one decimal
     static func completionText(_ rate: Float) -> String {
@@ -25,8 +42,7 @@ class UserProfileViewModel: ObservableObject {
             self.errorMessage = nil
         }
 
-        // A run's copy, device, method, subscription and notes are its owner's
-        // only, so they stay out of this selection
+        // By status on the server: the newest 100 runs of any status can all be backlog
         let query = """
         query GetUserProfile($userId: ID!) {
             user(id: $userId) {
@@ -44,19 +60,8 @@ class UserProfileViewModel: ObservableObject {
                     completionRate
                 }
             }
-            userRuns(userId: $userId, first: 100) {
-                id
-                status
-                startedAt
-                createdAt
-                progress { ticked total }
-                release {
-                    id
-                    coverUrl
-                    platform { id name slug }
-                    edition { id name game { id slug title coverUrl } }
-                }
-            }
+            playing: userRuns(userId: $userId, status: PLAYING, first: 100) { \(Self.runFields) }
+            paused: userRuns(userId: $userId, status: PAUSED, first: 100) { \(Self.runFields) }
         }
         """
 
@@ -67,7 +72,7 @@ class UserProfileViewModel: ObservableObject {
             )
             DispatchQueue.main.async {
                 self.user = response.user
-                self.runs = Self.inProgress(response.userRuns)
+                self.runs = Self.inProgress(response.playing + response.paused)
                 self.isLoading = false
             }
         } catch {
@@ -83,7 +88,8 @@ class UserProfileViewModel: ObservableObject {
 
 struct UserProfileQueryResponse: Decodable {
     let user: PublicUserWithAchievements?
-    let userRuns: [Run]
+    let playing: [Run]
+    let paused: [Run]
 }
 
 struct PublicUserWithAchievements: Decodable, Identifiable {
