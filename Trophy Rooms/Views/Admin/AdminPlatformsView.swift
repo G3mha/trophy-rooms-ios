@@ -150,7 +150,10 @@ struct AdminPlatformSheet: View {
                             )
                         }
                     }
-                    Button("Add a launch date") { launch = LaunchTarget(launch: nil) }
+                    // One per region: with every region taken there's nothing to add
+                    if (platform.launchDates ?? []).count < AdminLabels.launchRegions.count {
+                        Button("Add a launch date") { launch = LaunchTarget(launch: nil) }
+                    }
                 } header: {
                     SectionLabel("Launch dates")
                 }
