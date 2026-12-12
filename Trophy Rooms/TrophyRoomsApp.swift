@@ -7,6 +7,8 @@ struct TrophyRoomsApp: App {
     @StateObject private var adminPresentationContext = AdminPresentationContext()
 
     init() {
+        assert(UIFont(name: Theme.displayFontName, size: 17) != nil, "ArchivoExpandedDisplay.ttf isn't registered in UIAppFonts")
+
         // Cabinet identity on every screen header: poster display type for
         // large titles, bone-tinted (see .claude/skills/trophy-cabinet-design)
         let bone = UIColor(red: 0.937, green: 0.906, blue: 0.824, alpha: 1)
