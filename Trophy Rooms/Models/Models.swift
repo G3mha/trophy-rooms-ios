@@ -17,162 +17,7 @@ struct Platform: Identifiable, Codable {
     let slug: String?
 }
 
-// MARK: - GameFamily Models
-
-/// Canonical representation of a game across all platforms
-struct GameFamily: Identifiable, Decodable, Equatable {
-    let id: String
-    let title: String
-    let slug: String
-    let description: String?
-    let coverUrl: String?
-    let type: GameType?
-    let developer: String?
-    let publisher: String?
-    let genre: String?
-    let esrbRating: String?
-    let screenshots: [String]?
-    let releaseDate: String?
-    let games: [GamePlatformInstance]?
-    let gameCount: Int?
-    let platforms: [Platform]?
-    let achievementSets: [AchievementSet]?
-    let totalAchievementCount: Int?
-    let totalTrophyCount: Int?
-    let dlcs: [GameDLC]?
-    let dlcCount: Int?
-    let baseGameFamilies: [GameFamilyRef]?
-    let derivedGameFamilies: [GameFamilyRef]?
-
-    static func == (lhs: GameFamily, rhs: GameFamily) -> Bool {
-        lhs.id == rhs.id
-    }
-
-    var isDerivative: Bool {
-        type == .FANGAME || type == .ROM_HACK || type == .MOD || type == .DLC || type == .EXPANSION
-    }
-
-    var hasBaseGameFamilies: Bool {
-        guard let baseGameFamilies = baseGameFamilies else { return false }
-        return !baseGameFamilies.isEmpty
-    }
-}
-
-/// Reference to a GameFamily (for self-referencing relations)
-struct GameFamilyRef: Identifiable, Codable {
-    let id: String
-    let title: String
-    let slug: String
-    let coverUrl: String?
-    let type: GameType?
-}
-
-/// A platform-specific instance of a game
-struct GamePlatformInstance: Identifiable, Decodable {
-    let id: String
-    let gameFamilyId: String
-    let platform: Platform?
-    let platformId: String?
-    let releaseDate: String?
-    let coverUrl: String?  // Platform-specific override
-    let trophyCount: Int?
-}
-
 // MARK: - Game Models
-
-struct GameSummary: Identifiable, Decodable, Equatable {
-    let id: String
-    let title: String
-    let description: String?
-    let coverUrl: String?
-    let type: GameType?
-    let gameFamilyId: String?
-    let baseGameFamilyId: String?       // First base game family
-    let baseGameFamilyIds: [String]?    // All base game family IDs
-    let platform: Platform?
-    let achievementSetCount: Int
-    let achievementCount: Int
-    let trophyCount: Int
-
-    // Memberwise initializer for programmatic creation
-    init(
-        id: String,
-        title: String,
-        description: String? = nil,
-        coverUrl: String? = nil,
-        type: GameType? = nil,
-        gameFamilyId: String? = nil,
-        baseGameFamilyId: String? = nil,
-        baseGameFamilyIds: [String]? = nil,
-        platform: Platform? = nil,
-        achievementSetCount: Int = 0,
-        achievementCount: Int = 0,
-        trophyCount: Int = 0
-    ) {
-        self.id = id
-        self.title = title
-        self.description = description
-        self.coverUrl = coverUrl
-        self.type = type
-        self.gameFamilyId = gameFamilyId
-        self.baseGameFamilyId = baseGameFamilyId
-        self.baseGameFamilyIds = baseGameFamilyIds
-        self.platform = platform
-        self.achievementSetCount = achievementSetCount
-        self.achievementCount = achievementCount
-        self.trophyCount = trophyCount
-    }
-
-    static func == (lhs: GameSummary, rhs: GameSummary) -> Bool {
-        lhs.id == rhs.id
-    }
-
-    var isDerivative: Bool {
-        type == .FANGAME || type == .ROM_HACK || type == .MOD || type == .DLC || type == .EXPANSION
-    }
-
-    var hasBaseGameFamilies: Bool {
-        if let baseGameFamilyIds = baseGameFamilyIds, !baseGameFamilyIds.isEmpty {
-            return true
-        }
-        return baseGameFamilyId != nil
-    }
-}
-
-// What decides a set's role on a game or DLC screen
-protocol TrophyRoleSet {
-    var type: String { get }
-    var visibility: String { get }
-    var countsTowardTrophy: Bool? { get }
-}
-
-extension TrophyRoleSet {
-    // The rule the backend awards the trophy by (trophyEligibleSetWhere)
-    var gatesTrophy: Bool {
-        countsTowardTrophy != false && (type != "CUSTOM" || visibility == "PUBLIC")
-    }
-
-    // A personal checklist only its creator can see
-    var isPrivateCustom: Bool {
-        type == "CUSTOM" && visibility != "PUBLIC"
-    }
-}
-
-struct AchievementSet: Identifiable, Codable, TrophyRoleSet {
-    let id: String
-    let title: String
-    let type: String
-    let visibility: String
-    // Optional because only the game detail query asks for it
-    let countsTowardTrophy: Bool?
-    let gameFamilyId: String?
-    let createdByUserId: String?
-    let gameVersionId: String?
-    let gameVersion: GameVersionRef?
-    let dlcId: String?
-    let dlc: DLCRef?
-    let achievements: [Achievement]
-}
 
 struct Achievement: Identifiable, Codable {
     let id: String
@@ -185,142 +30,6 @@ struct Achievement: Identifiable, Codable {
     // has the game in their library.
     let earnedPercent: Double?
     let achievementSetId: String
-}
-
-extension Achievement {
-    func withCompletionState(_ isCompleted: Bool) -> Achievement {
-        Achievement(
-            id: id,
-            title: title,
-            description: description,
-            iconUrl: iconUrl,
-            tier: tier,
-            isCompleted: isCompleted,
-            earnedPercent: earnedPercent,
-            achievementSetId: achievementSetId
-        )
-    }
-}
-
-struct GameDetail: Identifiable, Codable {
-    let id: String
-    let gameFamilyId: String?
-    let gameFamily: GameFamilyRef?
-    let title: String
-    let description: String?
-    let coverUrl: String?
-    let type: GameType?
-    let baseGameFamilies: [GameFamilyRef]?
-    let derivedGameFamilies: [GameFamilyRef]?
-    let derivedGameFamilyCount: Int?
-    let trophyCount: Int
-    let releaseDate: String?
-    let developer: String?
-    let publisher: String?
-    let genre: String?
-    let esrbRating: String?
-    let screenshots: [String]?
-    let platform: Platform?
-    let achievementSets: [AchievementSet]
-    let versions: [GameVersion]?
-    let versionCount: Int?
-    let defaultVersion: GameVersion?
-    let dlcs: [GameDLC]?
-    let dlcCount: Int?
-    let bundles: [GameBundle]?
-
-    var isDerivative: Bool {
-        type == .FANGAME || type == .ROM_HACK || type == .MOD || type == .DLC || type == .EXPANSION
-    }
-
-    var hasBaseGameFamilies: Bool {
-        guard let baseGameFamilies = baseGameFamilies else { return false }
-        return !baseGameFamilies.isEmpty
-    }
-}
-
-extension AchievementSet {
-    func replacingAchievement(_ updatedAchievement: Achievement) -> AchievementSet {
-        AchievementSet(
-            id: id,
-            title: title,
-            type: type,
-            visibility: visibility,
-            countsTowardTrophy: countsTowardTrophy,
-            gameFamilyId: gameFamilyId,
-            createdByUserId: createdByUserId,
-            gameVersionId: gameVersionId,
-            gameVersion: gameVersion,
-            dlcId: dlcId,
-            dlc: dlc,
-            achievements: achievements.map { achievement in
-                achievement.id == updatedAchievement.id ? updatedAchievement : achievement
-            }
-        )
-    }
-}
-
-extension GameDetail {
-    func replacingAchievement(_ updatedAchievement: Achievement) -> GameDetail {
-        GameDetail(
-            id: id,
-            gameFamilyId: gameFamilyId,
-            gameFamily: gameFamily,
-            title: title,
-            description: description,
-            coverUrl: coverUrl,
-            type: type,
-            baseGameFamilies: baseGameFamilies,
-            derivedGameFamilies: derivedGameFamilies,
-            derivedGameFamilyCount: derivedGameFamilyCount,
-            trophyCount: trophyCount,
-            releaseDate: releaseDate,
-            developer: developer,
-            publisher: publisher,
-            genre: genre,
-            esrbRating: esrbRating,
-            screenshots: screenshots,
-            platform: platform,
-            achievementSets: achievementSets.map { set in
-                set.id == updatedAchievement.achievementSetId ? set.replacingAchievement(updatedAchievement) : set
-            },
-            versions: versions,
-            versionCount: versionCount,
-            defaultVersion: defaultVersion,
-            dlcs: dlcs,
-            dlcCount: dlcCount,
-            bundles: bundles
-        )
-    }
-}
-
-// MARK: - User-Facing DLC
-
-struct GameDLC: Identifiable, Codable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: DLCType
-    let description: String?
-    let coverUrl: String?
-    let effectiveCoverUrl: String?
-    let releaseDate: String?
-    let price: Double?
-    let isOwned: Bool?
-    let achievementSetCount: Int?
-}
-
-// MARK: - User-Facing Bundle
-
-struct GameBundle: Identifiable, Codable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: BundleType
-    let description: String?
-    let coverUrl: String?
-    let gameFamilyCount: Int
-    let dlcCount: Int
 }
 
 // MARK: - Player Display Names
@@ -498,8 +207,6 @@ enum BuylistPriority: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - Buylist Responses
-
 // MARK: - Library Models
 
 enum GameStatus: String, Codable, CaseIterable {
@@ -577,17 +284,11 @@ enum GameRegion: String, Codable, CaseIterable {
     }
 }
 
-// MARK: - Paginated Games Response
-
-// MARK: - Games By Title Response
-
 // MARK: - Game Group (for consolidated display - maps to GameFamily concept)
 
 struct PlatformsResponse: Decodable {
     let platforms: [Platform]
 }
-
-// MARK: - GameFamily Responses
 
 // MARK: - Leaderboard Responses
 
@@ -606,10 +307,6 @@ struct FastestCompletionsResponse: Decodable {
 struct ActivityResponse: Decodable {
     let activityFeed: [ActivityEntry]
 }
-
-// MARK: - Library Responses
-
-// MARK: - Collection Responses
 
 // MARK: - User Profile Models
 
@@ -645,23 +342,6 @@ struct CurrentUserResponse: Decodable {
     let me: CurrentUser?
 }
 
-// Admin Platform (same as Platform but explicit for admin context)
-struct AdminPlatform: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let slug: String
-    let description: String?
-    let consolePictureUrl: String?
-    let promotionalPictures: [String]?
-    let releases: [PlatformRelease]?
-}
-
-struct PlatformRelease: Identifiable, Decodable {
-    let id: String
-    let region: String
-    let releaseDate: String
-}
-
 // MARK: - DLC Models
 
 enum DLCType: String, Codable, CaseIterable {
@@ -674,51 +354,6 @@ enum DLCType: String, Codable, CaseIterable {
         case .DLC: return "DLC"
         case .EXPANSION: return "Expansion"
         case .FREE_UPDATE: return "Free Update"
-        }
-    }
-}
-
-struct DLC: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: DLCType
-    let description: String?
-    let coverUrl: String?
-    let effectiveCoverUrl: String?
-    let releaseDate: String?
-    let price: Double?
-    let gameFamilyId: String
-    let gameFamily: GameFamilyRef?
-    let platforms: [Platform]?
-    let achievementSetCount: Int?
-}
-
-struct DLCRef: Identifiable, Codable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: DLCType
-}
-
-struct DLCResponse: Decodable {
-    let dlc: DLC?
-}
-
-// MARK: - Bundle Models
-
-enum BundleType: String, Codable, CaseIterable {
-    case BUNDLE
-    case SEASON_PASS
-    case COLLECTION
-    case SUBSCRIPTION
-
-    var displayName: String {
-        switch self {
-        case .BUNDLE: return "Bundle"
-        case .SEASON_PASS: return "Season Pass"
-        case .COLLECTION: return "Collection"
-        case .SUBSCRIPTION: return "Subscription"
         }
     }
 }
@@ -758,52 +393,6 @@ enum GameType: String, Codable, CaseIterable {
 
 // MARK: - Game Version Models
 
-struct GameVersion: Identifiable, Codable {
-    let id: String
-    let name: String
-    let slug: String?
-    let description: String?
-    let coverUrl: String?
-    let effectiveCoverUrl: String?
-    let releaseDate: String?
-    let dlcs: [DLCRef]?
-    let dlcCount: Int?
-    let isDefault: Bool
-    let digitalOnly: Bool?
-    let games: [GameVersionGame]?
-    let gameIds: [String]?
-    let achievementSetCount: Int?
-}
-
-struct GameVersionGame: Codable {
-    let id: String
-    let title: String
-    let platform: Platform?
-}
-
-// Admin Game
-struct AdminGame: Identifiable, Decodable {
-    let id: String
-    let gameFamilyId: String?
-    let title: String
-    let description: String?
-    let coverUrl: String?
-    let type: GameType?
-    let baseGameFamilyId: String?           // First base game family
-    let baseGameFamilyIds: [String]?        // All base game family IDs
-    let baseGameFamilies: [GameFamilyRef]?  // Full base game family references
-    let platform: Platform?
-    let achievementSetCount: Int
-}
-
-// Pagination
-struct PageInfo: Decodable {
-    let hasNextPage: Bool
-    let hasPreviousPage: Bool?
-    let startCursor: String?
-    let endCursor: String?
-}
-
 // Admin Achievement Set
 enum AchievementSetType: String, Codable, CaseIterable {
     case OFFICIAL
@@ -831,19 +420,9 @@ enum AchievementSetVisibility: String, Codable, CaseIterable {
     }
 }
 
-struct GameVersionRef: Codable {
-    let id: String
-    let name: String
-    let coverUrl: String?
-}
-
 // MARK: - User-Facing Bundle List
 
 // Note: BundleDetail reuses Bundle from admin models with isOwned field
-
-// MARK: - Bundle Ownership Responses
-
-// MARK: - DLC Ownership Responses
 
 // MARK: - Admin Mutation Responses
 

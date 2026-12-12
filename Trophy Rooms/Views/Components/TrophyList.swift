@@ -10,12 +10,6 @@ extension Array where Element == Achievement {
     }
 }
 
-extension Array where Element == AchievementSet {
-    var hasTrophyDescriptions: Bool {
-        contains { $0.achievements.contains { !($0.description ?? "").isEmpty } }
-    }
-}
-
 enum TrophyFilter: String, CaseIterable {
     case all = "All"
     case notEarned = "Not earned"
