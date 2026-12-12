@@ -3,10 +3,21 @@ import Combine
 
 class UserProfileViewModel: ObservableObject {
     @Published var user: PublicUserWithAchievements?
-    @Published var recentAchievements: [UserAchievementItem] = []
+    /// The player's runs under way, newest first. Only the fields a run shows to anyone.
+    @Published var runs: [Run] = []
     // Starts true so the first frame shows the skeleton, not "User not found"
     @Published var isLoading = true
     @Published var errorMessage: String?
+
+    /// Playing or paused: the runs a profile shows as in progress
+    static func inProgress(_ runs: [Run]) -> [Run] {
+        runs.filter { $0.status == .PLAYING || $0.status == .PAUSED }
+    }
+
+    /// The server's completionRate runs 0 to 100, with one decimal
+    static func completionText(_ rate: Float) -> String {
+        "\(Int(rate.rounded()))%"
+    }
 
     func fetchUserProfile(userId: String) async {
         DispatchQueue.main.async {
@@ -14,6 +25,8 @@ class UserProfileViewModel: ObservableObject {
             self.errorMessage = nil
         }
 
+        // A run's copy, device, method, subscription and notes are its owner's
+        // only, so they stay out of this selection
         let query = """
         query GetUserProfile($userId: ID!) {
             user(id: $userId) {
@@ -22,7 +35,7 @@ class UserProfileViewModel: ObservableObject {
                 createdAt
                 achievementCount
                 trophyCount
-                gamesWithAchievementsCount
+                gamesPlayedCount
                 \(ProfileDetails.fields)
                 stats {
                     goldCount
@@ -30,24 +43,18 @@ class UserProfileViewModel: ObservableObject {
                     bronzeCount
                     completionRate
                 }
-                recentAchievements {
+            }
+            userRuns(userId: $userId, first: 100) {
+                id
+                status
+                startedAt
+                createdAt
+                progress { ticked total }
+                release {
                     id
-                    createdAt
-                    achievement {
-                        id
-                        title
-                        description
-                        iconUrl
-                        tier
-                        achievementSet {
-                            id
-                            gameFamily {
-                                id
-                                title
-                                coverUrl
-                            }
-                        }
-                    }
+                    coverUrl
+                    platform { id name slug }
+                    edition { id name game { id slug title coverUrl } }
                 }
             }
         }
@@ -60,7 +67,7 @@ class UserProfileViewModel: ObservableObject {
             )
             DispatchQueue.main.async {
                 self.user = response.user
-                self.recentAchievements = response.user?.recentAchievements ?? []
+                self.runs = Self.inProgress(response.userRuns)
                 self.isLoading = false
             }
         } catch {
@@ -76,6 +83,7 @@ class UserProfileViewModel: ObservableObject {
 
 struct UserProfileQueryResponse: Decodable {
     let user: PublicUserWithAchievements?
+    let userRuns: [Run]
 }
 
 struct PublicUserWithAchievements: Decodable, Identifiable {
@@ -84,9 +92,8 @@ struct PublicUserWithAchievements: Decodable, Identifiable {
     let createdAt: String?
     let achievementCount: Int
     let trophyCount: Int
-    let gamesWithAchievementsCount: Int
+    let gamesPlayedCount: Int
     let stats: UserProfileStats?
-    let recentAchievements: [UserAchievementItem]
     let bio: String?
     let avatarUrl: String?
     let socialLinks: [SocialLink]
@@ -103,31 +110,5 @@ struct PublicUserWithAchievements: Decodable, Identifiable {
             platinums: platinums,
             collection: collection
         )
-    }
-}
-
-struct UserAchievementItem: Decodable, Identifiable {
-    let id: String
-    let createdAt: String
-    let achievement: AchievementWithGame
-
-    struct AchievementWithGame: Decodable {
-        let id: String
-        let title: String
-        let description: String?
-        let iconUrl: String?
-        let tier: AchievementTier?
-        let achievementSet: AchievementSetWithGame
-
-        struct AchievementSetWithGame: Decodable {
-            let id: String
-            let gameFamily: GameBasic
-
-            struct GameBasic: Decodable {
-                let id: String
-                let title: String
-                let coverUrl: String?
-            }
-        }
     }
 }

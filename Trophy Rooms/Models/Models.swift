@@ -975,24 +975,11 @@ struct RemoveFromCollectionResult: Decodable {
 
 // MARK: - User Profile Models
 
-struct PublicUser: Codable, Identifiable {
-    let id: String
-    let name: String?
-    let achievementCount: Int
-    let trophyCount: Int
-    let gamesWithAchievementsCount: Int
-    let stats: UserProfileStats?
-}
-
 struct UserProfileStats: Codable {
     let goldCount: Int
     let silverCount: Int
     let bronzeCount: Int
     let completionRate: Float
-}
-
-struct PublicUserResponse: Decodable {
-    let user: PublicUser?
 }
 
 // MARK: - Admin Models

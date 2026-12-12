@@ -186,7 +186,8 @@ private struct PlatinumRow: View {
     }
 }
 
-private struct RunRow: View {
+/// A run's game with its platform and how far along it is. Also on profiles.
+struct RunRow: View {
     let run: Run
     let runsOfRelease: [Run]
 
@@ -201,7 +202,7 @@ private struct RunRow: View {
         if let slug = game?.slug {
             NavigationLink(value: Route.game(slug: slug, releaseId: run.release?.id, runId: run.id)) {
                 VStack(alignment: .leading, spacing: 0) {
-                    GameLine(game: game, coverUrl: run.release?.coverUrl, line: name, detail: total > 0 ? "\(ticked) / \(total)" : "\(ticked)")
+                    GameLine(game: game, coverUrl: run.release?.coverUrl, line: name, detail: total > 0 ? "\(ticked) / \(total)" : nil)
                     ProgressBar(progress: Float(TrophyRoomRows.fraction(run)))
                         .padding(.bottom, 10)
                         .accessibilityHidden(true)
