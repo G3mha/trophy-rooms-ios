@@ -23,7 +23,7 @@ struct RootView: View {
             Tab("Home", systemImage: "house.fill", value: .home) {
                 NavigationStack {
                     HomeView()
-                        .cabinetCanvas()
+                        .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
                 .id(authManager.userId)
@@ -32,7 +32,7 @@ struct RootView: View {
             Tab("Trophy Room", systemImage: "trophy.fill", value: .trophies) {
                 NavigationStack {
                     TrophyRoomView()
-                        .cabinetCanvas()
+                        .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
                 .id(authManager.userId)
@@ -41,7 +41,7 @@ struct RootView: View {
             Tab("Library", systemImage: "books.vertical.fill", value: .library) {
                 NavigationStack {
                     LibraryView()
-                        .cabinetCanvas()
+                        .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
                 .id(authManager.userId)
@@ -50,7 +50,7 @@ struct RootView: View {
             Tab("Collection", systemImage: "square.grid.2x2.fill", value: .collection) {
                 NavigationStack {
                     CollectionView()
-                        .cabinetCanvas()
+                        .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
                 .id(authManager.userId)
@@ -58,7 +58,7 @@ struct RootView: View {
 
             Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
                 GlobalSearchSheet()
-                    .cabinetCanvas()
+                    .background(Theme.bg.ignoresSafeArea())
                     .id(authManager.userId)
             }
         }

@@ -5,7 +5,7 @@ import UIKit
 ///
 /// The cabinet palette was chosen for how it looks, and most of it clears WCAG
 /// AA comfortably against the walnut surfaces (brass 6.96:1, sage 6.74:1, steel
-/// 5.68:1 on `Cabinet.card`). Two tints do not: ribbon crimson lands at 3.04:1
+/// 5.68:1 on `Theme.surface`). Two tints do not: ribbon crimson lands at 3.04:1
 /// and warm gray at 4.12:1, both under the 4.5:1 that small text needs.
 ///
 /// Rather than restyle the brand, `legible(on:)` lightens a colour only where
