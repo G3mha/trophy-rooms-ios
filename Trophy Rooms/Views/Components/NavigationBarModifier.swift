@@ -40,7 +40,7 @@ struct NavigationBarModifier: ViewModifier {
                     }
                 } else if let binding = showAuthBinding {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button("Sign In") {
+                        Button("Sign in") {
                             binding.wrappedValue = true
                         }
                     }
@@ -71,115 +71,120 @@ private struct UserMenuSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                // Profile header section
-                Section {
-                    if authManager.isSignedIn {
-                        VStack(spacing: 16) {
-                            ProfileAvatar(
-                                url: authManager.avatarURL,
-                                name: authManager.displayName,
-                                userId: authManager.userId ?? "",
-                                size: 80
-                            )
-
-                            VStack(spacing: 4) {
-                                if let name = authManager.displayName {
-                                    Text(name)
-                                        .font(.title2)
-                                        .fontWeight(.semibold)
-                                }
-
-                                Text(authManager.userEmail ?? "")
-                                    .font(.subheadline)
-                                    .foregroundColor(.secondary)
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 8)
-                        .listRowBackground(Color.clear)
-                    }
-                }
-
-                Section {
-                    NavigationLink {
-                        EditProfileView()
-                    } label: {
-                        Label("Edit Profile", systemImage: "person.crop.circle")
-                    }
-                    NavigationLink {
-                        AccountView()
-                    } label: {
-                        Label("Account Settings", systemImage: "gearshape")
-                    }
-                }
-
-                // Admin section
-                if adminViewModel.canAccessAdmin {
+                Group {
+                    // Profile header section
                     Section {
-                        Button {
-                            adminPresentationContext.presentDashboard()
-                            dismiss()
+                        if authManager.isSignedIn {
+                            VStack(spacing: 16) {
+                                ProfileAvatar(
+                                    url: authManager.avatarURL,
+                                    name: authManager.displayName,
+                                    userId: authManager.userId ?? "",
+                                    size: 80
+                                )
+
+                                VStack(spacing: 4) {
+                                    if let name = authManager.displayName {
+                                        Text(name)
+                                            .font(.title2)
+                                            .fontWeight(.semibold)
+                                            .foregroundStyle(Theme.text)
+                                    }
+
+                                    Text(authManager.userEmail ?? "")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.text2)
+                                }
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 8)
+                            .listRowBackground(Color.clear)
+                        }
+                    }
+
+                    Section {
+                        NavigationLink {
+                            EditProfileView()
                         } label: {
-                            Label {
-                                Text("Admin Dashboard")
-                            } icon: {
-                                Image(systemName: "gearshape.2.fill")
-                                    .foregroundColor(.purple)
-                            }
+                            Label("Edit profile", systemImage: "person.crop.circle")
+                        }
+                        NavigationLink {
+                            AccountView()
+                        } label: {
+                            Label("Account settings", systemImage: "gearshape")
                         }
                     }
-                }
 
-                // Sign out section
-                Section {
-                    Button(role: .destructive) {
-                        Task {
-                            await signOut()
-                        }
-                    } label: {
-                        HStack {
-                            Spacer()
-                            if isSigningOut {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle())
-                            } else {
-                                Text("Sign Out")
+                    // Admin section
+                    if adminViewModel.canAccessAdmin {
+                        Section {
+                            Button {
+                                adminPresentationContext.presentDashboard()
+                                dismiss()
+                            } label: {
+                                Label {
+                                    Text("Admin dashboard")
+                                } icon: {
+                                    Image(systemName: "gearshape.2.fill")
+                                        .foregroundStyle(Theme.text2)
+                                }
                             }
-                            Spacer()
                         }
                     }
-                    .disabled(isSigningOut || isDeletingAccount)
-                }
 
-                // Account deletion (App Store guideline 5.1.1 requires in-app deletion)
-                Section {
-                    Button(role: .destructive) {
-                        showDeleteConfirmation = true
-                    } label: {
-                        HStack {
-                            Spacer()
-                            if isDeletingAccount {
-                                ProgressView()
-                                    .progressViewStyle(CircularProgressViewStyle())
-                            } else {
-                                Text("Delete Account")
+                    // Sign out section
+                    Section {
+                        Button(role: .destructive) {
+                            Task {
+                                await signOut()
                             }
-                            Spacer()
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if isSigningOut {
+                                    ProgressView()
+                                        .progressViewStyle(CircularProgressViewStyle())
+                                } else {
+                                    Text("Sign out")
+                                }
+                                Spacer()
+                            }
+                        }
+                        .disabled(isSigningOut || isDeletingAccount)
+                    }
+
+                    // Account deletion (App Store guideline 5.1.1 requires in-app deletion)
+                    Section {
+                        Button(role: .destructive) {
+                            showDeleteConfirmation = true
+                        } label: {
+                            HStack {
+                                Spacer()
+                                if isDeletingAccount {
+                                    ProgressView()
+                                        .progressViewStyle(CircularProgressViewStyle())
+                                } else {
+                                    Text("Delete account")
+                                }
+                                Spacer()
+                            }
+                        }
+                        .disabled(isSigningOut || isDeletingAccount)
+                    } footer: {
+                        if let deleteErrorMessage {
+                            Text(deleteErrorMessage)
+                                .foregroundStyle(Theme.destructive)
+                        } else {
+                            Text("Permanently deletes your account, collection, library, and play history.")
                         }
                     }
-                    .disabled(isSigningOut || isDeletingAccount)
-                } footer: {
-                    if let deleteErrorMessage {
-                        Text(deleteErrorMessage)
-                            .foregroundStyle(.red)
-                    } else {
-                        Text("Permanently deletes your account, collection, library, and play history.")
-                    }
                 }
+                .listRowBackground(Theme.surface)
+                .listRowSeparatorTint(Theme.line)
             }
-            .alert("Delete Account?", isPresented: $showDeleteConfirmation) {
+            .alert("Delete account?", isPresented: $showDeleteConfirmation) {
                 Button("Cancel", role: .cancel) {}
-                Button("Delete Everything", role: .destructive) {
+                Button("Delete everything", role: .destructive) {
                     Task {
                         await deleteAccount()
                     }
@@ -188,6 +193,8 @@ private struct UserMenuSheet: View {
                 Text("This permanently deletes your account and all of your collection, library, trophy, and play journal data. This cannot be undone.")
             }
             .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
         }
