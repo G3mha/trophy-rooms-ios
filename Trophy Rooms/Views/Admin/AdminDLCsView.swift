@@ -1,159 +1,193 @@
 import SwiftUI
 
+/// One game's DLC. "Sold for" is the releases a DLC is linked to directly.
 struct AdminDLCsView: View {
-    @StateObject private var viewModel = AdminDLCsViewModel()
-    @StateObject private var platformsViewModel = AdminPlatformsViewModel()
-    @StateObject private var screenState = AdminDLCsScreenState()
+    private nonisolated struct Answer: Decodable { let game: AdminData.Game? }
 
-    private var selectedGameFamilyId: String? {
-        screenState.selectedGame?.gameFamilyId
+    @State var game: AdminGamePickerSheet.Pick?
+    @State private var data: AdminData.Game?
+    @State private var phase = AdminPager<AdminData.Game>.Phase.ready
+    @State private var editing: Target?
+    @State private var deleting: AdminData.DLC?
+    @State private var error: String?
+
+    private enum Target: Identifiable {
+        case new
+        case edit(AdminData.DLC)
+        var id: String {
+            switch self {
+            case .new: "new"
+            case .edit(let dlc): dlc.id
+            }
+        }
     }
 
-    private var availablePlatforms: [Platform] {
-        platformsViewModel.platforms.map { Platform(id: $0.id, name: $0.name, slug: $0.slug) }
+    init(game: AdminGamePickerSheet.Pick? = nil) {
+        _game = State(initialValue: game)
     }
 
     var body: some View {
         List {
-            AdminDLCGameSelectionSection(selectedGame: $screenState.selectedGame)
-
-            AdminDLCListSection(
-                selectedGame: screenState.selectedGame,
-                isLoading: viewModel.isLoading,
-                errorMessage: viewModel.errorMessage,
-                dlcs: viewModel.dlcs,
-                isSelecting: screenState.isSelecting,
-                selectedIds: screenState.selectedIds,
-                onTapDLC: { dlc in
-                    if screenState.isSelecting {
-                        screenState.toggleSelection(dlc.id)
-                    } else {
-                        screenState.dlcToEdit = dlc
+            Group {
+                Section { AdminGameField(title: "Game", game: $game) }
+                if game != nil {
+                    switch phase {
+                    case .loading:
+                        ProgressView().frame(maxWidth: .infinity)
+                    case .failed(let message):
+                        Text(message).foregroundStyle(Theme.destructive)
+                        Button("Try again") { Task { await load() } }
+                    case .ready:
+                        Section {
+                            ForEach(data?.dlcs ?? []) { dlc in
+                                Button { editing = .edit(dlc) } label: {
+                                    HStack(spacing: 12) {
+                                        RemoteImage(url: dlc.coverUrl, icon: "puzzlepiece.extension")
+                                            .frame(width: 40, height: 40)
+                                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                                        AdminRowText(title: dlc.name, detail: AdminLabels.label(AdminLabels.dlcTypes, dlc.type))
+                                    }
+                                }
+                                .swipeActions {
+                                    Button("Delete", role: .destructive) { deleting = dlc }
+                                }
+                            }
+                            if (data?.dlcs ?? []).isEmpty {
+                                Text("No DLC yet.").foregroundStyle(Theme.text3)
+                            }
+                        }
                     }
-                },
-                onToggleSelection: { screenState.toggleSelection($0) },
-                onEdit: { screenState.dlcToEdit = $0 },
-                onDelete: { screenState.presentDelete(for: $0) }
-            )
+                }
+            }
+            .themedGroupedRows()
         }
-        .navigationTitle("DLCs & Expansions")
+        .themedGroupedList()
+        .navigationTitle("DLC")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                if screenState.selectedGame != nil {
-                    if screenState.isSelecting {
-                        Button("Done") {
-                            screenState.finishSelection()
-                        }
-                    } else {
-                        Menu {
-                            Button {
-                                screenState.showingCreateSheet = true
-                            } label: {
-                                Label("Add DLC", systemImage: "plus")
-                            }
-
-                            Button {
-                                screenState.isSelecting = true
-                            } label: {
-                                Label("Select", systemImage: "checkmark.circle")
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis.circle")
-                        }
-                    }
-                }
+                Button("Add DLC", systemImage: "plus") { editing = .new }
+                    .disabled(data == nil)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            if screenState.isSelecting && !screenState.selectedIds.isEmpty {
-                Button(role: .destructive) {
-                    screenState.showingBulkDeleteConfirmation = true
-                } label: {
-                    Label("Delete \(screenState.selectedIds.count)", systemImage: "trash")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.primary)
-                .tint(.red)
-                .padding()
-                .background(.bar)
+        .task(id: game?.id) { await load() }
+        .sheet(item: $editing) { target in
+            if let data {
+                AdminDLCSheet(game: data, dlc: { if case .edit(let dlc) = target { dlc } else { nil } }()) { Task { await load() } }
             }
         }
-        .refreshable {
-            if let selectedGameFamilyId {
-                await viewModel.fetchDLCs(gameFamilyId: selectedGameFamilyId)
-            }
-        }
-        .onChange(of: screenState.selectedGame) { _, newValue in
-            if let gameFamilyId = newValue?.gameFamilyId {
+        .confirmationDialog("Delete \(deleting?.name ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            Button("Delete DLC", role: .destructive) {
+                guard let dlc = deleting else { return }
                 Task {
-                    await viewModel.fetchDLCs(gameFamilyId: gameFamilyId)
-                }
-            } else {
-                viewModel.dlcs = []
-            }
-            screenState.finishSelection()
-        }
-        .sheet(isPresented: $screenState.showingCreateSheet) {
-            if let selectedGameFamilyId {
-                AdminDLCFormSheet(
-                    viewModel: viewModel,
-                    gameFamilyId: selectedGameFamilyId,
-                    dlc: nil,
-                    availablePlatforms: availablePlatforms
-                )
-            }
-        }
-        .sheet(item: $screenState.dlcToEdit) { dlc in
-            if let selectedGameFamilyId {
-                AdminDLCFormSheet(
-                    viewModel: viewModel,
-                    gameFamilyId: selectedGameFamilyId,
-                    dlc: dlc,
-                    availablePlatforms: availablePlatforms
-                )
-            }
-        }
-        .alert("Delete DLC", isPresented: $screenState.showingDeleteConfirmation) {
-            Button("Cancel", role: .cancel) {
-                screenState.dlcToDelete = nil
-            }
-            Button("Delete", role: .destructive) {
-                if let dlc = screenState.dlcToDelete, let selectedGameFamilyId {
-                    Task {
-                        _ = await viewModel.deleteDLC(id: dlc.id, gameFamilyId: selectedGameFamilyId)
-                        screenState.dlcToDelete = nil
+                    do {
+                        try await AdminAPI.write(AdminAPI.deleteDlc, ["id": dlc.id])
+                        await load()
+                    } catch {
+                        self.error = error.localizedDescription
                     }
                 }
             }
         } message: {
-            if let dlc = screenState.dlcToDelete {
-                Text("Are you sure you want to delete \"\(dlc.name)\"? This action cannot be undone.")
-            }
+            Text("Its trophy lists go with it. The API refuses while players have trophies on it.")
         }
-        .task {
-            await platformsViewModel.fetchPlatforms()
+        .adminAlert($error)
+    }
+
+    private func load() async {
+        guard let game else {
+            data = nil
+            return
         }
-        .alert("Delete DLCs", isPresented: $screenState.showingBulkDeleteConfirmation) {
-            Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) {
-                if let selectedGameFamilyId {
-                    Task {
-                        _ = await viewModel.bulkDeleteDLCs(
-                            ids: Array(screenState.selectedIds),
-                            gameFamilyId: selectedGameFamilyId
-                        )
-                        screenState.finishSelection()
-                    }
-                }
-            }
-        } message: {
-            Text("Are you sure you want to delete \(screenState.selectedIds.count) DLC(s)? This action cannot be undone.")
+        phase = .loading
+        do {
+            let answer: Answer = try await AdminAPI.read(AdminAPI.game, ["id": game.id])
+            data = answer.game
+            phase = .ready
+        } catch is CancellationError {
+        } catch {
+            phase = .failed(error.localizedDescription)
         }
     }
 }
 
-#Preview {
-    NavigationStack {
-        AdminDLCsView()
+struct AdminDLCSheet: View {
+    let game: AdminData.Game
+    let dlc: AdminData.DLC?
+    let onSaved: () -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var run = AdminRun()
+    @State private var name: String
+    @State private var slug = ""
+    @State private var type: String
+    @State private var description: String
+    @State private var coverUrl: String
+    @State private var soldFor: Set<String>
+
+    init(game: AdminData.Game, dlc: AdminData.DLC?, onSaved: @escaping () -> Void) {
+        self.game = game
+        self.dlc = dlc
+        self.onSaved = onSaved
+        _name = State(initialValue: dlc?.name ?? "")
+        _type = State(initialValue: dlc?.type ?? "DLC")
+        _description = State(initialValue: dlc?.description ?? "")
+        _coverUrl = State(initialValue: dlc?.coverUrl ?? "")
+        _soldFor = State(initialValue: Set((dlc?.soldForReleases ?? []).map(\.id)))
+    }
+
+    var body: some View {
+        AdminFormSheet(
+            entityName: "DLC",
+            isEditing: dlc != nil,
+            isSaving: run.busy,
+            isValid: !name.trimmingCharacters(in: .whitespaces).isEmpty,
+            errorMessage: run.error,
+            onCancel: { dismiss() },
+            onSave: { Task { await save() } }
+        ) {
+            Section {
+                TextField("Name", text: $name)
+                if dlc == nil {
+                    TextField("Slug (made from the name when empty)", text: $slug)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                AdminPicker(title: "Type", selection: $type, choices: AdminLabels.dlcTypes)
+                TextField("Description", text: $description, axis: .vertical)
+                TextField("Cover URL", text: $coverUrl)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .keyboardType(.URL)
+            }
+            Section {
+            } footer: {
+                Text("Sold for: the releases it is sold on its own for. Editions and trophy lists that include it reach it too.")
+            }
+            AdminReleaseChecklist(editions: game.editions ?? [], selected: $soldFor)
+        }
+    }
+
+    private func save() async {
+        var input: [String: Any] = [
+            "name": name.trimmingCharacters(in: .whitespaces),
+            "type": type,
+            "description": adminText(description),
+            "coverUrl": adminText(coverUrl),
+            "releaseIds": Array(soldFor)
+        ]
+        let saved = await run {
+            if let dlc {
+                try await AdminAPI.write(AdminAPI.updateDlc, ["id": dlc.id, "input": input])
+            } else {
+                input["gameId"] = game.id
+                let trimmed = slug.trimmingCharacters(in: .whitespaces)
+                if !trimmed.isEmpty { input["slug"] = trimmed }
+                try await AdminAPI.write(AdminAPI.createDlc, ["input": input])
+            }
+        }
+        if saved {
+            onSaved()
+            dismiss()
+        }
     }
 }

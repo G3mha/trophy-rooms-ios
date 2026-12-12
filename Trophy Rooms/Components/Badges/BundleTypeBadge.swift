@@ -26,3 +26,6 @@ extension BundleType {
     }
     .padding()
 }
+
+/// CollectionView still names the badge the old admin file declared. Task 9 deletes both with the bundle models.
+typealias BundleTypeBadge = BundleBadge

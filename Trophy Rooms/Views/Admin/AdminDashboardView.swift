@@ -18,19 +18,13 @@ struct AdminDashboardView: View {
                     }
 
                     NavigationLink {
-                        AdminGameVersionsView()
-                    } label: {
-                        AdminDashboardLabel("Game versions", icon: "square.stack.3d.up")
-                    }
-
-                    NavigationLink {
-                        AdminAchievementSetsView()
+                        AdminListsView()
                     } label: {
                         AdminDashboardLabel("Trophy lists", icon: "list.bullet.rectangle")
                     }
 
                     NavigationLink {
-                        AdminAchievementsView()
+                        AdminTrophiesView()
                     } label: {
                         AdminDashboardLabel("Trophies", icon: "star")
                     }
@@ -38,13 +32,13 @@ struct AdminDashboardView: View {
                     NavigationLink {
                         AdminDLCsView()
                     } label: {
-                        AdminDashboardLabel("DLCs & expansions", icon: "puzzlepiece.extension")
+                        AdminDashboardLabel("DLC", icon: "puzzlepiece.extension")
                     }
 
                     NavigationLink {
-                        AdminBundlesView()
+                        AdminProductsView()
                     } label: {
-                        AdminDashboardLabel("Bundles", icon: "shippingbox")
+                        AdminDashboardLabel("Products", icon: "shippingbox")
                     }
                 } header: {
                     SectionLabel("Content management")
@@ -64,6 +58,7 @@ struct AdminDashboardView: View {
         }
         .themedGroupedList()
         .navigationTitle("Admin")
+        .routeDestinations()
     }
 }
 

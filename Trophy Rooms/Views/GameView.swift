@@ -5,6 +5,7 @@ import SwiftUI
 /// Route, optionally on a release and one of the viewer's runs of it.
 struct GameView: View {
     @EnvironmentObject private var authManager: AuthManager
+    @EnvironmentObject private var adminViewModel: AdminViewModel
     @State private var model: GameViewModel
     @State private var editor: EditorTarget?
     @State private var hasAppeared = false
@@ -31,6 +32,15 @@ struct GameView: View {
         .background(Theme.bg)
         .navigationTitle(model.game?.title ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if adminViewModel.canAccessAdmin, let game = model.game {
+                ToolbarItem(placement: .primaryAction) {
+                    NavigationLink { AdminGameView(id: game.id) } label: {
+                        Label("Edit in admin", systemImage: "slider.horizontal.3")
+                    }
+                }
+            }
+        }
         .task {
             // Once: coming back from a pushed screen keeps the picks
             if case .loading = model.phase {
