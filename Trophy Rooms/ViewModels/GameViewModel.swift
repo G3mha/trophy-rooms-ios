@@ -119,7 +119,9 @@ final class GameViewModel {
             runs = response.myRuns ?? []
             runsFailed = false
         } catch {
-            runsFailed = true
+            // A cut-short load keeps the runs it had (a first load stops in loadGame).
+            // An account change mid-request isn't a cut-short task, so it still counts as failed.
+            if !Task.isCancelled { runsFailed = true }
         }
     }
 
