@@ -419,24 +419,9 @@ struct PlatformGridSectionHeader: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack {
-                if let slug = slug {
-                    PlatformIcon(slug: slug, size: 20)
-                }
-                Text(name ?? "Other")
-                    .font(.headline)
-                    .fontWeight(.semibold)
-                Text("(\(count))")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Spacer()
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 8)
-            .background(Theme.bg)
+            PlatformHeaderLabel(name: name, slug: slug, count: count, isExpanded: isExpanded)
+                .padding(.horizontal)
+                .background(Theme.bg)
         }
         .buttonStyle(.plain)
     }

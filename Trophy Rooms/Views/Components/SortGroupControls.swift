@@ -19,23 +19,41 @@ struct PlatformSectionHeader: View {
 
     var body: some View {
         Button(action: onToggle) {
-            HStack {
-                if let slug = slug {
-                    PlatformIcon(slug: slug, size: 16)
-                }
-                Text(name ?? "Other")
-                    .font(.headline)
-                Spacer()
-                Text("\(count)")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            .contentShape(Rectangle())
+            PlatformHeaderLabel(name: name, slug: slug, count: count, isExpanded: isExpanded)
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The platform heading row: the small uppercase label style, with the count
+/// in `text3` on the same row
+struct PlatformHeaderLabel: View {
+    let name: String?
+    let slug: String?
+    let count: Int
+    let isExpanded: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if let slug = slug {
+                PlatformIcon(slug: slug, size: 16)
+            }
+            Text(name ?? "Other")
+                .textCase(.uppercase)
+                .tracking(1.2)
+            Text("\(count)")
+                .monospacedDigit()
+            Spacer()
+            Image(systemName: isExpanded ? "chevron.down" : "chevron.right")
+                .imageScale(.small)
+                .accessibilityHidden(true)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(Theme.text3)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(isExpanded ? "Expanded" : "Collapsed")
     }
 }
 
@@ -83,10 +101,9 @@ struct SortGroupControls<T: SortOptionProtocol>: View {
                     Text(selectedSortOption.shortTitle)
                         .font(.subheadline)
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .foregroundStyle(.primary)
-                .background(.fill.secondary, in: .capsule)
+                .foregroundStyle(Theme.text2)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .onChange(of: selectedSortOption) {
                 onSortChanged()
@@ -104,19 +121,15 @@ struct SortGroupControls<T: SortOptionProtocol>: View {
                     Text("Group")
                         .font(.subheadline.weight(groupByPlatform ? .semibold : .regular))
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .foregroundStyle(groupByPlatform ? Color.white : .primary)
-                .background(
-                    groupByPlatform
-                        ? AnyShapeStyle(Color.accentColor)
-                        : AnyShapeStyle(.fill.secondary),
-                    in: .capsule
-                )
+                .foregroundStyle(groupByPlatform ? Theme.text : Theme.text2)
+                .padding(.vertical, 6)
+                .activeUnderline(groupByPlatform)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
+            .accessibilityAddTraits(groupByPlatform ? .isSelected : [])
             .buttonStyle(.plain)
         }
         .padding(.horizontal)
-        .padding(.vertical, 8)
     }
 }
