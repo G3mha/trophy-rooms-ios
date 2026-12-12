@@ -24,9 +24,8 @@ struct UserProfileView: View {
                         // Shelves pad themselves to the gutter so their rows scroll edge to edge
                         ProfileShowcases(profile: user.profile)
 
-                        // Recent achievements
-                        if !viewModel.recentAchievements.isEmpty {
-                            RecentAchievementsSection(achievements: viewModel.recentAchievements)
+                        if !viewModel.runs.isEmpty {
+                            PlayingSection(runs: viewModel.runs)
                                 .padding(.horizontal)
                         }
                     }
@@ -75,9 +74,9 @@ private struct ProfileHeader: View {
             FlowLayout(spacing: 28) {
                 ProfileStat(value: "\(user.trophyCount)", label: "Platinums")
                 ProfileStat(value: "\(user.achievementCount)", label: "Trophies")
-                ProfileStat(value: "\(user.gamesWithAchievementsCount)", label: "Games")
+                ProfileStat(value: "\(user.gamesPlayedCount)", label: "Games")
                 if let stats = user.stats {
-                    ProfileStat(value: "\(Int(stats.completionRate.rounded()))%", label: "Completion")
+                    ProfileStat(value: UserProfileViewModel.completionText(stats.completionRate), label: "Completion")
                 }
             }
 
@@ -141,91 +140,28 @@ private struct ProfileStat: View {
     }
 }
 
-private struct RecentAchievementsSection: View {
-    let achievements: [UserAchievementItem]
+/// The runs the player has under way, each opening its game
+private struct PlayingSection: View {
+    let runs: [Run]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Recent Trophies")
-                .font(.headline)
-
-            ForEach(achievements) { achievement in
-                RecentAchievementRow(item: achievement)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Playing")
+                    .font(Theme.display(22, relativeTo: .title2))
+                    .foregroundStyle(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text("\(runs.count)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.text3)
             }
-        }
-    }
-}
-
-private struct RecentAchievementRow: View {
-    let item: UserAchievementItem
-
-    var body: some View {
-        HStack(spacing: 12) {
-            // Achievement icon
-            RemoteImage(url: item.achievement.iconUrl, contentMode: .fit) {
-                tierColor.opacity(0.3)
-                    .overlay(
-                        Image(systemName: "trophy.fill")
-                            .foregroundColor(tierColor)
-                    )
-            }
-            .frame(width: 40, height: 40)
-            .clipShape(Circle())
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(item.achievement.title)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-
-                    if let tier = item.achievement.tier {
-                        TierBadge(tier: tier)
-                    }
+            .padding(.bottom, 6)
+            ForEach(Array(runs.enumerated()), id: \.element.id) { index, run in
+                if index > 0 {
+                    Hairline()
                 }
-
-                Text(item.achievement.achievementSet.gameFamily.title)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-
-                Text(formattedDate(item.createdAt))
-                    .font(.caption2)
-                    .foregroundColor(.secondary)
+                RunRow(run: run, runsOfRelease: Runs.of(runs, releaseId: run.release?.id))
             }
-
-            Spacer()
         }
-        .padding()
-        .background(Cabinet.card)
-        .cornerRadius(12)
-    }
-
-    var tierColor: Color {
-        guard let tier = item.achievement.tier else { return .gray }
-        switch tier {
-        case .PLATINUM: return Color(red: 0.898, green: 0.894, blue: 0.886)
-        case .GOLD: return Color(red: 1.0, green: 0.84, blue: 0.0)
-        case .SILVER: return Color(red: 0.75, green: 0.75, blue: 0.75)
-        case .BRONZE: return Color(red: 0.8, green: 0.5, blue: 0.2)
-        }
-    }
-
-    func formattedDate(_ dateString: String) -> String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-        if let date = formatter.date(from: dateString) {
-            let relativeFormatter = RelativeDateTimeFormatter()
-            relativeFormatter.unitsStyle = .abbreviated
-            return relativeFormatter.localizedString(for: date, relativeTo: Date())
-        }
-
-        formatter.formatOptions = [.withInternetDateTime]
-        if let date = formatter.date(from: dateString) {
-            let relativeFormatter = RelativeDateTimeFormatter()
-            relativeFormatter.unitsStyle = .abbreviated
-            return relativeFormatter.localizedString(for: date, relativeTo: Date())
-        }
-
-        return dateString
     }
 }

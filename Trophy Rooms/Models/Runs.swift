@@ -6,22 +6,35 @@ enum Runs {
     /// The release that came out first, undated ones last. Among releases out
     /// the same day, one of the game's default Edition.
     static func firstReleased(_ editions: [Edition]) -> Release? {
-        let preferred = Set(editions.filter { $0.isDefault == true }.flatMap { $0.releases ?? [] }.map(\.id))
-        return editions.flatMap { $0.releases ?? [] }.min { a, b in
+        firstReleased(editions.flatMap { $0.releases ?? [] }, defaultIds: defaultReleaseIds(editions))
+    }
+
+    /// The same among some of a game's releases, such as the ones a DLC applies to
+    static func firstReleased(_ releases: [Release], defaultIds: Set<String>) -> Release? {
+        releases.min { a, b in
             // "~" sorts after any ISO date, so undated releases go last
             let (x, y) = (a.releaseDates?.first?.date ?? "~", b.releaseDates?.first?.date ?? "~")
-            return x != y ? x < y : preferred.contains(a.id) && !preferred.contains(b.id)
+            return x != y ? x < y : defaultIds.contains(a.id) && !defaultIds.contains(b.id)
         }
+    }
+
+    /// The ids of the releases of the game's default Edition
+    static func defaultReleaseIds(_ editions: [Edition]) -> Set<String> {
+        Set(editions.filter { $0.isDefault == true }.flatMap { $0.releases ?? [] }.map(\.id))
     }
 
     /// The release the screen opens on: the picked one when it's the game's,
     /// else the release of the viewer's most recently updated run that isn't
     /// dropped, else the first one out
     static func selectedRelease(_ editions: [Edition], picked: String?, runs: [Run]) -> Release? {
-        let releases = editions.flatMap { $0.releases ?? [] }
+        selectedRelease(among: editions.flatMap { $0.releases ?? [] }, defaultIds: defaultReleaseIds(editions), picked: picked, runs: runs)
+    }
+
+    /// The same among some of a game's releases. A DLC screen passes the ones the DLC applies to.
+    static func selectedRelease(among releases: [Release], defaultIds: Set<String>, picked: String?, runs: [Run]) -> Release? {
         let lastPlayed = runs.first { run in run.status != .DROPPED && releases.contains { $0.id == run.release?.id } }
         return [picked, lastPlayed?.release?.id].lazy.compactMap { id in releases.first { $0.id == id } }.first
-            ?? firstReleased(editions)
+            ?? firstReleased(releases, defaultIds: defaultIds)
     }
 
     /// One release's runs, oldest first, so a run keeps its "Run N": by start

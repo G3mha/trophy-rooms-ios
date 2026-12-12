@@ -175,7 +175,7 @@ private struct UserMenuSheet: View {
                             Text(deleteErrorMessage)
                                 .foregroundStyle(Theme.destructive)
                         } else {
-                            Text("Permanently deletes your account, collection, library, and play history.")
+                            Text("Deletes your sign-in and everything you've tracked: library, collection, trophies, play journal, buylist, sell list, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted.")
                         }
                     }
                 }
@@ -190,13 +190,15 @@ private struct UserMenuSheet: View {
                     }
                 }
             } message: {
-                Text("This permanently deletes your account and all of your collection, library, trophy, and play journal data. This cannot be undone.")
+                Text("This permanently deletes your account, library, collection, trophies, play journal, buylist, sell list, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. This cannot be undone.")
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
+            // A link on a screen pushed from here (View profile, a game) opens like it does on a tab
+            .routeDestinations()
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

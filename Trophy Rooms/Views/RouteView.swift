@@ -12,9 +12,8 @@ struct RouteView: View {
         switch route {
         case let .game(slug, releaseId, runId):
             GameView(slug: slug, releaseId: releaseId, runId: runId)
-        case let .dlc(id, _):
-            // catalog-port: replaced in Task 7, whose DLC screen opens on the release
-            DLCDetailView(dlcId: id)
+        case let .dlc(id, releaseId):
+            DLCDetailView(dlcId: id, releaseId: releaseId)
         case let .user(id):
             UserProfileView(userId: id, userName: nil)
         case let .product(id):

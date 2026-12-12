@@ -1,123 +1,81 @@
 import Foundation
 import Combine
 
+/// Users, newest first or by search, a page at a time; admins only
 class AdminUsersViewModel: ObservableObject {
-    @Published var users: [AdminUser] = []
-    @Published var isLoading = false
-    @Published var errorMessage: String?
-    @Published var successMessage: String?
-    @Published var searchText: String = ""
+    private struct Answer: Decodable { let users: AdminAPI.Connection<AdminData.User>? }
 
-    var filteredUsers: [AdminUser] {
-        if searchText.isEmpty {
-            return users
-        }
-        return users.filter { user in
-            user.email.localizedCaseInsensitiveContains(searchText) ||
-            (user.name?.localizedCaseInsensitiveContains(searchText) ?? false)
+    @Published var users: [AdminData.User] = []
+    @Published var isLoading = false
+    @Published var isLoadingMore = false
+    @Published var hasMore = false
+    @Published var errorMessage: String?
+    /// A load more or a role change that failed; the list stays
+    @Published var actionError: String?
+
+    private var query = ""
+    private var cursor: String?
+    private var generation = 0
+
+    func searchUsers(query: String) async {
+        let term = query.trimmingCharacters(in: .whitespaces)
+        self.query = term
+        generation += 1
+        let mine = generation
+        isLoading = true
+        errorMessage = nil
+        do {
+            let page = try await fetchPage(after: nil)
+            guard mine == generation else { return }
+            users = page.users
+            cursor = page.next
+            hasMore = page.next != nil
+            isLoading = false
+        } catch is CancellationError {
+        } catch {
+            guard mine == generation else { return }
+            errorMessage = error.localizedDescription
+            isLoading = false
         }
     }
 
-    func searchUsers(query: String) async {
-        guard !query.trimmingCharacters(in: .whitespaces).isEmpty else {
-            DispatchQueue.main.async {
-                self.users = []
-            }
-            return
-        }
-
-        DispatchQueue.main.async {
-            self.isLoading = true
-            self.errorMessage = nil
-        }
-
-        let graphqlQuery = """
-        query SearchUsers($search: String, $first: Int) {
-            users(search: $search, first: $first) {
-                edges {
-                    node {
-                        id
-                        email
-                        name
-                        role
-                    }
-                }
-            }
-        }
-        """
-
-        let variables: [String: Any] = [
-            "search": query,
-            "first": 50
-        ]
-
+    func loadMore() async {
+        guard hasMore, !isLoadingMore else { return }
+        isLoadingMore = true
+        let mine = generation
+        defer { isLoadingMore = false }
         do {
-            let response: AdminUsersResponse = try await NetworkService.shared.fetch(
-                query: graphqlQuery,
-                variables: variables
-            )
-            DispatchQueue.main.async {
-                self.users = response.users.edges.map { $0.node }
-                self.isLoading = false
-            }
+            let page = try await fetchPage(after: cursor)
+            guard mine == generation else { return }
+            let known = Set(users.map(\.id))
+            users += page.users.filter { !known.contains($0.id) }
+            cursor = page.next
+            hasMore = page.next != nil
         } catch {
-            DispatchQueue.main.async {
-                self.errorMessage = error.localizedDescription
-                self.isLoading = false
-            }
+            actionError = error.localizedDescription
         }
+    }
+
+    private func fetchPage(after: String?) async throws -> (users: [AdminData.User], next: String?) {
+        var variables: [String: Any] = [:]
+        if !query.isEmpty { variables["search"] = query }
+        if let after { variables["after"] = after }
+        let answer: Answer = try await AdminAPI.read(AdminAPI.users, variables)
+        let page = answer.users
+        return (page?.nodes ?? [], page?.pageInfo.hasNextPage == true ? page?.pageInfo.endCursor : nil)
     }
 
     func setUserRole(userId: String, role: UserRole) async -> Bool {
-        DispatchQueue.main.async {
-            self.errorMessage = nil
-            self.successMessage = nil
-        }
-
-        let mutation = """
-        mutation SetUserRole($userId: ID!, $role: UserRole!) {
-            setUserRole(userId: $userId, role: $role) {
-                success
-                user {
-                    id
-                    email
-                    name
-                    role
-                }
-            }
-        }
-        """
-
-        let variables: [String: Any] = [
-            "userId": userId,
-            "role": role.rawValue
-        ]
-
+        actionError = nil
         do {
-            let response: SetUserRoleResponse = try await NetworkService.shared.fetch(
-                query: mutation,
-                variables: variables
-            )
-            if response.setUserRole.success {
-                if let updatedUser = response.setUserRole.user {
-                    DispatchQueue.main.async {
-                        if let index = self.users.firstIndex(where: { $0.id == userId }) {
-                            self.users[index] = updatedUser
-                        }
-                        self.successMessage = "Role updated successfully"
-                    }
-                }
-                return true
-            } else {
-                DispatchQueue.main.async {
-                    self.errorMessage = "Failed to update role"
-                }
-                return false
+            try await AdminAPI.write(AdminAPI.setUserRole, ["userId": userId, "role": role.rawValue])
+            if let index = users.firstIndex(where: { $0.id == userId }) {
+                let user = users[index]
+                users[index] = AdminData.User(id: user.id, name: user.name, email: user.email, role: role)
             }
+            return true
         } catch {
-            DispatchQueue.main.async {
-                self.errorMessage = error.localizedDescription
-            }
+            actionError = error.localizedDescription
             return false
         }
     }

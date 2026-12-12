@@ -371,7 +371,10 @@ struct FastestCompletionEntry: Codable, Identifiable {
     let userId: String
     let userName: String?
     let gameId: String
+    let gameSlug: String?
     let gameTitle: String
+    let platformName: String?
+    let releaseId: String?
     let completionTimeHours: Float
     let completedAt: String
 
@@ -722,21 +725,6 @@ struct RegionCount: Codable {
     let count: Int
 }
 
-// MARK: - Game Progress Models
-
-struct GameProgress: Codable, Identifiable {
-    let gameFamilyId: String
-    let gameTitle: String
-    let gameCoverUrl: String?
-    let earnedCount: Int
-    let totalCount: Int
-    let percentComplete: Float
-    let hasTrophy: Bool
-    let trophyEarnedAt: String?
-    let lastActivityAt: String?
-
-    var id: String { gameFamilyId }
-}
 
 struct GameListResponse: Decodable {
     let games: GameConnection
@@ -823,21 +811,6 @@ struct GameFamiliesPage: Decodable {
     let totalPages: Int
 }
 
-struct UserStats: Decodable {
-    let totalTrophies: Int
-    let totalAchievements: Int
-    let totalGamesPlayed: Int
-}
-
-struct StatsResponse: Decodable {
-    let myStats: UserStats?
-}
-
-struct SimpleMutationResponse: Decodable {
-    let markAchievementComplete: MutationResult?
-    let unmarkAchievementComplete: MutationResult?
-}
-
 struct MutationResult: Decodable {
     let success: Bool
     let error: MutationError?
@@ -859,12 +832,6 @@ struct FastestCompletionsResponse: Decodable {
 
 struct ActivityResponse: Decodable {
     let activityFeed: [ActivityEntry]
-}
-
-// MARK: - Game Progress Response
-
-struct GameProgressResponse: Decodable {
-    let myGameProgress: [GameProgress]
 }
 
 // MARK: - Library Responses
@@ -921,24 +888,11 @@ struct RemoveFromCollectionResult: Decodable {
 
 // MARK: - User Profile Models
 
-struct PublicUser: Codable, Identifiable {
-    let id: String
-    let name: String?
-    let achievementCount: Int
-    let trophyCount: Int
-    let gamesWithAchievementsCount: Int
-    let stats: UserProfileStats?
-}
-
 struct UserProfileStats: Codable {
     let goldCount: Int
     let silverCount: Int
     let bronzeCount: Int
     let completionRate: Float
-}
-
-struct PublicUserResponse: Decodable {
-    let user: PublicUser?
 }
 
 // MARK: - Admin Models
@@ -1078,57 +1032,6 @@ struct DLCsResponse: Decodable {
 
 struct DLCResponse: Decodable {
     let dlc: DLC?
-}
-
-// MARK: - DLC Detail (for DLCDetailView)
-
-struct DLCDetail: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: DLCType
-    let description: String?
-    let coverUrl: String?
-    let effectiveCoverUrl: String?
-    let releaseDate: String?
-    let price: Double?
-    let isOwned: Bool?
-    let gameFamily: GameFamilyRef?
-    let platforms: [Platform]?
-    let achievementSets: [AchievementSet]?
-    let bundles: [DLCBundleRef]?
-}
-
-extension DLCDetail {
-    func replacingAchievement(_ updatedAchievement: Achievement) -> DLCDetail {
-        DLCDetail(
-            id: id,
-            name: name,
-            slug: slug,
-            type: type,
-            description: description,
-            coverUrl: coverUrl,
-            effectiveCoverUrl: effectiveCoverUrl,
-            releaseDate: releaseDate,
-            price: price,
-            isOwned: isOwned,
-            gameFamily: gameFamily,
-            platforms: platforms,
-            achievementSets: achievementSets?.map { $0.replacingAchievement(updatedAchievement) },
-            bundles: bundles
-        )
-    }
-}
-
-struct DLCBundleRef: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let type: BundleType
-    let coverUrl: String?
-}
-
-struct DLCDetailResponse: Decodable {
-    let dlc: DLCDetail?
 }
 
 struct CreateDLCResponse: Decodable {

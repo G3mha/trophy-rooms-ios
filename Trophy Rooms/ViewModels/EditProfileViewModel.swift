@@ -66,9 +66,9 @@ final class EditProfileViewModel: ObservableObject {
 
     private struct LoadResponse: Decodable {
         let me: MyProfile?
-        let platinums: [ProfileGame]
-        let collection: [ProfileGame]
     }
+
+    private struct CopiesResponse: Decodable { let myCollection: [Copy]? }
 
     private struct ProfileResult: Decodable {
         let success: Bool
@@ -84,11 +84,17 @@ final class EditProfileViewModel: ObservableObject {
         let query = """
         query EditProfile {
             me { id name \(ProfileDetails.fields) }
-            platinums: myShowcaseCandidates(list: PLATINUMS) { id title slug coverUrl }
-            collection: myShowcaseCandidates(list: COLLECTION) { id title slug coverUrl }
+        }
+        """
+        // The candidates come from the viewer's trophies and copies; a list that fails to load stays empty
+        let copiesQuery = """
+        query ShowcaseCopies {
+            myCollection { id product { id releases { id edition { id game { id slug title coverUrl } } } } }
         }
         """
         do {
+            async let trophies = try? TrophyFeed.mine()
+            async let copies: CopiesResponse? = try? NetworkService.shared.fetch(query: copiesQuery)
             let response: LoadResponse = try await NetworkService.shared.fetch(query: query)
             guard let me = response.me else {
                 loadError = "Sign in to edit your profile."
@@ -106,7 +112,10 @@ final class EditProfileViewModel: ObservableObject {
                 uniquingKeysWith: { first, _ in first }
             )
             lists = Dictionary(uniqueKeysWithValues: ShowcaseList.allCases.map { ($0, me.details.games(for: $0)) })
-            candidates = [.platinums: response.platinums, .collection: response.collection]
+            candidates = [
+                .platinums: ShowcaseCandidates.platinums(trophies: await trophies ?? []),
+                .collection: ShowcaseCandidates.collection(copies: await copies?.myCollection ?? []),
+            ]
             savedSnapshot = snapshot
         } catch is CancellationError {
             return
@@ -116,29 +125,16 @@ final class EditProfileViewModel: ObservableObject {
         isLoading = false
     }
 
-    /// Catalog search for the all-time list, which takes any game. Uses the
-    /// public global search: it keeps the ranking, and its GAME results are
-    /// game families.
+    /// Catalog search for the all-time list, which takes any game
     func search(_ term: String) async -> [ProfileGame] {
-        struct Response: Decodable {
-            struct Item: Decodable {
-                let id: String
-                let type: String
-                let title: String
-                let coverUrl: String?
-            }
-            struct Results: Decodable { let items: [Item] }
-            let globalSearch: Results
-        }
+        struct Response: Decodable { let autocompleteGames: [ProfileGame?]? }
         let query = """
         query SearchProfileGames($query: String!) {
-            globalSearch(query: $query, limit: 25) { items { id type title coverUrl } }
+            autocompleteGames(query: $query, limit: 25) { id slug title coverUrl }
         }
         """
         let response: Response? = try? await NetworkService.shared.fetch(query: query, variables: ["query": term])
-        return (response?.globalSearch.items ?? [])
-            .filter { $0.type == "GAME" }
-            .map { ProfileGame(id: $0.id, title: $0.title, slug: "", coverUrl: $0.coverUrl) }
+        return (response?.autocompleteGames ?? []).compactMap { $0 }
     }
 
     func save() async {
@@ -149,9 +145,9 @@ final class EditProfileViewModel: ObservableObject {
         let mutation = """
         mutation SaveProfile($input: UpdateMyProfileInput!, $allTime: [ID!]!, $platinums: [ID!]!, $collection: [ID!]!) {
             profile: updateMyProfile(input: $input) { success error { code message field } }
-            allTime: setProfileShowcase(list: ALL_TIME, gameFamilyIds: $allTime) { success error { code message field } }
-            platinums: setProfileShowcase(list: PLATINUMS, gameFamilyIds: $platinums) { success error { code message field } }
-            collection: setProfileShowcase(list: COLLECTION, gameFamilyIds: $collection) { success error { code message field } }
+            allTime: setProfileShowcase(list: ALL_TIME, gameIds: $allTime) { success error { code message field } }
+            platinums: setProfileShowcase(list: PLATINUMS, gameIds: $platinums) { success error { code message field } }
+            collection: setProfileShowcase(list: COLLECTION, gameIds: $collection) { success error { code message field } }
         }
         """
         struct Response: Decodable {
