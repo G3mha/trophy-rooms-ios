@@ -46,9 +46,7 @@ struct DLCDetailView: View {
                                 Text("Parent Game")
                                     .font(.headline)
 
-                                NavigationLink {
-                                    GameFamilyRouter(title: gameFamily.title)
-                                } label: {
+                                NavigationLink(value: Route.game(slug: gameFamily.slug)) {
                                     DLCParentGameRow(gameFamily: gameFamily)
                                 }
                                 .buttonStyle(.plain)

@@ -110,7 +110,9 @@ struct ProfileShowcases: View {
                             CoverShelf.Entry(id: game.id, title: game.title, coverUrl: game.coverUrl, caption: "#\(index + 1)")
                         }
                     ) { entry in
-                        GameFamilyRouter(title: entry.title)
+                        if let game = profile.games(for: list).first(where: { $0.id == entry.id }) {
+                            RouteView(.game(slug: game.slug))
+                        }
                     }
                 }
             }
