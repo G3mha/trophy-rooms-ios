@@ -57,7 +57,5 @@ website's look: near-black `Theme` tokens, hairlines instead of boxes, game
 art and the trophy tiers as the only color, Archivo for titles, headings and
 big numbers, and Apple's own chrome. The `Cabinet` names in
 `CabinetTheme.swift` are a shim for screens the catalog port hasn't rebuilt;
-don't use them in new code.
-
-The old "trophy cabinet" skill (`.claude/skills/trophy-cabinet-design`) now
-covers only the App Store cards, until they're redone from the launch build.
+don't use them in new code. The App Store cards (`AppStore/generator/`) use
+the same look.

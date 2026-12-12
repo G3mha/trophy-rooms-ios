@@ -5,7 +5,7 @@ description: Trophy Rooms' iOS visual system ("let the art do it"), covering the
 
 # Trophy Rooms iOS design
 
-This covers the iOS app. The web app has its own skill, `trophy-rooms-web/.claude/skills/trophy-rooms-design`, with the same tokens. The App Store cards still use `trophy-cabinet-design` until they're redone from the launch build.
+This covers the iOS app. The web app has its own skill, `trophy-rooms-web/.claude/skills/trophy-rooms-design`, with the same tokens. The App Store cards (`AppStore/generator/generate.py`) use this look too.
 
 The spec is `docs/superpowers/specs/2026-12-11-ios-redesign-design.md` and the plan is `docs/superpowers/plans/2026-12-11-ios-redesign.md`. Where they and the code differ, the code wins. The known differences are listed at the end.
 
