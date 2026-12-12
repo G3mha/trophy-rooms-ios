@@ -21,7 +21,7 @@ struct CollapsibleStatsBar: View {
         VStack(spacing: 0) {
             // Collapsed summary row (always visible, tappable)
             Button {
-                Motion.animate(.easeInOut(duration: 0.2)) {
+                Motion.animate(.easeInOut(duration: 0.15)) {
                     isExpanded.toggle()
                 }
             } label: {
@@ -29,22 +29,28 @@ struct CollapsibleStatsBar: View {
                     Text(collapsedSummary)
                         .font(.subheadline)
                         .fontWeight(.medium)
+                        .foregroundStyle(Theme.text)
                     Spacer()
                     Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundStyle(Theme.text2)
                 }
                 .padding(.horizontal)
-                .padding(.vertical, 10)
+                .frame(minHeight: 44)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
-            // Expanded stat cards
+            // Expanded stats, divided by vertical hairlines
             if isExpanded {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 16) {
-                        ForEach(stats) { stat in
+                        ForEach(Array(stats.enumerated()), id: \.element.id) { index, stat in
+                            if index > 0 {
+                                Rectangle()
+                                    .fill(Theme.line)
+                                    .frame(width: 1)
+                            }
                             StatCard(
                                 title: stat.title,
                                 value: stat.value,
@@ -57,13 +63,16 @@ struct CollapsibleStatsBar: View {
                     .padding(.vertical, 12)
                 }
             }
+
+            Hairline()
         }
-        .background(Cabinet.card)
     }
 }
 
 // MARK: - Stat Card
 
+/// A big number in the display font over its label. `color` is kept so
+/// callers compile, and is ignored.
 struct StatCard: View {
     let title: String
     let value: String
@@ -71,20 +80,19 @@ struct StatCard: View {
     let color: Color
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 4) {
             Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(color)
+                .font(.subheadline)
+                .foregroundStyle(Theme.text2)
+                .accessibilityHidden(true)
             Text(value)
-                .font(.title3)
-                .fontWeight(.bold)
+                .font(Theme.display(28, relativeTo: .title).monospacedDigit())
+                .foregroundStyle(Theme.text)
             Text(title)
                 .font(.caption)
-                .foregroundColor(.secondary)
+                .foregroundStyle(Theme.text3)
         }
-        .frame(width: 76)
-        .padding(.vertical, 8)
-        .background(Cabinet.canvas)
-        .cornerRadius(12)
+        .frame(minWidth: 64, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }
