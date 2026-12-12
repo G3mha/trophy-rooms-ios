@@ -3,19 +3,19 @@ import SwiftUI
 extension AchievementTier {
     var accentColor: Color {
         switch self {
-        case .BRONZE: return Color(red: 0.804, green: 0.498, blue: 0.196)
-        case .SILVER: return Color(red: 0.726, green: 0.756, blue: 0.804)
-        case .GOLD: return Color(red: 1.0, green: 0.843, blue: 0.0)
-        case .PLATINUM: return Color(red: 0.545, green: 0.835, blue: 1.0)
+        case .BRONZE: return Theme.bronze
+        case .SILVER: return Theme.silver
+        case .GOLD: return Theme.gold
+        case .PLATINUM: return Theme.platinum
         }
     }
 
     var secondaryAccentColor: Color {
         switch self {
-        case .BRONZE: return Color(red: 0.949, green: 0.756, blue: 0.459)
-        case .SILVER: return Color(red: 0.906, green: 0.929, blue: 0.965)
-        case .GOLD: return Color(red: 1.0, green: 0.949, blue: 0.584)
-        case .PLATINUM: return Color(red: 0.82, green: 0.58, blue: 1.0)
+        case .BRONZE: return Theme.bronze
+        case .SILVER: return Theme.silver
+        case .GOLD: return Theme.gold
+        case .PLATINUM: return Theme.platinum
         }
     }
 
