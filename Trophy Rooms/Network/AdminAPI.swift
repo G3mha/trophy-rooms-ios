@@ -212,6 +212,8 @@ enum AdminAPI {
     query AdminGameSearch($search: String!) {
         games(search: $search, first: 8) {
             edges { node { id title coverUrl releases { id platform { id name } } } }
+            pageInfo { hasNextPage endCursor }
+            totalCount
         }
     }
     """
