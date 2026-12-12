@@ -107,14 +107,14 @@ private struct GlobalSearchSheet: View {
                     EmptyStateView(
                         icon: "magnifyingglass",
                         title: "Search Trophy Rooms",
-                        subtitle: "Find games, bundles, and DLCs"
+                        subtitle: "Find games, products, and DLC"
                     )
                 }
             }
             .background(Theme.bg)
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
-            .searchable(text: $searchText, prompt: "Search games, users, platforms...")
+            .searchable(text: $searchText, prompt: "Search games, products, DLC")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .routeDestinations()
@@ -135,17 +135,15 @@ private struct SearchResultsView: View {
     @ObservedObject var viewModel: GlobalSearchViewModel
     let query: String
 
-    @Namespace private var zoomNamespace
-
-    var gameItems: [GlobalSearchItem] {
-        viewModel.items.filter { $0.type == .GAME }
+    private var gameItems: [GlobalSearchItem] {
+        viewModel.items.filter { $0.type == .GAME || $0.type == .RELEASE }
     }
 
-    var bundleItems: [GlobalSearchItem] {
-        viewModel.items.filter { $0.type == .BUNDLE }
+    private var productItems: [GlobalSearchItem] {
+        viewModel.items.filter { $0.type == .PRODUCT }
     }
 
-    var dlcItems: [GlobalSearchItem] {
+    private var dlcItems: [GlobalSearchItem] {
         viewModel.items.filter { $0.type == .DLC }
     }
 
@@ -162,16 +160,9 @@ private struct SearchResultsView: View {
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 32) {
-                        resultSection("Games", gameItems) { item in
-                            // catalog-port: replaced in Task 4
-                            NotPortedView(title: item.title)
-                        }
-                        resultSection("Bundles", bundleItems) { item in
-                            BundleDetailView(bundleId: item.id)
-                        }
-                        resultSection("DLCs", dlcItems) { item in
-                            DLCDetailView(dlcId: item.id)
-                        }
+                        resultSection("Games", gameItems)
+                        resultSection("Products", productItems)
+                        resultSection("DLC", dlcItems)
                     }
                     .padding(.horizontal)
                     .padding(.vertical, 12)
@@ -183,11 +174,7 @@ private struct SearchResultsView: View {
     /// A heading with its count on the same row, then hairline rows; nothing
     /// when there are no items
     @ViewBuilder
-    private func resultSection<Destination: View>(
-        _ title: String,
-        _ items: [GlobalSearchItem],
-        @ViewBuilder destination: @escaping (GlobalSearchItem) -> Destination
-    ) -> some View {
+    private func resultSection(_ title: String, _ items: [GlobalSearchItem]) -> some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 SearchSectionHeader(title: title, count: items.count)
@@ -195,14 +182,14 @@ private struct SearchResultsView: View {
                     if index > 0 {
                         Hairline()
                     }
-                    NavigationLink(
-                        destination: destination(item)
-                            .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
-                    ) {
+                    if let route = item.route {
+                        NavigationLink(value: route) {
+                            SearchItemRow(item: item)
+                        }
+                        .buttonStyle(.plain)
+                    } else {
                         SearchItemRow(item: item)
                     }
-                    .matchedTransitionSource(id: item.id, in: zoomNamespace)
-                    .buttonStyle(.plain)
                 }
             }
         }

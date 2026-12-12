@@ -107,6 +107,7 @@ enum GameTypeFilter: String, CaseIterable, Identifiable {
     case baseGames
     case fangames
     case romHacks
+    case mods
 
     var id: String { rawValue }
 
@@ -120,6 +121,8 @@ enum GameTypeFilter: String, CaseIterable, Identifiable {
             return "Fangames"
         case .romHacks:
             return "ROM Hacks"
+        case .mods:
+            return "Mods"
         }
     }
 
@@ -133,6 +136,8 @@ enum GameTypeFilter: String, CaseIterable, Identifiable {
             return "FANGAME"
         case .romHacks:
             return "ROM_HACK"
+        case .mods:
+            return "MOD"
         }
     }
 }

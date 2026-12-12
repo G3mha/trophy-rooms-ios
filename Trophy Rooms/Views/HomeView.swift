@@ -8,12 +8,13 @@ private enum HomeTab: Int, Hashable {
 
 struct HomeView: View {
     @EnvironmentObject private var authManager: AuthManager
-    @StateObject private var gameListViewModel = GameListViewModel()
+    @StateObject private var browseViewModel = GameBrowseViewModel()
+    @StateObject private var shelvesViewModel = HomeShelvesViewModel()
     @StateObject private var leaderboardViewModel = LeaderboardViewModel()
     @StateObject private var activityViewModel = ActivityViewModel()
     @State private var showAuth = false
     @State private var searchText = ""
-    @State private var selectedPlatformId = ""
+    @State private var selectedPlatformSlug = ""
     @State private var achievementFilter: AchievementFilter = .all
     // Curated games first - alphabetical puts ASCII-symbol titles on top
     @State private var sortOption: SortOption = .mostAchievements
@@ -30,7 +31,7 @@ struct HomeView: View {
 
     var activeFilterCount: Int {
         var count = 0
-        if !selectedPlatformId.isEmpty { count += 1 }
+        if !selectedPlatformSlug.isEmpty { count += 1 }
         if achievementFilter != .all { count += 1 }
         if sortOption != .mostAchievements { count += 1 }
         if minAchievementCount > 0 { count += 1 }
@@ -38,10 +39,19 @@ struct HomeView: View {
         return count
     }
 
-    var filteredGameGroups: [GameGroup] {
-        gameListViewModel.gameGroups.filter { group in
-            group.totalAchievementCount >= minAchievementCount
-        }
+    /// With a search and no sort picked, results rank by relevance, so no order is sent
+    private var filters: BrowseFilters {
+        BrowseFilters(
+            search: searchText,
+            platformSlug: selectedPlatformSlug,
+            hasAchievements: achievementFilter.boolValue,
+            orderBy: !searchText.isEmpty && sortOption == .mostAchievements ? nil : sortOption.graphqlValue,
+            type: gameTypeFilter.graphqlValue
+        )
+    }
+
+    var filteredGames: [BrowseGame] {
+        browseViewModel.games.filter { $0.slug != nil && $0.achievementCount >= minAchievementCount }
     }
 
     // scrollPosition(id:) needs an optional binding; it reports nil mid-swipe,
@@ -67,15 +77,13 @@ struct HomeView: View {
                         LazyHStack(spacing: 0) {
                             // MARK: - Games Tab
                             GamesGridTab(
-                                viewModel: gameListViewModel,
-                                filteredGameGroups: filteredGameGroups,
-                                searchText: searchText,
-                                selectedPlatformId: selectedPlatformId,
-                                achievementFilter: achievementFilter,
-                                sortOption: sortOption,
-                                gameTypeFilter: gameTypeFilter,
+                                viewModel: browseViewModel,
+                                shelves: shelvesViewModel,
+                                games: filteredGames,
+                                filters: filters,
                                 activeFilterCount: activeFilterCount,
-                                onOpenFilters: { showFilters = true }
+                                onOpenFilters: { showFilters = true },
+                                onRetry: { Task { await browseViewModel.reload(filters) } }
                             )
                             .containerRelativeFrame(.horizontal)
                             .id(HomeTab.games)
@@ -109,74 +117,24 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showFilters) {
             GameFiltersSheet(
-                platforms: gameListViewModel.platforms,
-                selectedPlatformId: $selectedPlatformId,
+                platforms: browseViewModel.platforms,
+                selectedPlatformSlug: $selectedPlatformSlug,
                 achievementFilter: $achievementFilter,
                 sortOption: $sortOption,
                 minAchievementCount: $minAchievementCount,
                 gameTypeFilter: $gameTypeFilter
             )
         }
-        .onChange(of: selectedPlatformId) {
-            Task {
-                await gameListViewModel.fetchGames(
-                    search: searchText,
-                    platformId: selectedPlatformId,
-                    hasAchievements: achievementFilter.boolValue,
-                    orderBy: sortOption.graphqlValue,
-                    type: gameTypeFilter.graphqlValue,
-                    page: 1
-                )
-            }
-        }
-        .onChange(of: achievementFilter) {
-            Task {
-                await gameListViewModel.fetchGames(
-                    search: searchText,
-                    platformId: selectedPlatformId,
-                    hasAchievements: achievementFilter.boolValue,
-                    orderBy: sortOption.graphqlValue,
-                    type: gameTypeFilter.graphqlValue,
-                    page: 1
-                )
-            }
-        }
-        .onChange(of: sortOption) {
-            Task {
-                await gameListViewModel.fetchGames(
-                    search: searchText,
-                    platformId: selectedPlatformId,
-                    hasAchievements: achievementFilter.boolValue,
-                    orderBy: sortOption.graphqlValue,
-                    type: gameTypeFilter.graphqlValue,
-                    page: 1
-                )
-            }
-        }
-        .onChange(of: gameTypeFilter) {
-            Task {
-                await gameListViewModel.fetchGames(
-                    search: searchText,
-                    platformId: selectedPlatformId,
-                    hasAchievements: achievementFilter.boolValue,
-                    orderBy: sortOption.graphqlValue,
-                    type: gameTypeFilter.graphqlValue,
-                    page: 1
-                )
-            }
+        .onChange(of: filters) {
+            Task { await browseViewModel.reload(filters) }
         }
         .task {
-            await gameListViewModel.fetchPlatforms()
-            await gameListViewModel.fetchGames(
-                search: searchText,
-                platformId: selectedPlatformId,
-                hasAchievements: achievementFilter.boolValue,
-                orderBy: sortOption.graphqlValue,
-                type: gameTypeFilter.graphqlValue,
-                page: 1
-            )
+            async let shelves: Void = shelvesViewModel.load()
+            await browseViewModel.fetchPlatforms()
+            await browseViewModel.reload(filters)
             await leaderboardViewModel.fetchLeaderboard()
             await activityViewModel.fetchActivity()
+            await shelves
         }
     }
 }
@@ -184,18 +142,20 @@ struct HomeView: View {
 // MARK: - Games Grid Tab
 
 private struct GamesGridTab: View {
-    @ObservedObject var viewModel: GameListViewModel
-    let filteredGameGroups: [GameGroup]
-    let searchText: String
-    let selectedPlatformId: String
-    let achievementFilter: AchievementFilter
-    let sortOption: SortOption
-    let gameTypeFilter: GameTypeFilter
+    @ObservedObject var viewModel: GameBrowseViewModel
+    @ObservedObject var shelves: HomeShelvesViewModel
+    let games: [BrowseGame]
+    let filters: BrowseFilters
     let activeFilterCount: Int
     let onOpenFilters: () -> Void
+    let onRetry: () -> Void
 
-    @Namespace private var zoomNamespace
     @State private var isNearEnd = false
+
+    /// The shelves are for browsing; a search or a filter is a different job
+    private var showsShelves: Bool {
+        filters.search.isEmpty && activeFilterCount == 0
+    }
 
     private let columns = GameCoverGridLayout.columns()
 
@@ -218,7 +178,7 @@ private struct GamesGridTab: View {
     private var loadMoreFooter: some View {
         ProgressView()
             .controlSize(.small)
-            .tint(Cabinet.brass)
+            .tint(Theme.text2)
             .frame(height: 88)
             .frame(maxWidth: .infinity)
             // Visibility is tracked on a taller zone ending at the spinner,
@@ -238,13 +198,7 @@ private struct GamesGridTab: View {
                 // the trigger changes, so the zone leaving view for a frame
                 // as new rows land would abandon the append in flight.
                 Task {
-                    await viewModel.loadNextPage(
-                        search: searchText,
-                        platformId: selectedPlatformId,
-                        hasAchievements: achievementFilter.boolValue,
-                        orderBy: sortOption.graphqlValue,
-                        type: gameTypeFilter.graphqlValue
-                    )
+                    await viewModel.loadMore(filters)
                 }
             }
     }
@@ -253,17 +207,18 @@ private struct GamesGridTab: View {
         if viewModel.isLoading && viewModel.games.isEmpty {
             CabinetLoadingView("Loading games...", layout: .grid)
         } else if let error = viewModel.errorMessage, viewModel.games.isEmpty {
-            // Only when there is nothing to show: a failed append must never
-            // replace a grid the user has already scrolled through
-            VStack {
-                Spacer()
-                Text("Error: \(error)")
-                    .foregroundColor(.red)
-                Spacer()
-            }
+            // Only when there is nothing to show: a failed append never
+            // replaces a grid the user has already scrolled through
+            ErrorStateView(error, retryAction: onRetry)
         } else {
             ScrollView {
                 VStack(spacing: 0) {
+                    if showsShelves {
+                        HomeShelves(shelves: shelves)
+                            .padding(.top, 8)
+                            .padding(.bottom, 12)
+                    }
+
                     // Total, not the loaded count - with infinite scroll a
                     // running tally of what happens to be on screen is noise
                     if viewModel.totalCount > 0 {
@@ -299,41 +254,29 @@ private struct GamesGridTab: View {
                         .padding(.top, 8)
                     }
 
-                    // Cover grid using reusable components
-                    LazyVGrid(columns: columns, spacing: 12) {
-                        ForEach(filteredGameGroups) { group in
-                            if group.isSingleGame, let game = group.games.first {
-                                NavigationLink(
-                                    // catalog-port: replaced in Task 4
-                                    destination: NotPortedView(title: game.title)
-                                        .navigationTransition(.zoom(sourceID: group.id, in: zoomNamespace))
-                                ) {
-                                    GameCoverWithContextMenu(
-                                        gameId: game.id,
-                                        gameTitle: game.title,
-                                        coverUrl: game.coverUrl,
-                                        platformId: game.platform?.id
-                                    ) {
-                                        EmptyView()
+                    if games.isEmpty {
+                        EmptyStateView(
+                            icon: "gamecontroller",
+                            title: "No games found",
+                            subtitle: activeFilterCount > 0 ? "Try different filters." : nil,
+                            actionTitle: activeFilterCount > 0 ? "Change filters" : nil,
+                            action: activeFilterCount > 0 ? onOpenFilters : nil
+                        )
+                        .padding(.vertical, 40)
+                    } else {
+                        LazyVGrid(columns: columns, spacing: 12) {
+                            ForEach(games) { game in
+                                if let slug = game.slug {
+                                    NavigationLink(value: Route.game(slug: slug)) {
+                                        GameCoverCell(coverUrl: game.coverUrl, title: game.title ?? "")
                                     }
+                                    .buttonStyle(.plain)
                                 }
-                                .matchedTransitionSource(id: group.id, in: zoomNamespace)
-                            } else {
-                                NavigationLink(
-                                    // catalog-port: replaced in Task 4
-                                    destination: NotPortedView(title: group.title)
-                                        .navigationTransition(.zoom(sourceID: group.id, in: zoomNamespace))
-                                ) {
-                                    GameCoverCell(coverUrl: group.coverUrl, title: group.title) {
-                                        GroupIndicatorOverlay()
-                                    }
-                                }
-                                .matchedTransitionSource(id: group.id, in: zoomNamespace)
                             }
                         }
+                        .padding(.horizontal)
+                        .padding(.vertical, 12)
                     }
-                    .padding(.horizontal)
-                    .padding(.vertical, 12)
 
                     // Infinite scroll: the grid keeps growing as you reach the
                     // end. Page numbers are meaningless in a 47k-title catalog -
@@ -357,17 +300,58 @@ private struct GamesGridTab: View {
     }
 }
 
-// MARK: - Pagination Controls
+// MARK: - Home Shelves
 
+/// "Popular this week" and "Recent platinums", both public. Each hides when empty.
+private struct HomeShelves: View {
+    @ObservedObject var shelves: HomeShelvesViewModel
 
+    private var popularEntries: [CoverShelf.Entry] {
+        shelves.popular.compactMap { game in
+            guard let slug = game.slug, let title = game.title else { return nil }
+            return CoverShelf.Entry(id: slug, title: title, coverUrl: game.coverUrl)
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            CoverShelf(title: "Popular this week", entries: popularEntries) { entry in
+                RouteView(.game(slug: entry.id))
+            }
+
+            if !shelves.platinums.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Recent platinums")
+                        .font(Theme.display(22, relativeTo: .title2))
+                        .foregroundStyle(Theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(Array(shelves.platinums.enumerated()), id: \.element.id) { index, activity in
+                        if index > 0 {
+                            Hairline()
+                        }
+                        if let slug = activity.gameSlug {
+                            NavigationLink(value: Route.game(slug: slug, releaseId: activity.releaseId)) {
+                                ActivityFeedRow(activity: activity)
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            ActivityFeedRow(activity: activity)
+                        }
+                    }
+                }
+                .padding(.horizontal)
+            }
+        }
+    }
+}
 
 // MARK: - Game Filters Sheet
 
 private struct GameFiltersSheet: View {
     @Environment(\.dismiss) private var dismiss
 
-    let platforms: [Platform]
-    @Binding var selectedPlatformId: String
+    let platforms: [BrowsePlatform]
+    @Binding var selectedPlatformSlug: String
     @Binding var achievementFilter: AchievementFilter
     @Binding var sortOption: SortOption
     @Binding var minAchievementCount: Int
@@ -377,10 +361,10 @@ private struct GameFiltersSheet: View {
         NavigationStack {
             List {
                 Section {
-                    Picker("Platform", selection: $selectedPlatformId) {
+                    Picker("Platform", selection: $selectedPlatformSlug) {
                         Text("All Platforms").tag("")
                         ForEach(platforms) { platform in
-                            Text(platform.name).tag(platform.id)
+                            Text(platform.name ?? "").tag(platform.slug ?? "")
                         }
                     }
 
@@ -417,7 +401,7 @@ private struct GameFiltersSheet: View {
 
                 Section {
                     Button("Reset Filters") {
-                        selectedPlatformId = ""
+                        selectedPlatformSlug = ""
                         achievementFilter = .all
                         sortOption = .mostAchievements
                         minAchievementCount = 0

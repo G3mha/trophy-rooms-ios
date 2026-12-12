@@ -65,7 +65,8 @@ private struct ActivityPreview: View {
                 if index > 0 {
                     Hairline()
                 }
-                NavigationLink(destination: UserProfileView(userId: activity.userId, userName: activity.userName)) {
+                // The game it's about; the player's profile is a tap away on the leaderboard
+                NavigationLink(value: activity.gameSlug.map { Route.game(slug: $0, releaseId: activity.releaseId) } ?? Route.user(id: activity.userId)) {
                     ActivityFeedRow(activity: activity)
                 }
                 .buttonStyle(.plain)
