@@ -10,33 +10,33 @@ struct UserProfileView: View {
             if viewModel.isLoading {
                 CabinetLoadingView("Loading profile...", layout: .detail)
             } else if let error = viewModel.errorMessage {
-                VStack(spacing: 16) {
-                    Text("Error: \(error)")
-                        .foregroundColor(.red)
-                    Button("Retry") {
-                        Task {
-                            await viewModel.fetchUserProfile(userId: userId)
-                        }
+                ErrorStateView(error) {
+                    Task {
+                        await viewModel.fetchUserProfile(userId: userId)
                     }
                 }
             } else if let user = viewModel.user {
                 ScrollView {
-                    VStack(spacing: 20) {
-                        ProfileNameplate(user: user)
+                    VStack(alignment: .leading, spacing: 32) {
+                        ProfileHeader(user: user)
+                            .padding(.horizontal)
 
+                        // Shelves pad themselves to the gutter so their rows scroll edge to edge
                         ProfileShowcases(profile: user.profile)
 
                         // Recent achievements
                         if !viewModel.recentAchievements.isEmpty {
                             RecentAchievementsSection(achievements: viewModel.recentAchievements)
+                                .padding(.horizontal)
                         }
                     }
-                    .padding()
+                    .padding(.vertical)
                 }
             } else {
-                Text("User not found")
+                EmptyStateView(icon: "person.crop.circle.badge.questionmark", title: "User not found")
             }
         }
+        .background(Theme.bg)
         .navigationTitle(userName ?? "Profile")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -45,38 +45,69 @@ struct UserProfileView: View {
     }
 }
 
-/// Who the player is and their numbers, on one walnut panel
-private struct ProfileNameplate: View {
+/// Who the player is, then their numbers once each, then trophies by tier
+private struct ProfileHeader: View {
     let user: PublicUserWithAchievements
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 16) {
-                    ProfileAvatar(url: user.avatarUrl, name: user.name, userId: user.id, size: 84, framed: true)
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(playerDisplayName(user.name, id: user.id).uppercased())
-                            .font(Cabinet.display(30))
-                            .foregroundColor(Cabinet.bone)
-                            .shadow(color: Cabinet.shadowRed.opacity(0.85), radius: 0, x: 3, y: 3)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.7)
-                            .accessibilityAddTraits(.isHeader)
-                        if let memberSince {
-                            Text("Member since \(memberSince)")
-                                .font(.footnote)
-                                .foregroundColor(.secondary)
-                        }
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 16) {
+                ProfileAvatar(url: user.avatarUrl, name: user.name, userId: user.id, size: 72)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(playerDisplayName(user.name, id: user.id))
+                        .font(Theme.display(32, relativeTo: .largeTitle))
+                        .foregroundStyle(Theme.text)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    if let memberSince {
+                        Text("Member since \(memberSince)")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.text3)
                     }
                 }
-                ProfileAbout(profile: user.profile)
             }
-            .padding(20)
 
-            ProfileLedger(user: user)
+            ProfileAbout(profile: user.profile)
+
+            Hairline()
+
+            FlowLayout(spacing: 28) {
+                ProfileStat(value: "\(user.trophyCount)", label: "Platinums")
+                ProfileStat(value: "\(user.achievementCount)", label: "Trophies")
+                ProfileStat(value: "\(user.gamesWithAchievementsCount)", label: "Games")
+                if let stats = user.stats {
+                    ProfileStat(value: "\(Int(stats.completionRate.rounded()))%", label: "Completion")
+                }
+            }
+
+            if !tiers.isEmpty {
+                FlowLayout(spacing: 20) {
+                    ForEach(tiers, id: \.tier) { item in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            TierBadge(tier: item.tier)
+                            Text("\(item.count)")
+                                .font(.subheadline.monospacedDigit())
+                                .foregroundStyle(Theme.text)
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(item.count) \(item.tier.rawValue.capitalized)")
+                    }
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .walnutPanel()
+    }
+
+    /// Gold, silver and bronze totals; empty when the player has none
+    private var tiers: [(tier: AchievementTier, count: Int)] {
+        guard let stats = user.stats,
+              stats.goldCount + stats.silverCount + stats.bronzeCount > 0 else { return [] }
+        return [
+            (.GOLD, stats.goldCount),
+            (.SILVER, stats.silverCount),
+            (.BRONZE, stats.bronzeCount),
+        ]
     }
 
     private var memberSince: String? {
@@ -91,96 +122,20 @@ private struct ProfileNameplate: View {
     }
 }
 
-/// The nameplate's bottom rail: headline numbers and trophies by tier
-private struct ProfileLedger: View {
-    let user: PublicUserWithAchievements
-
-    private var tiers: [(tier: AchievementTier, count: Int)] {
-        guard let stats = user.stats else { return [] }
-        return [
-            (.GOLD, stats.goldCount),
-            (.SILVER, stats.silverCount),
-            (.BRONZE, stats.bronzeCount),
-        ]
-    }
-
-    var body: some View {
-        let total = tiers.reduce(0) { $0 + $1.count }
-
-        VStack(alignment: .leading, spacing: 18) {
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 16) {
-                GridRow {
-                    LedgerStat(value: "\(user.trophyCount)", label: "Platinums")
-                    LedgerStat(value: "\(user.achievementCount)", label: "Trophies")
-                }
-                GridRow {
-                    LedgerStat(value: "\(user.gamesWithAchievementsCount)", label: "Games")
-                    if let stats = user.stats {
-                        LedgerStat(value: "\(Int(stats.completionRate.rounded()))%", label: "Completion")
-                    }
-                }
-            }
-
-            if total > 0 {
-                VStack(alignment: .leading, spacing: 10) {
-                    GeometryReader { geometry in
-                        let shown = tiers.filter { $0.count > 0 }
-                        let width = geometry.size.width - CGFloat(shown.count - 1) * 2
-                        HStack(spacing: 2) {
-                            ForEach(shown, id: \.tier) { item in
-                                Rectangle()
-                                    .fill(item.tier.tierColor)
-                                    .frame(width: max(3, width * CGFloat(item.count) / CGFloat(total)))
-                            }
-                        }
-                    }
-                    .frame(height: 8)
-                    .background(Cabinet.bone.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 2))
-                    .accessibilityHidden(true)
-
-                    FlowLayout(spacing: 14) {
-                        ForEach(tiers, id: \.tier) { item in
-                            HStack(spacing: 5) {
-                                RoundedRectangle(cornerRadius: 2)
-                                    .fill(item.tier.tierColor)
-                                    .frame(width: 8, height: 8)
-                                Text(item.tier.rawValue.capitalized)
-                                    .foregroundColor(.secondary)
-                                Text("\(item.count)")
-                                    .fontWeight(.semibold)
-                            }
-                            .font(.footnote)
-                            .accessibilityElement(children: .combine)
-                        }
-                    }
-                }
-            }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Cabinet.ink.opacity(0.38))
-        .overlay(alignment: .top) {
-            Rectangle().fill(Cabinet.brass.opacity(0.3)).frame(height: 1)
-        }
-    }
-}
-
-private struct LedgerStat: View {
+/// A big number over its label
+private struct ProfileStat: View {
     let value: String
     let label: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: 2) {
             Text(value)
-                .font(Cabinet.display(26))
-                .foregroundColor(Cabinet.bone)
-            Text(label.uppercased())
-                .font(.caption2.weight(.semibold))
-                .tracking(1.2)
-                .foregroundColor(.secondary)
+                .font(Theme.display(28, relativeTo: .title).monospacedDigit())
+                .foregroundStyle(Theme.text)
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(Theme.text3)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(value) \(label)")
     }

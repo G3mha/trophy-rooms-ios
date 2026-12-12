@@ -45,7 +45,7 @@ struct ProfileAbout: View {
             if let bio = profile.bio, !bio.isEmpty {
                 Text(bio)
                     .font(.body)
-                    .foregroundColor(.primary)
+                    .foregroundStyle(Theme.text2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !profile.socialLinks.isEmpty {
@@ -66,15 +66,13 @@ private struct SocialHandle: View {
     var body: some View {
         let url = link.url.flatMap(URL.init(string:))
         let label = HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(link.label.uppercased())
-                .font(.caption2.weight(.semibold))
-                .tracking(1.2)
-                .foregroundColor(Cabinet.brass)
+            Text(link.label)
+                .foregroundStyle(Theme.text3)
             Text(link.handle)
-                .font(.subheadline)
-                .foregroundColor(.primary)
-                .underline(url != nil, color: Cabinet.brass.opacity(0.5))
+                .foregroundStyle(Theme.text)
+                .underline(url != nil, color: Theme.lineStrong)
         }
+        .font(.subheadline)
 
         if let url {
             Link(destination: url) { label }
