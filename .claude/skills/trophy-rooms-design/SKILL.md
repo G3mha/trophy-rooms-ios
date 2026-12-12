@@ -1,0 +1,230 @@
+---
+name: trophy-rooms-design
+description: Trophy Rooms' iOS visual system ("let the art do it"), covering the Theme tokens, display type, shape, system chrome, the shared SwiftUI components and their inits, state patterns, trophy and copy rules, accessibility, the type-check gate and the shared-checkout commit protocol. Use it for any visual work in the Trophy Rooms iOS app, such as a new screen, a restyled component or an empty, loading or error state, so it matches the redesign.
+---
+
+# Trophy Rooms iOS design
+
+This covers the iOS app. The web app has its own skill, `trophy-rooms-web/.claude/skills/trophy-rooms-design`, with the same tokens. The App Store cards still use `trophy-cabinet-design` until they're redone from the launch build.
+
+The spec is `docs/superpowers/specs/2026-12-11-ios-redesign-design.md` and the plan is `docs/superpowers/plans/2026-12-11-ios-redesign.md`. Where they and the code differ, the code wins. The known differences are listed at the end.
+
+## Direction
+
+Let the art do it. Game covers and trophy icons bring the color. The screen around them stays near-black and quiet: hairlines instead of boxes, one display heading per section, and tier colors only on trophies. It's a native iOS app: Apple draws the tab bar, nav bars, sheets, menus, alerts and grouped forms, glass included, and we only recolor them. It shouldn't look like a copy of the website, a console app or the old trophy cabinet (wood, brass, crimson, Anton). If something only adds decoration, leave it out.
+
+## Tokens
+
+`Trophy Rooms/Theme.swift` holds `enum Theme`, with the web's values unchanged. New code uses `Theme`, never `Cabinet` or a system color like `.red` or `.blue`.
+
+| `Theme.` | Value | Use |
+|---|---|---|
+| `bg` | `#0b0b0c` | Screen background |
+| `surface` | `#121214` | Text field fills, grouped Form/List rows, cover and avatar placeholders, our own overlays. Never a content section |
+| `line` | white at 0.08 | Hairlines between sections and rows, list separators |
+| `lineStrong` | white at 0.14 | Text field and secondary button borders |
+| `text` | `#edebe7` | Main text, primary button fill, the app tint (`AccentColor`) |
+| `text2` | `#a19f9a` | Secondary text, icons, categories |
+| `text3` | `#858380` | Faint text: dates, counts, "Not earned", section labels |
+| `bronze` | `#c08552` | Bronze tier |
+| `silver` | `#a9adb3` | Silver tier |
+| `gold` | `#d9b25f` | Gold tier |
+| `platinum` | `#c6dcea` | Platinum tier, an icy blue so it never reads as silver |
+| `destructive` | `#e5534b` | Errors and destructive actions only |
+
+- Every text color passes 4.5:1 on `bg`. The lowest is `text3` at 5.2:1.
+- The tier colors are the only accents. They show on trophies and on the top three leaderboard ranks, nowhere else. `AchievementTier.tierColor` and `accentColor` both return them.
+- White at low alpha is fine for tracks and rings.
+- The app tint is off-white, so anything drawn on a tint or `Color.accentColor` fill needs a `Theme.bg` label. A white or `Cabinet.bone` glyph on it is unreadable. That's why `.borderedProminent` and `.glassProminent` with the accent tint are gone from main.
+- The app is dark-only (`INFOPLIST_KEY_UIUserInterfaceStyle = Dark` in the target), so don't add `.preferredColorScheme(.dark)`.
+
+### The `Cabinet` shim
+
+`CabinetTheme.swift` keeps the old names so the catalog port's screens compile until it rebuilds them: `walnut`, `walnutDeep`, `canvas` and `ink` are `bg`, `card` is `surface`, `bone`, `brass` and `brassLight` are `text`, `brassDeep` is `text3`, `crimson` is `destructive`, `shadowRed` and `amber` are `.clear`, and every `Cabinet.Tint` is `text2` except `alert`, which is `destructive`. `CabinetCanvas` and `cabinetCanvas()` draw plain `Theme.bg`. Don't use any of it in new code. It gets deleted after launch, once the port says it's done with it, together with Anton and Yellowtail.
+
+## Type
+
+- **Display:** `Theme.display(_ size:, relativeTo:)` is Archivo at width 125 and weight 560, the web's instance, cut as the static `ArchivoExpandedDisplay.ttf` (license in `Archivo-OFL.txt`). It scales with Dynamic Type through `relativeTo:`. Headings are always mixed case, and big numbers add `.monospacedDigit()`. `Theme.displayUIFont(_:)` is for UIKit appearance proxies.
+- **Everything else** is SF Pro on Apple's text styles (`.body`, `.subheadline`, `.footnote`, `.caption`). Hanken Grotesk isn't used on iOS.
+
+| Use | Font |
+|---|---|
+| Nav bar title (set app-wide in `TrophyRoomsApp.swift`) | display 17 inline, 32 large |
+| Hero title (profile name, sign-in title) | `Theme.display(32, relativeTo: .largeTitle)` |
+| Section heading (`CoverShelf`, search results) | `Theme.display(22, relativeTo: .title2)` |
+| Big stat number (profile, `StatCard`) | `Theme.display(28, relativeTo: .title).monospacedDigit()` |
+| Page-jump number | `Theme.display(34, relativeTo: .largeTitle)` |
+| Tier name (`TierBadge`) | SF 11 semibold (scaled from `.caption2`), uppercase, tracking 1.1, tier color |
+| Small label that heads its block (`SectionLabel`, platform headers) | `.caption.weight(.semibold)`, uppercase, tracking 1.2, `text3` |
+
+Uppercase appears only in those last two rows.
+
+## Shape and depth
+
+- **Radius:** 4pt on covers and icons, 6pt on buttons and text fields, 8pt on our own overlays. Avatars and small round markers are circles. Nothing in our content goes above 8pt. System sheets, menus and alerts keep Apple's shapes.
+- **Covers** get a 1pt white ring at 0.06 (`GameCoverCell` draws it), so dark art doesn't melt into the background.
+- **Shadows:** none in our own content.
+- **Pressed states** change opacity only. Nothing moves or scales.
+
+## Layout
+
+- **Sections** are split by hairlines (`Hairline()`) and whitespace, not boxes. Never put a card inside a card.
+- **Content lists are rows** on `bg` with no fill, divided by `Hairline()`: put one between rows with `ForEach(Array(items.enumerated()), id: \.element.id)` and `if index > 0 { Hairline() }`. Rows get about 10pt of vertical padding and no horizontal padding of their own.
+- **Grids are covers:** keep `GameCoverGridLayout.columns()` and the existing 12pt spacing.
+- **Settings-style screens** (account, edit profile, admin, the user menu) stay grouped `Form` or `List`. Put `.themedGroupedList()` on the List, wrap its sections in a `Group` with `.themedGroupedRows()` (a modifier on the List itself doesn't reach the rows), and use `SectionLabel("…")` for headers.
+- **Gutters** are the system default (`.padding(.horizontal)`, 16pt on iPhone). `CoverShelf` pads itself, so place it without horizontal padding and its row scrolls edge to edge.
+- **Heading rows** keep the heading and its count on one line ("Games 12").
+- Screens set `.background(Theme.bg)`.
+
+## System chrome
+
+The tab bar, nav bars, toolbars, sheets, menus, alerts, confirmation dialogs, pickers and `ContentUnavailableView.search` are iOS's. Tint them with `text` (the `AccentColor` does that) and leave their glass alone. `glassEffect` stays only where it decorates a system-style floating control, like the Games filter button. Never use it on our own content.
+
+## Components to reach for
+
+The catalog port builds on these, so existing inits don't change. A new parameter needs a default value, and a rename or init change gets a message to the port first.
+
+**Tokens and helpers (`Theme.swift`)**
+- `Hairline()`: a full-width 1pt `line` rectangle.
+- `SectionLabel(_ text:)`: the small uppercase `text3` label.
+- `.themedGroupedList()` and `.themedGroupedRows()`: see Layout.
+
+**Buttons (`Views/Components/ButtonStyles.swift`)**
+- `.buttonStyle(.primary)`: `text` fill, `bg` label, 6pt radius, 44pt minimum height, `.subheadline.weight(.semibold)`. A `Button(role: .destructive)` fills `destructive` instead.
+- `.buttonStyle(.secondary)`: clear with a `lineStrong` border and a `text` label (`destructive` for the destructive role).
+- `.buttonStyle(.ghost)`: a `text` label only.
+- Pressed is opacity 0.85 and disabled is 0.4. For a full-width button, put `.frame(maxWidth: .infinity)` on the label. A spinner inside a primary button uses `.tint(Theme.bg)`.
+
+**Covers (`Views/Components/GameCoverGrid.swift`)**
+- `GameCoverCell(coverUrl:title:aspectRatio:cornerRadius:overlay:)`, 3:4 and 4pt corners by default: the cover with its ring. A nil or failed URL shows `GameCoverPlaceholder`, the title's first letter in display 28 on `surface`. Use it for every cover, including small ones in rows (`.frame(width: 48)`).
+- The overlay badges (`StatusOverlayBadge`, `RegionOverlayBadge`, `CollectionConditionOverlay`, `PriorityOverlayBadge`, `ItemTypeOverlayBadge`, `ConditionOverlayBadge`, `GroupIndicatorOverlay`, `SoldStatusOverlay`, `PriceOverlay`) are neutral chips: a symbol or short text in `text` on `bg` at 0.8, 4pt radius. Each has a VoiceOver label, because the color no longer carries the value.
+- `PlatformGridSectionHeader` and `PlatformSectionHeader` share `PlatformHeaderLabel` (`SortGroupControls.swift`): the small uppercase label with its count on the same row.
+
+**Shelves and feeds**
+- `CoverShelf(title: String, entries: [CoverShelf.Entry], destination: @ViewBuilder (CoverShelf.Entry) -> some View)`, with `CoverShelf.Entry(id:title:coverUrl:caption: = nil)`. A display 22 heading over a horizontal row of 100pt covers, each with a two-line title and an optional `text3` caption. It renders nothing when `entries` is empty. It isn't generic, so `[CoverShelf.Entry]` can be built before the call. The profile's pinned lists use it, with the rank as the caption.
+- `ActivityFeedRow(activity: ActivityEntry)`: an SF Symbol (a platinum is `trophy.fill` in `platinum`, a single trophy is `star.fill` in its tier color), the name in `text` with the relative date in `text3` on the same row, and one line in `text2`. No box: callers put `Hairline()` between rows.
+
+**Trophies (`Views/Components/TrophyList.swift`, `TierProgress.swift`, `TierBadge.swift`)**
+- `AchievementRow(achievement:tracksProgress:canToggle:revealsDescription:onToggle:earnedAt: Date? = nil)`. `earnedAt` shows only when the trophy is earned and the date is set.
+- `TrophyListView`, `TrophyControls` and `trophyCard()` (which now returns the view unchanged).
+- `TierProgress(tiers: [TierProgress.Tier], showsEarned: Bool)` with `TierProgress.Tier(tier:earned:total:)`: one bar split per tier by share, filled to the earned fraction, over a "2 / 3 Gold" line. A PLATINUM entry and empty tiers are dropped. Put the total once, elsewhere, in the display font. `segments(_:)` is covered by `Trophy RoomsTests/TierProgressTests.swift`.
+- `TierBadge(tier:)`: the uppercase tier name in the tier color. It never truncates.
+
+**Controls**
+- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot. The active one is `text` with a 1pt underline, the rest `text2`. `title` is the VoiceOver label.
+- `FilterPill(title:count:isSelected:color:action:)` and `FilterChip(title:isActive:activeColor:)`: text segments, the count in `text3`, the active one `text` with the underline. `color` and `activeColor` are ignored. Wrap a `FilterChip` in a `Button` with `.buttonStyle(.plain)` for text tabs, as Home's leaderboard and activity tabs do. `FilterBarContainer` scrolls a row of them.
+- `View.activeUnderline(_ isActive: Bool)` (`FilterComponents.swift`) draws that 1pt underline on anything.
+- `SortGroupControls`: `text2` sort menu and an underlined "Group" toggle.
+- `PaginationBar(currentPage:totalPages:totalCount:itemNoun:isLoading:showsEndJumps:onGoToPage:)`: secondary buttons and a page indicator that opens the jump sheet.
+- `CollapsibleStatsBar(stats:collapsedSummary:isExpanded:)` with `StatItem(title:value:icon:color:)` and `StatCard`: display 28 numbers over `text3` labels, split by thin vertical rules. `color` is ignored.
+- `ProgressBar(progress:height:backgroundColor:foregroundColor:label:)`: 4pt tall by default, a `text` fill with square ends on a white 0.08 track.
+- `ExpandableText(content:lineLimit:font:foregroundColor:)`: `text2` by default, with "See more..." in `text`.
+- `Tag(_ text:icon:tint:style:)` and `TypeBadge(_:icon:color:style:)`, plus the badge views built on them: plain `text2` text with an optional SF Symbol. `tint`, `color` and `style` are ignored. Over cover art, use the overlay badges instead.
+
+**People**
+- `ProfileAvatar(url:name:userId:size:framed:)`, 80pt by default: a circle. Without a picture, the web's initials (first and last word, else the first two letters, else the end of the id) in `text` on `surface`. `framed` is ignored.
+- `ProfileAbout(profile:)` and `ProfileShowcases(profile:)` (`ProfileDetailsViews.swift`).
+
+**States**
+- `CabinetLoadingView(_ message:, layout: .rows | .grid | .detail)`: the pulsing skeleton (bones in `tertiarySystemFill`, because `surface` is invisible on `bg`). It respects Reduce Motion.
+- `EmptyStateView(icon:title:subtitle:actionTitle:action:)`: a 32pt SF Symbol in `text3`, the title in `text`, the subtitle in `text2`, and a secondary button.
+- `ErrorStateView(_ message:, retryAction:)`: the same, titled "Something went wrong", with a secondary "Try again".
+- `CabinetEmptyState(title:message:)`: title and message only, for the collection-style tabs.
+- `LoadingStateView(_:)` and `AsyncContentView`.
+- `SignInPrompt(message:onSignIn:)`: the message in `text2` and a primary "Sign in".
+
+## State patterns
+
+- **Loading:** a `CabinetLoadingView` shaped like the real layout.
+- **Error:** `ErrorStateView` with the error message and a retry. Never an inline red `Text("Error: …")`.
+- **Empty:** `EmptyStateView` or `CabinetEmptyState`, with one next step if there is one. Hide a section that would only have a heading.
+- **Signed out:** screens still render, the nav bar shows "Sign in", and trophy rows have no tick.
+- **Your own rows** on leaderboards add "(you)" after the name in `text3`, with no background highlight.
+
+## Trophy rules
+
+- Icons are 40pt, 3pt corners, inside a 2pt gap and a 1pt tier-color ring with 4pt corners.
+- Unearned trophies get `.saturation(0).colorMultiply(Color(white: 0.65))`, the web's `grayscale brightness-[0.65]` (SwiftUI's `.brightness` adds, the web's multiplies). Their title goes to `text2`.
+- Tier names use `TierBadge`. Tier color is never the only signal: the name or a VoiceOver label always says the tier.
+- The Platinum stays out of every count and every bar (`withoutPlatinum`). Its status shows only in the Platinum frame.
+- Descriptions start hidden behind the eye toggle.
+- The tick is a 24pt circle in `text2`. Ticked, it's filled `text` with a `bg` checkmark. It keeps a 44pt hit area. The Platinum never gets one.
+
+## Copy rules
+
+- Sentence case for labels, buttons and titles: "Edit profile", "Account settings", "Sign in".
+- No em dashes in UI copy.
+- No filler: no tags, no subtitle under a heading, no small label above a heading.
+- Show each number once per screen and keep the fullest version.
+- Status, priority, type, region and condition are `text2` text with an SF Symbol where it helps. Never color them. (A few `*Color` properties still return `destructive` for high priority, fair condition and "no game"; the spec contradicts itself there and the owner hasn't picked a rule.)
+- Use an icon instead of a text badge when the icon says the same thing.
+
+## Banned
+
+- gradients in our own content, except a scrim that fades an image into the screen
+- glass or blur in our own content
+- shadows, colored left stripes, bento grids, rows of three feature cards, emoji headings
+- animations that move or scale on press, and anything animating in. Our own animations change color or opacity over about 150ms. System push, sheet and menu transitions stay
+- colored categories, new accent colors, new fonts, new dependencies, and icons other than SF Symbols
+- uppercase headings
+- a custom tab bar, hand-drawn nav bars, or rebuilt system sheets, menus and alerts
+- looking like the PlayStation or Xbox app, or tied to one platform
+- cabinet leftovers: wood, brass, crimson, Anton, Yellowtail, offset text shadows, silhouette trophies, plaques and shelf edges
+- any change to the logo or `TrophyRoomsIcon.icon`
+
+## Accessibility
+
+- Dynamic Type everywhere: Apple text styles, `Theme.display(_:relativeTo:)`, and `@ScaledMetric` for fixed sizes. Check new screens at Settings > Accessibility > Larger Text, at maximum: things wrap or truncate, never overlap. `FlowLayout` wraps rows of stats or tags.
+- VoiceOver: keep existing labels, and add one wherever color or punctuation carried the meaning (status chips, "!!!" priority, "CIB").
+- Hit targets are at least 44pt.
+- Reduce Motion: the skeleton pulse already respects it. Use `Motion.animate` and `cabinetAnimation` for anything new.
+
+## Checking your work
+
+There's no CLI build, and the owner checks every change on their iPhone.
+
+- **Never run `xcodebuild`.** Type-check instead, from the repo root, against the modules from the owner's last Xcode build:
+
+  ```sh
+  P=$(ls -td ~/Library/Developer/Xcode/DerivedData/Trophy_Rooms-*/Build/Products/Debug-iphoneos ~/Library/Developer/Xcode/DerivedData/Trophy_Rooms-*/Index.noindex/Build/Products/Debug-iphoneos 2>/dev/null | head -1)
+  files=(); while IFS= read -r -d '' f; do files+=("$f"); done < <(find "Trophy Rooms" -name "*.swift" -print0)
+  xcrun -sdk iphoneos swiftc -typecheck -target arm64-apple-ios26.0 -swift-version 5 -I "$P" -F "$P/PackageFrameworks" "${files[@]}" 2>&1 | grep "error:"
+  ```
+
+  No output means it passed. If it says a module was "built with SDK" older than the installed one, ask the owner to build once in Xcode (Cmd+B).
+- **Tests:** to type-check a Swift Testing file too, add it to the same call with its `@testable import Trophy_Rooms` line removed, plus `-F /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/Library/Frameworks -plugin-path /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/swift/host/plugins/testing`. Running them needs the owner's Cmd+U.
+- **Phone check:** run `open "Trophy Rooms.xcodeproj"`, then ask the owner to build to their iPhone and open the exact screens you changed. Keep each check to a couple of minutes. Hold every commit until they confirm.
+- SourceKit errors like "Cannot find 'Theme' in scope" are single-file index noise. The type-check is the real gate.
+- New files go in existing folders (`Trophy Rooms/`, `Views/`, `Views/Components/`), so Xcode's synchronized groups pick them up without `project.pbxproj` edits.
+
+## Committing in the shared checkout
+
+Other sessions edit and commit in this same folder.
+
+- Never run `git stash`, and never switch branches.
+- Commit only your files, from a private index. `git diff --cached --name-only` must print nothing first. To commit a state that isn't on disk (two commits touching one file), hash a scratch copy of the file instead of the file itself.
+
+```sh
+export GIT_INDEX_FILE=<scratch>/idx
+old=$(git rev-parse HEAD)
+git read-tree HEAD
+git update-index --add --cacheinfo 100644,$(git hash-object -w "<file>"),"<file>"   # once per file; --remove for a deleted file
+new=$(git commit-tree -p $old -m "<message>" $(git write-tree))
+git update-ref refs/heads/main $new $old
+unset GIT_INDEX_FILE
+git reset -q -- "<files>"
+git show --stat $new   # must list only your files
+git push origin main
+```
+
+Each commit is small and conventional (`style:`, `fix:`, `refactor:`, `feat:`, `chore:`, `docs:`), with no attribution lines.
+
+## Where the code and the spec differ
+
+- `TierProgress` takes `[TierProgress.Tier]`, a small struct, not tuples.
+- `CoverShelf` isn't generic, so `CoverShelf.Entry` can be named on its own.
+- `InlineTabPicker` stays icon-only in the nav bar, with the underline under the active icon.
+- The profile's stats wrap with `FlowLayout` under one hairline, like the web's, and its tier totals are `TierBadge` plus a count, with no bar.
+- `ErrorStateView` has a fixed title, "Something went wrong", like the web's.
+- `.glassProminent` buttons tinted with the accent color became `.primary`, for the same reason as `.borderedProminent`.
+- `SectionLabel`, `themedGroupedList()`, `themedGroupedRows()`, `PlatformHeaderLabel` and `activeUnderline(_:)` were added while building. The spec doesn't name them.
