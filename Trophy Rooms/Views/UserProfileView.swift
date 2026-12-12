@@ -7,15 +7,8 @@ struct UserProfileView: View {
 
     var body: some View {
         Group {
-            if viewModel.isLoading {
-                CabinetLoadingView("Loading profile...", layout: .detail)
-            } else if let error = viewModel.errorMessage {
-                ErrorStateView(error) {
-                    Task {
-                        await viewModel.fetchUserProfile(userId: userId)
-                    }
-                }
-            } else if let user = viewModel.user {
+            // A loaded profile stays up while it reloads (every return to this screen)
+            if let user = viewModel.user {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 32) {
                         ProfileHeader(user: user)
@@ -30,6 +23,14 @@ struct UserProfileView: View {
                         }
                     }
                     .padding(.vertical)
+                }
+            } else if viewModel.isLoading {
+                CabinetLoadingView("Loading profile...", layout: .detail)
+            } else if let error = viewModel.errorMessage {
+                ErrorStateView(error) {
+                    Task {
+                        await viewModel.fetchUserProfile(userId: userId)
+                    }
                 }
             } else {
                 EmptyStateView(icon: "person.crop.circle.badge.questionmark", title: "User not found")
