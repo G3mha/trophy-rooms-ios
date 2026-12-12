@@ -161,7 +161,8 @@ private struct PlayingSection: View {
                 if index > 0 {
                     Hairline()
                 }
-                RunRow(run: run, runsOfRelease: Runs.of(runs, releaseId: run.release?.id))
+                // Numbered among only the runs shown here, "Run N" would disagree with the player's own count
+                RunRow(run: run, runsOfRelease: [], opensRun: false)
             }
         }
     }
