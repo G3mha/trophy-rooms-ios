@@ -10,6 +10,7 @@ struct ProductView: View {
     @State private var editingCopy: Copy?
     @State private var editingProduct = false
     @State private var photosFailed = false
+    @State private var reporting = false
     /// Saved by the editor without its photos; said once the sheet is gone
     @State private var savedWithoutPhotos = false
 
@@ -35,6 +36,21 @@ struct ProductView: View {
         .background(Theme.bg)
         .navigationTitle(model.product?.name ?? "")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if model.signedIn, model.product != nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Report", systemImage: "flag") { reporting = true }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel("More")
+                }
+            }
+        }
+        .sheet(isPresented: $reporting) {
+            ReportSheet(target: .product, targetId: model.productId)
+        }
         .task {
             // Once: coming back from a pushed screen keeps what's loaded
             if case .loading = model.phase {

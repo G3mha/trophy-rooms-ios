@@ -2,13 +2,20 @@ import SwiftUI
 
 struct UserProfileView: View {
     @StateObject private var viewModel = UserProfileViewModel()
+    @EnvironmentObject private var authManager: AuthManager
+    @State private var reporting = false
+    @State private var confirmingBlock = false
+    @State private var actionError: String?
     let userId: String
     let userName: String?
 
     var body: some View {
         Group {
             // A loaded profile stays up while it reloads (every return to this screen)
-            if let user = viewModel.user {
+            if let user = viewModel.user, user.isBlockedByMe == true {
+                // Only who they are and a way back: no bio, links, showcase or runs
+                blockedStub(user)
+            } else if let user = viewModel.user {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 32) {
                         ProfileHeader(user: user)
@@ -39,9 +46,58 @@ struct UserProfileView: View {
         .background(Theme.bg)
         .navigationTitle(userName ?? "Profile")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if authManager.isSignedIn, viewModel.user != nil, userId != authManager.userId, viewModel.user?.isBlockedByMe != true {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Report", systemImage: "flag") { reporting = true }
+                        Button("Block", systemImage: "nosign", role: .destructive) { confirmingBlock = true }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .accessibilityLabel("More")
+                }
+            }
+        }
+        .sheet(isPresented: $reporting) {
+            ReportSheet(target: .user, targetId: userId)
+        }
+        .confirmationDialog(
+            "Block \(playerDisplayName(viewModel.user?.name, id: userId))?",
+            isPresented: $confirmingBlock,
+            titleVisibility: .visible
+        ) {
+            Button("Block", role: .destructive) { Task { await setBlocked(true) } }
+        } message: {
+            Text("You won't see each other's profiles or activity.")
+        }
+        .alert("Couldn't do that", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(actionError ?? "")
+        }
         .task {
             await viewModel.fetchUserProfile(userId: userId)
         }
+    }
+
+    private func blockedStub(_ user: PublicUserWithAchievements) -> some View {
+        VStack(spacing: 16) {
+            ProfileAvatar(url: user.avatarUrl, name: user.name, userId: user.id, size: 72)
+            Text(playerDisplayName(user.name, id: user.id))
+                .font(Theme.display(32, relativeTo: .largeTitle))
+                .foregroundStyle(Theme.text)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            Button("Unblock") { Task { await setBlocked(false) } }
+                .buttonStyle(.secondary)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func setBlocked(_ blocked: Bool) async {
+        actionError = await viewModel.setBlocked(blocked, userId: userId)
     }
 }
 

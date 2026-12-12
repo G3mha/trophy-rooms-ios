@@ -36,6 +36,17 @@ class UserProfileViewModel: ObservableObject {
         "\(Int(rate.rounded()))%"
     }
 
+    /// Blocks or unblocks, then reads the profile again. The message of a refusal, or nil.
+    func setBlocked(_ blocked: Bool, userId: String) async -> String? {
+        do {
+            try await ModerationAPI.setBlocked(blocked, userId: userId)
+        } catch {
+            return error.localizedDescription
+        }
+        await fetchUserProfile(userId: userId)
+        return nil
+    }
+
     func fetchUserProfile(userId: String) async {
         DispatchQueue.main.async {
             self.isLoading = true
@@ -52,6 +63,7 @@ class UserProfileViewModel: ObservableObject {
                 achievementCount
                 trophyCount
                 gamesPlayedCount
+                isBlockedByMe
                 \(ProfileDetails.fields)
                 stats {
                     goldCount
@@ -99,6 +111,8 @@ struct PublicUserWithAchievements: Decodable, Identifiable {
     let achievementCount: Int
     let trophyCount: Int
     let gamesPlayedCount: Int
+    /// A person the viewer blocked still answers, so the profile can offer Unblock
+    let isBlockedByMe: Bool?
     let stats: UserProfileStats?
     let bio: String?
     let avatarUrl: String?
