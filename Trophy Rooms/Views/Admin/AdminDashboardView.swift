@@ -8,43 +8,43 @@ struct AdminDashboardView: View {
                     NavigationLink {
                         AdminPlatformsView()
                     } label: {
-                        Label("Platforms", systemImage: "gamecontroller")
+                        AdminDashboardLabel("Platforms", icon: "gamecontroller")
                     }
 
                     NavigationLink {
                         AdminGamesView()
                     } label: {
-                        Label("Games", systemImage: "square.grid.3x3")
+                        AdminDashboardLabel("Games", icon: "square.grid.3x3")
                     }
 
                     NavigationLink {
                         AdminGameVersionsView()
                     } label: {
-                        Label("Game versions", systemImage: "square.stack.3d.up")
+                        AdminDashboardLabel("Game versions", icon: "square.stack.3d.up")
                     }
 
                     NavigationLink {
                         AdminAchievementSetsView()
                     } label: {
-                        Label("Trophy lists", systemImage: "list.bullet.rectangle")
+                        AdminDashboardLabel("Trophy lists", icon: "list.bullet.rectangle")
                     }
 
                     NavigationLink {
                         AdminAchievementsView()
                     } label: {
-                        Label("Trophies", systemImage: "star")
+                        AdminDashboardLabel("Trophies", icon: "star")
                     }
 
                     NavigationLink {
                         AdminDLCsView()
                     } label: {
-                        Label("DLCs & expansions", systemImage: "puzzlepiece.extension")
+                        AdminDashboardLabel("DLCs & expansions", icon: "puzzlepiece.extension")
                     }
 
                     NavigationLink {
                         AdminBundlesView()
                     } label: {
-                        Label("Bundles", systemImage: "shippingbox")
+                        AdminDashboardLabel("Bundles", icon: "shippingbox")
                     }
                 } header: {
                     SectionLabel("Content management")
@@ -54,7 +54,7 @@ struct AdminDashboardView: View {
                     NavigationLink {
                         AdminUsersView()
                     } label: {
-                        Label("Users & roles", systemImage: "person.2")
+                        AdminDashboardLabel("Users & roles", icon: "person.2")
                     }
                 } header: {
                     SectionLabel("User management")
@@ -63,9 +63,28 @@ struct AdminDashboardView: View {
             .themedGroupedRows()
         }
         .themedGroupedList()
-        // Row icons in text2, as every icon is
-        .tint(Theme.text2)
         .navigationTitle("Admin")
+    }
+}
+
+/// A dashboard row: the icon in text2, as every icon is. Tinting the whole
+/// List instead would pass the gray tint on to the screens it opens.
+private struct AdminDashboardLabel: View {
+    let title: String
+    let icon: String
+
+    init(_ title: String, icon: String) {
+        self.title = title
+        self.icon = icon
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: icon)
+                .foregroundStyle(Theme.text2)
+        }
     }
 }
 
