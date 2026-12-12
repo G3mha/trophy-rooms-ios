@@ -294,23 +294,6 @@ extension GameDetail {
     }
 }
 
-// Reference to base game for derivatives (deprecated, use GameFamilyRef)
-struct BaseGameRef: Identifiable, Decodable {
-    let id: String
-    let title: String
-    let coverUrl: String?
-    let platform: Platform?
-}
-
-// Derivative game (fangame/ROM hack) reference (deprecated, use GameFamilyRef)
-struct DerivativeGame: Identifiable, Decodable {
-    let id: String
-    let title: String
-    let coverUrl: String?
-    let type: GameType
-    let platform: Platform?
-}
-
 // MARK: - User-Facing DLC
 
 struct GameDLC: Identifiable, Codable {
@@ -515,42 +498,7 @@ enum BuylistPriority: String, Codable, CaseIterable {
     }
 }
 
-enum BuylistItemType: String, Codable, CaseIterable {
-    case GAME
-    case DLC
-    case BUNDLE
-
-    var displayName: String {
-        switch self {
-        case .GAME: return "Game"
-        case .DLC: return "DLC"
-        case .BUNDLE: return "Bundle"
-        }
-    }
-
-    var iconName: String {
-        switch self {
-        case .GAME: return "gamecontroller"
-        case .DLC: return "plus.rectangle.on.rectangle"
-        case .BUNDLE: return "shippingbox"
-        }
-    }
-}
-
 // MARK: - Buylist Responses
-
-struct AddToBuylistResponse: Decodable {
-    let addToBuylist: BuylistMutationResult
-}
-
-struct BuylistMutationResult: Decodable {
-    let success: Bool
-    let buylistItem: BuylistItemRef?
-}
-
-struct BuylistItemRef: Decodable {
-    let id: String
-}
 
 // MARK: - Library Models
 
@@ -629,192 +577,17 @@ enum GameRegion: String, Codable, CaseIterable {
     }
 }
 
-struct CollectionItem: Codable, Identifiable {
-    let id: String
-    // Exactly one of game/bundle is set (mirrors the backend model)
-    let gameId: String?
-    let game: CollectionGame?
-    let bundleId: String?
-    let bundle: CollectionBundleRef?
-    let platform: Platform?
-    let gameVersion: GameVersionRef?
-    let gameVersionId: String?
-    let isDigital: Bool?
-    let hasDisc: Bool
-    let hasBox: Bool
-    let hasManual: Bool
-    let hasExtras: Bool
-    let isSealed: Bool
-    let region: GameRegion
-    let notes: String?
-    let createdAt: String
-    let updatedAt: String
-
-    var isBundle: Bool { bundleId != nil }
-    var displayTitle: String { game?.title ?? bundle?.name ?? "Unknown" }
-    // The owned version's art wins over the game/bundle default
-    var displayCoverUrl: String? { gameVersion?.coverUrl ?? game?.coverUrl ?? bundle?.coverUrl }
-
-    var isComplete: Bool {
-        // Digital copies are considered complete by default
-        if isDigital == true { return true }
-        return hasDisc && hasBox && hasManual
-    }
-
-    /// Collector condition derived from the physical components
-    var condition: CollectionCondition {
-        if isDigital == true { return .digital }
-        if isSealed { return .sealed }
-        if hasDisc && hasBox && hasManual { return .cib }
-        if hasDisc && !hasBox && !hasManual { return .loose }
-        if hasDisc && hasBox { return .noManual }
-        if hasDisc && hasManual { return .noBox }
-        if hasBox || hasManual { return .noGame }
-        return .unspecified
-    }
-}
-
-/// Collector terms for a physical copy's completeness
-enum CollectionCondition {
-    case digital
-    case sealed
-    case cib
-    case loose
-    case noManual
-    case noBox
-    case noGame
-    case unspecified
-
-    /// Short tag shown on collection items; nil when nothing is recorded
-    var label: String? {
-        switch self {
-        case .digital: return "Digital"
-        case .sealed: return "Sealed"
-        case .cib: return "CIB"
-        case .loose: return "Loose"
-        case .noManual: return "No Manual"
-        case .noBox: return "No Box"
-        case .noGame: return "No Game"
-        case .unspecified: return nil
-        }
-    }
-}
-
-struct CollectionGame: Codable {
-    let id: String
-    let title: String
-    let coverUrl: String?
-}
-
-struct CollectionBundleRef: Codable {
-    let id: String
-    let name: String
-    let coverUrl: String?
-    let gameFamilies: [BundleGameFamily]?
-}
-
-struct CollectionStats: Codable {
-    let totalItems: Int
-    let sealedCount: Int
-    let completeCount: Int
-    let byRegion: [RegionCount]
-}
-
-struct RegionCount: Codable {
-    let region: GameRegion
-    let count: Int
-}
-
-
-struct GameListResponse: Decodable {
-    let games: GameConnection
-}
-
-struct GameConnection: Decodable {
-    let edges: [GameEdge]
-}
-
-struct GameEdge: Decodable {
-    let node: GameSummary
-}
-
 // MARK: - Paginated Games Response
-
-struct GamesPageResponse: Decodable {
-    let gamesPage: GamesPage
-    /// Only requested with the first page - see GameListViewModel.fetchGames
-    let gameFamiliesPage: GameFamiliesCount?
-}
-
-struct GameFamiliesCount: Decodable {
-    let totalCount: Int
-}
-
-struct GamesPage: Decodable {
-    let items: [GameSummary]
-    let totalCount: Int
-    let page: Int
-    let pageSize: Int
-    let totalPages: Int
-}
 
 // MARK: - Games By Title Response
 
-struct GamesByTitleResponse: Decodable {
-    let gamesByTitle: [GameSummary]
-}
-
 // MARK: - Game Group (for consolidated display - maps to GameFamily concept)
-
-struct GameGroup: Identifiable {
-    let gameFamilyId: String?
-    let title: String
-    let slug: String
-    let games: [GameSummary]
-    let platforms: [Platform]
-    let coverUrl: String?
-    let totalAchievementCount: Int
-    let totalTrophyCount: Int
-
-    var id: String { gameFamilyId ?? slug }
-
-    var isSingleGame: Bool { games.count == 1 }
-}
 
 struct PlatformsResponse: Decodable {
     let platforms: [Platform]
 }
 
-struct GameDetailResponse: Codable {
-    let game: GameDetail?
-}
-
 // MARK: - GameFamily Responses
-
-struct GameFamilyResponse: Decodable {
-    let gameFamily: GameFamily?
-}
-
-struct GameFamilyBySlugResponse: Decodable {
-    let gameFamilyBySlug: GameFamily?
-}
-
-struct GameFamiliesPageResponse: Decodable {
-    let gameFamiliesPage: GameFamiliesPage
-}
-
-struct GameFamiliesPage: Decodable {
-    let items: [GameFamily]
-    let totalCount: Int
-    let page: Int
-    let pageSize: Int
-    let totalPages: Int
-}
-
-struct MutationResult: Decodable {
-    let success: Bool
-    let error: MutationError?
-}
 
 // MARK: - Leaderboard Responses
 
@@ -836,55 +609,7 @@ struct ActivityResponse: Decodable {
 
 // MARK: - Library Responses
 
-struct SetGameStatusResponse: Decodable {
-    let setGameStatus: SetGameStatusResult
-}
-
-struct SetGameStatusResult: Decodable {
-    let success: Bool
-    let status: GameStatus?
-    let platformId: String?
-    let gameVersionId: String?
-}
-
 // MARK: - Collection Responses
-
-struct CollectionResponse: Decodable {
-    let myCollection: [CollectionItem]
-}
-
-struct CollectionForGameResponse: Codable {
-    let myCollectionForGame: [CollectionItem]
-}
-
-struct CollectionStatsResponse: Decodable {
-    let collectionStats: CollectionStats
-}
-
-struct AddToCollectionResponse: Decodable {
-    let addToCollection: CollectionMutationResult
-}
-
-struct UpdateCollectionItemResponse: Decodable {
-    let updateCollectionItem: CollectionMutationResult
-}
-
-struct RemoveFromCollectionResponse: Decodable {
-    let removeFromCollection: RemoveFromCollectionResult
-}
-
-struct CollectionMutationResult: Decodable {
-    let success: Bool
-    let collectionItem: CollectionItemRef?
-}
-
-struct CollectionItemRef: Decodable {
-    let id: String
-}
-
-struct RemoveFromCollectionResult: Decodable {
-    let success: Bool
-}
 
 // MARK: - User Profile Models
 
@@ -920,25 +645,6 @@ struct CurrentUserResponse: Decodable {
     let me: CurrentUser?
 }
 
-struct AdminUser: Identifiable, Decodable {
-    let id: String
-    let email: String
-    let name: String?
-    let role: UserRole
-}
-
-struct AdminUsersResponse: Decodable {
-    let users: AdminUsersConnection
-}
-
-struct AdminUsersConnection: Decodable {
-    let edges: [AdminUserEdge]
-}
-
-struct AdminUserEdge: Decodable {
-    let node: AdminUser
-}
-
 // Admin Platform (same as Platform but explicit for admin context)
 struct AdminPlatform: Identifiable, Decodable {
     let id: String
@@ -954,32 +660,6 @@ struct PlatformRelease: Identifiable, Decodable {
     let id: String
     let region: String
     let releaseDate: String
-}
-
-struct AdminPlatformsResponse: Decodable {
-    let platforms: [AdminPlatform]
-}
-
-// Platform Release Mutation Responses
-struct CreatePlatformReleaseResponse: Decodable {
-    let createPlatformRelease: PlatformReleaseMutationResult
-}
-
-struct UpdatePlatformReleaseResponse: Decodable {
-    let updatePlatformRelease: PlatformReleaseMutationResult
-}
-
-struct DeletePlatformReleaseResponse: Decodable {
-    let deletePlatformRelease: PlatformReleaseMutationResult
-}
-
-struct PlatformReleaseMutationResult: Decodable {
-    let success: Bool
-    let release: PlatformReleaseRef?
-}
-
-struct PlatformReleaseRef: Decodable {
-    let id: String
 }
 
 // MARK: - DLC Models
@@ -1014,11 +694,6 @@ struct DLC: Identifiable, Decodable {
     let achievementSetCount: Int?
 }
 
-struct DLCGame: Decodable {
-    let id: String
-    let title: String
-}
-
 struct DLCRef: Identifiable, Codable {
     let id: String
     let name: String
@@ -1026,38 +701,8 @@ struct DLCRef: Identifiable, Codable {
     let type: DLCType
 }
 
-struct DLCsResponse: Decodable {
-    let dlcs: [DLC]
-}
-
 struct DLCResponse: Decodable {
     let dlc: DLC?
-}
-
-struct CreateDLCResponse: Decodable {
-    let createDLC: DLCMutationResult
-}
-
-struct UpdateDLCResponse: Decodable {
-    let updateDLC: DLCMutationResult
-}
-
-struct DeleteDLCResponse: Decodable {
-    let deleteDLC: DeleteDLCResult
-}
-
-struct BulkDeleteDLCsResponse: Decodable {
-    let bulkDeleteDLCs: BulkDeleteResult
-}
-
-struct DLCMutationResult: Decodable {
-    let success: Bool
-    let dlc: DLC?
-}
-
-struct DeleteDLCResult: Decodable {
-    let success: Bool
-    let deletedId: String?
 }
 
 // MARK: - Bundle Models
@@ -1111,107 +756,6 @@ enum GameType: String, Codable, CaseIterable {
     }
 }
 
-struct AppBundle: Identifiable, Codable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: BundleType
-    let description: String?
-    let coverUrl: String?
-    let releaseDate: String?
-    let price: Double?
-    let platforms: [Platform]
-    let platformCount: Int
-    let gameFamilyCount: Int
-    let dlcCount: Int
-    let gameFamilies: [BundleGameFamily]?
-    let dlcs: [BundleDLC]?
-    let isOwned: Bool?
-    let ownedPlatforms: [Platform]?
-}
-
-struct BundleGameFamily: Identifiable, Codable {
-    let id: String
-    let title: String
-    let coverUrl: String?
-}
-
-struct BundleDLC: Identifiable, Codable {
-    let id: String
-    let name: String
-    let slug: String?
-    let type: DLCType?
-    let coverUrl: String?
-    let gameFamily: BundleGameFamily?
-}
-
-struct BundlesResponse: Decodable {
-    let bundles: [AppBundle]
-}
-
-struct BundleResponse: Codable {
-    let bundle: AppBundle?
-}
-
-struct CreateBundleResponse: Decodable {
-    let createBundle: BundleMutationResult
-}
-
-struct UpdateBundleResponse: Decodable {
-    let updateBundle: BundleMutationResult
-}
-
-struct DeleteBundleResponse: Decodable {
-    let deleteBundle: DeleteBundleResult
-}
-
-struct BulkDeleteBundlesResponse: Decodable {
-    let bulkDeleteBundles: BulkDeleteResult
-}
-
-struct BundleMutationResult: Decodable {
-    let success: Bool
-    let bundle: AppBundle?
-}
-
-struct DeleteBundleResult: Decodable {
-    let success: Bool
-    let deletedId: String?
-}
-
-struct AllDLCsResponse: Decodable {
-    let allDlcs: [DLCPickerItem]
-}
-
-// Simplified type for DLC picker
-struct DLCPickerItem: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let type: DLCType
-    let coverUrl: String?
-    let gameFamily: BundleGameFamily?
-}
-
-struct AddGameFamilyToBundleResponse: Decodable {
-    let addGameFamilyToBundle: SimpleMutationResult
-}
-
-struct RemoveGameFamilyFromBundleResponse: Decodable {
-    let removeGameFamilyFromBundle: SimpleMutationResult
-}
-
-struct AddDLCToBundleResponse: Decodable {
-    let addDLCToBundle: SimpleMutationResult
-}
-
-struct RemoveDLCFromBundleResponse: Decodable {
-    let removeDLCFromBundle: SimpleMutationResult
-}
-
-struct SimpleMutationResult: Decodable {
-    let success: Bool
-}
-
 // MARK: - Game Version Models
 
 struct GameVersion: Identifiable, Codable {
@@ -1237,44 +781,6 @@ struct GameVersionGame: Codable {
     let platform: Platform?
 }
 
-struct GameVersionsResponse: Decodable {
-    let gameVersions: [GameVersion]
-}
-
-struct GameVersionResponse: Decodable {
-    let gameVersion: GameVersion?
-}
-
-struct CreateGameVersionResponse: Decodable {
-    let createGameVersion: GameVersionMutationResult
-}
-
-struct UpdateGameVersionResponse: Decodable {
-    let updateGameVersion: GameVersionMutationResult
-}
-
-struct DeleteGameVersionResponse: Decodable {
-    let deleteGameVersion: DeleteGameVersionResult
-}
-
-struct SetDefaultVersionResponse: Decodable {
-    let setDefaultVersion: GameVersionMutationResult
-}
-
-struct BulkDeleteGameVersionsResponse: Decodable {
-    let bulkDeleteGameVersions: BulkDeleteResult
-}
-
-struct GameVersionMutationResult: Decodable {
-    let success: Bool
-    let gameVersion: GameVersion?
-}
-
-struct DeleteGameVersionResult: Decodable {
-    let success: Bool
-    let deletedId: String?
-}
-
 // Admin Game
 struct AdminGame: Identifiable, Decodable {
     let id: String
@@ -1296,119 +802,6 @@ struct PageInfo: Decodable {
     let hasPreviousPage: Bool?
     let startCursor: String?
     let endCursor: String?
-}
-
-struct AdminGamesResponse: Decodable {
-    let games: AdminGamesConnection
-}
-
-struct AdminGamesConnection: Decodable {
-    let edges: [AdminGameEdge]
-    let pageInfo: PageInfo?
-    let totalCount: Int?
-}
-
-struct AdminGameEdge: Decodable {
-    let node: AdminGame
-}
-
-// Admin games with offset pagination
-struct AdminGamesPageResponse: Decodable {
-    let adminGames: AdminGamesPage
-}
-
-struct AdminGamesPage: Decodable {
-    let items: [AdminGameItem]
-    let totalCount: Int
-    let page: Int
-    let pageSize: Int
-    let totalPages: Int
-}
-
-struct AdminGameResponse: Decodable {
-    let adminGame: AdminGameItem?
-}
-
-// Response type for fetching a single game for editing
-struct GameForEditResponse: Decodable {
-    let game: GameForEdit?
-}
-
-struct GameForEdit: Decodable {
-    let id: String
-    let gameFamilyId: String?
-    let title: String
-    let description: String?
-    let coverUrl: String?
-    let type: GameType?
-    let baseGameFamilyId: String?           // First base game family
-    let baseGameFamilyIds: [String]?        // All base game family IDs
-    let baseGameFamilies: [GameFamilyRef]?  // Full base game family references
-    let platform: Platform?
-}
-
-struct AdminGameItem: Identifiable, Decodable {
-    let id: String
-    let gameFamilyId: String?
-    let title: String
-    let description: String?
-    let coverUrl: String?
-    let platformCoverUrl: String?
-    let platformDescription: String?
-    let type: GameType?
-    let baseGameFamilyId: String?       // First base game family
-    let baseGameFamilyIds: [String]?    // All base game family IDs
-    let baseGameFamilies: [GameFamilyRef]? // Full base game family data for display
-    let platformId: String?
-    let platformName: String?
-    let platformSlug: String?
-    let achievementSetCount: Int
-
-    var isDerivative: Bool {
-        type == .FANGAME || type == .ROM_HACK || type == .MOD || type == .DLC || type == .EXPANSION
-    }
-
-    var hasBaseGameFamilies: Bool {
-        if let baseGameFamilyIds = baseGameFamilyIds, !baseGameFamilyIds.isEmpty {
-            return true
-        }
-        return baseGameFamilyId != nil
-    }
-
-    // Memberwise initializer for creating instances programmatically
-    init(
-        id: String,
-        gameFamilyId: String?,
-        title: String,
-        description: String?,
-        coverUrl: String?,
-        platformCoverUrl: String? = nil,
-        platformDescription: String? = nil,
-        type: GameType?,
-        baseGameFamilyId: String?,
-        baseGameFamilyIds: [String]?,
-        baseGameFamilies: [GameFamilyRef]? = nil,
-        platformId: String?,
-        platformName: String?,
-        platformSlug: String?,
-        achievementSetCount: Int
-    ) {
-        self.id = id
-        self.gameFamilyId = gameFamilyId
-        self.title = title
-        self.description = description
-        self.coverUrl = coverUrl
-        self.platformCoverUrl = platformCoverUrl
-        self.platformDescription = platformDescription
-        self.type = type
-        self.baseGameFamilyId = baseGameFamilyId
-        self.baseGameFamilyIds = baseGameFamilyIds
-        self.baseGameFamilies = baseGameFamilies
-        self.platformId = platformId
-        self.platformName = platformName
-        self.platformSlug = platformSlug
-        self.achievementSetCount = achievementSetCount
-    }
 }
 
 // Admin Achievement Set
@@ -1438,297 +831,26 @@ enum AchievementSetVisibility: String, Codable, CaseIterable {
     }
 }
 
-struct AdminAchievementSet: Identifiable, Decodable {
-    let id: String
-    let title: String
-    let type: String
-    let visibility: String
-    let gameFamilyId: String?
-    let gameFamily: AdminSetGameFamily?
-    let gameVersionId: String?
-    let gameVersion: GameVersionRef?
-    let dlcId: String?
-    let dlc: DLCRef?
-    let achievementCount: Int?
-
-    var typeEnum: AchievementSetType {
-        AchievementSetType(rawValue: type) ?? .OFFICIAL
-    }
-
-    var visibilityEnum: AchievementSetVisibility {
-        AchievementSetVisibility(rawValue: visibility) ?? .PUBLIC
-    }
-}
-
 struct GameVersionRef: Codable {
     let id: String
     let name: String
     let coverUrl: String?
 }
 
-struct AdminSetGame: Decodable {
-    let id: String
-    let title: String
-}
-
-struct AdminSetGameFamily: Decodable {
-    let id: String
-    let title: String
-    let slug: String?
-}
-
-struct AdminAchievementSetsResponse: Decodable {
-    let achievementSets: [AdminAchievementSet]
-}
-
-// Admin Achievement
-struct AdminAchievement: Identifiable, Decodable {
-    let id: String
-    let title: String
-    let description: String?
-    let iconUrl: String?
-    let tier: AchievementTier?
-    let achievementSetId: String
-}
-
-struct AdminAchievementsResponse: Decodable {
-    let achievementSet: AdminAchievementSetWithAchievements?
-}
-
-struct AdminAchievementSetWithAchievements: Decodable {
-    let id: String
-    let title: String
-    let achievements: [AdminAchievement]
-}
-
 // MARK: - User-Facing Bundle List
-
-struct BundleListItem: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: BundleType
-    let description: String?
-    let coverUrl: String?
-    let platforms: [Platform]
-    let platformCount: Int
-    let gameFamilyCount: Int
-    let dlcCount: Int
-    let gameFamilies: [BundleGameFamily]?
-}
-
-struct BundlesListResponse: Decodable {
-    let bundles: [BundleListItem]
-}
 
 // Note: BundleDetail reuses Bundle from admin models with isOwned field
 
 // MARK: - Bundle Ownership Responses
 
-struct BundleOwnershipMutationResponse: Decodable {
-    let addBundleToOwned: BundleOwnershipResult?
-    let removeBundleFromOwned: BundleOwnershipResult?
-}
-
-struct BundleOwnershipResult: Decodable {
-    let success: Bool
-}
-
 // MARK: - DLC Ownership Responses
 
-struct DLCOwnershipMutationResponse: Decodable {
-    let addDLCToOwned: DLCOwnershipResult?
-    let removeDLCFromOwned: DLCOwnershipResult?
-}
-
-struct DLCOwnershipResult: Decodable {
-    let success: Bool
-}
-
 // MARK: - Admin Mutation Responses
-
-struct CreatePlatformResponse: Decodable {
-    let createPlatform: CreatePlatformResult
-}
-
-struct CreatePlatformResult: Decodable {
-    let success: Bool
-    let platform: AdminPlatform?
-}
-
-struct UpdatePlatformResponse: Decodable {
-    let updatePlatform: UpdatePlatformResult
-}
-
-struct UpdatePlatformResult: Decodable {
-    let success: Bool
-    let platform: AdminPlatform?
-}
-
-struct DeletePlatformResponse: Decodable {
-    let deletePlatform: DeleteResult
-}
-
-struct DeleteResult: Decodable {
-    let success: Bool
-}
-
-struct CreateGameResponse: Decodable {
-    let createGame: CreateGameResult
-}
-
-struct CreateGameResult: Decodable {
-    let success: Bool
-    let error: MutationError?
-    let game: GameIdRef?
-}
-
-struct CreateGameFamilyResponse: Decodable {
-    let createGameFamily: CreateGameFamilyResult
-}
-
-struct CreateGameFamilyResult: Decodable {
-    let success: Bool
-    let gameFamilyId: String?
-    let error: MutationError?
-}
-
-struct ImportGameFamilyFromIGDBUrlResponse: Decodable {
-    let importGameFamilyFromIGDBUrl: CreateGameFamilyResult
-}
-
-struct AddPlatformToGameFamilyResponse: Decodable {
-    let addPlatformToGameFamily: AddPlatformToGameFamilyResult
-}
-
-struct AddPlatformToGameFamilyResult: Decodable {
-    let success: Bool
-    let error: MutationError?
-    let game: GameIdRef?
-}
-
-struct UpdateGameResponse: Decodable {
-    let updateGame: UpdateGameResult
-}
-
-struct UpdateGameResult: Decodable {
-    let success: Bool
-    let error: MutationError?
-    let game: GameIdRef?
-}
-
-// Simple ref for mutation responses that only return id
-struct GameIdRef: Decodable {
-    let id: String
-}
 
 struct MutationError: Decodable {
     let code: String
     let message: String
     let field: String?
-}
-
-struct DeleteGameResponse: Decodable {
-    let deleteGame: DeleteResult
-}
-
-struct CreateAchievementSetResponse: Decodable {
-    let createAchievementSet: CreateSetResult
-}
-
-struct CreateSetResult: Decodable {
-    let success: Bool
-    let achievementSet: AdminAchievementSet?
-}
-
-struct UpdateAchievementSetResponse: Decodable {
-    let updateAchievementSet: UpdateSetResult
-}
-
-struct UpdateSetResult: Decodable {
-    let success: Bool
-    let achievementSet: AdminAchievementSet?
-}
-
-struct DeleteAchievementSetResponse: Decodable {
-    let deleteAchievementSet: DeleteResult
-}
-
-struct CreateAchievementResponse: Decodable {
-    let createAchievement: CreateAchievementResult
-}
-
-struct CreateAchievementResult: Decodable {
-    let success: Bool
-    let achievement: AdminAchievement?
-}
-
-struct UpdateAchievementResponse: Decodable {
-    let updateAchievement: UpdateAchievementResult
-}
-
-struct UpdateAchievementResult: Decodable {
-    let success: Bool
-    let achievement: AdminAchievement?
-}
-
-struct DeleteAchievementResponse: Decodable {
-    let deleteAchievement: DeleteResult
-}
-
-struct BulkCreateAchievementsResponse: Decodable {
-    let bulkCreateAchievements: BulkCreateResult
-}
-
-struct BulkCreateResult: Decodable {
-    let success: Bool
-    let createdCount: Int
-    let skippedCount: Int
-}
-
-struct SetUserRoleResponse: Decodable {
-    let setUserRole: SetUserRoleResult
-}
-
-struct SetUserRoleResult: Decodable {
-    let success: Bool
-    let user: AdminUser?
-}
-
-// Bulk delete responses
-struct BulkDeleteResult: Decodable {
-    let success: Bool
-    let deletedCount: Int
-}
-
-struct BulkDeletePlatformsResponse: Decodable {
-    let bulkDeletePlatforms: BulkDeleteResult
-}
-
-struct BulkDeleteGamesResponse: Decodable {
-    let bulkDeleteGames: BulkDeleteResult
-}
-
-struct BulkDeleteAchievementSetsResponse: Decodable {
-    let bulkDeleteAchievementSets: BulkDeleteResult
-}
-
-struct BulkDeleteAchievementsResponse: Decodable {
-    let bulkDeleteAchievements: BulkDeleteResult
-}
-
-struct CloneGameResponse: Decodable {
-    let cloneGameToPlatform: CloneGameResult
-}
-
-struct CloneGameResult: Decodable {
-    let success: Bool
-    let game: ClonedGameRef?
-    let error: MutationError?
-}
-
-struct ClonedGameRef: Decodable {
-    let id: String
 }
 
 // MARK: - Global Search

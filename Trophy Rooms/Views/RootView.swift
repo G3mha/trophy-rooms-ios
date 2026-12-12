@@ -12,7 +12,6 @@ struct RootView: View {
     @State private var selectedTab: AppTab = .home
     @StateObject private var adminViewModel = AdminViewModel()
     @EnvironmentObject private var authManager: AuthManager
-    @EnvironmentObject private var inlineAdminContext: InlineAdminContext
     @EnvironmentObject private var adminPresentationContext: AdminPresentationContext
 
     var body: some View {
@@ -67,18 +66,13 @@ struct RootView: View {
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
         .environmentObject(adminViewModel)
-        .onAppear {
-            inlineAdminContext.adminViewModel = adminViewModel
-        }
         .task {
             await adminViewModel.checkAdminStatus()
-            inlineAdminContext.adminViewModel = adminViewModel
         }
         .onReceive(NotificationCenter.default.publisher(for: .init("AuthUserDidChange"))) { _ in
             Task {
                 await adminViewModel.checkAdminStatus()
-                inlineAdminContext.adminViewModel = adminViewModel
-            }
+                }
         }
         .sheet(isPresented: $adminPresentationContext.isShowingDashboard) {
             NavigationStack {
