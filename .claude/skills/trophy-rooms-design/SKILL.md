@@ -40,7 +40,7 @@ Let the art do it. Game covers and trophy icons bring the color. The screen arou
 
 ### The `Cabinet` shim
 
-`CabinetTheme.swift` keeps the old names so the catalog port's screens compile until it rebuilds them: `walnut`, `walnutDeep`, `canvas` and `ink` are `bg`, `card` is `surface`, `bone`, `brass` and `brassLight` are `text`, `brassDeep` is `text3`, `crimson` is `destructive`, `shadowRed` and `amber` are `.clear`, and every `Cabinet.Tint` is `text2` except `alert`, which is `destructive`. `CabinetCanvas` and `cabinetCanvas()` draw plain `Theme.bg`. Don't use any of it in new code. It gets deleted after launch, once the port says it's done with it, together with Anton and Yellowtail.
+`CabinetTheme.swift` keeps the old names so the catalog port's screens compile until it rebuilds them: `walnut`, `walnutDeep`, `canvas` and `ink` are `bg`, `card` is `surface`, `bone`, `brass` and `brassLight` are `text`, `brassDeep` is `text3`, `crimson` is `destructive`, `shadowRed` and `amber` are `.clear`, and every `Cabinet.Tint` is `text2`, `alert` included. `CabinetCanvas` and `cabinetCanvas()` draw plain `Theme.bg`. Don't use any of it in new code. It gets deleted after launch, once the port says it's done with it, together with Anton and Yellowtail.
 
 ## Type
 
@@ -156,7 +156,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - No em dashes in UI copy.
 - No filler: no tags, no subtitle under a heading, no small label above a heading.
 - Show each number once per screen and keep the fullest version.
-- Status, priority, type, region and condition are `text2` text with an SF Symbol where it helps. Never color them. (A few `*Color` properties still return `destructive` for high priority, fair condition and "no game"; the spec contradicts itself there and the owner hasn't picked a rule.)
+- Status, priority, type, region and condition are `text2` text with an SF Symbol where it helps. Never color them, not even high priority, fair condition or "no game" (the owner ruled on 2026-12-11). Every `*Color` and `badgeColor` property returns `text2`.
 - Use an icon instead of a text badge when the icon says the same thing.
 
 ## Banned
@@ -226,6 +226,7 @@ Each commit is small and conventional (`style:`, `fix:`, `refactor:`, `feat:`, `
 - `InlineTabPicker` stays icon-only in the nav bar, with the underline under the active icon.
 - The profile's stats wrap with `FlowLayout` under one hairline, like the web's, and its tier totals are `TierBadge` plus a count, with no bar.
 - `ErrorStateView` has a fixed title, "Something went wrong", like the web's.
+- The spec says today's alert categories (high priority, fair condition, "no game", `Cabinet.Tint.alert`) turn `destructive`. The owner overruled that on 2026-12-11: they're `text2` like every category.
 - Leaderboard rows always show initials, because `LeaderboardEntry` has no avatar URL.
 - Nav bar titles don't scale with Dynamic Type: `UINavigationBarAppearance` takes a fixed `UIFont`, where the spec says "relative to .headline".
 - `.glassProminent` buttons tinted with the accent color became `.primary`, for the same reason as `.borderedProminent`.
