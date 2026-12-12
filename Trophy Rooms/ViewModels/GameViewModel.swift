@@ -211,6 +211,11 @@ final class GameViewModel {
         buylist?.removeAll { $0.id == itemId }
     }
 
+    /// The add-a-copy flow added a copy
+    func copyAdded(_ copy: Copy) {
+        copies?.insert(copy, at: 0)
+    }
+
     private func save(_ run: Run) {
         if let index = runs.firstIndex(where: { $0.id == run.id }) {
             runs[index] = run

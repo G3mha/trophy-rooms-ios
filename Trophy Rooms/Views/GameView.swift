@@ -104,17 +104,23 @@ struct GameView: View {
                             if index > 0 {
                                 Hairline()
                             }
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(copy.product?.name ?? "Copy")
-                                    .font(.subheadline)
-                                    .foregroundStyle(Theme.text)
-                                if let line = copy.product?.line, !line.isEmpty {
-                                    Text(line)
-                                        .font(.footnote)
-                                        .foregroundStyle(Theme.text3)
+                            NavigationLink(value: Route.product(id: copy.product?.id ?? "")) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(copy.product?.name ?? "Copy")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.text)
+                                    if let line = copy.product?.line, !line.isEmpty {
+                                        Text(line)
+                                            .font(.footnote)
+                                            .foregroundStyle(Theme.text3)
+                                    }
                                 }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.vertical, 4)
+                                .contentShape(Rectangle())
                             }
-                            .padding(.vertical, 4)
+                            .buttonStyle(.plain)
+                            .disabled(copy.product == nil)
                         }
                     }
                 }
@@ -319,6 +325,7 @@ private struct Block<Content: View>: View {
 private struct GameHeader: View {
     @Bindable var model: GameViewModel
     let game: CatalogGame
+    @State private var addingCopy = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -339,15 +346,29 @@ private struct GameHeader: View {
                 }
             }
 
-            if model.releases.count > 1 || (model.signedIn && model.isOnBuylist != nil) {
+            if model.releases.count > 1 || (model.signedIn && (model.isOnBuylist != nil || model.release != nil)) {
                 FlowLayout(spacing: 10) {
                     if model.releases.count > 1 {
                         releasePicker
+                    }
+                    if model.signedIn, model.release != nil {
+                        Button {
+                            addingCopy = true
+                        } label: {
+                            Label("Add to collection", systemImage: "plus")
+                        }
+                        .buttonStyle(.secondary)
                     }
                     if model.signedIn, let isOnBuylist = model.isOnBuylist {
                         buylist(isOnBuylist)
                     }
                 }
+            }
+        }
+        .sheet(isPresented: $addingCopy) {
+            // Opens on the release shown; its own products come first
+            AddCopyFlow(releaseId: model.releaseId) { outcome in
+                if case .added(let copy) = outcome { model.copyAdded(copy) }
             }
         }
     }
