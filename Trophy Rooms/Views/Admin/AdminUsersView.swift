@@ -94,6 +94,8 @@ struct UserRow: View {
     @EnvironmentObject private var adminViewModel: AdminViewModel
     @State private var selectedRole: UserRole
     @State private var isUpdating = false
+    @State private var suspending = false
+    @State private var reason = ""
 
     init(user: AdminData.User, viewModel: AdminUsersViewModel) {
         self.user = user
@@ -111,6 +113,11 @@ struct UserRow: View {
                     Text(email)
                         .font(.caption)
                         .foregroundStyle(Theme.text2)
+                }
+                if user.suspendedAt != nil {
+                    Text(["Suspended", user.suspensionReason].compactMap { $0 }.joined(separator: ": "))
+                        .font(.caption)
+                        .foregroundStyle(Theme.destructive)
                 }
             }
 
@@ -144,6 +151,29 @@ struct UserRow: View {
             }
         }
         .padding(.vertical, 4)
+        .swipeActions {
+            // Suspending yourself would lock you out of the admin that lifts it
+            if user.id != adminViewModel.currentUser?.id {
+                if user.suspendedAt != nil {
+                    Button("Unsuspend") { Task { await viewModel.setSuspended(false, userId: user.id) } }
+                        .tint(Theme.text3)
+                } else {
+                    Button("Suspend") { suspending = true }
+                        .tint(Theme.destructive)
+                }
+            }
+        }
+        .alert("Suspend \(user.name ?? user.email ?? "this person")?", isPresented: $suspending) {
+            TextField("Reason (optional)", text: $reason)
+            Button("Cancel", role: .cancel) { reason = "" }
+            Button("Suspend", role: .destructive) {
+                let given = reason
+                reason = ""
+                Task { await viewModel.setSuspended(true, userId: user.id, reason: given) }
+            }
+        } message: {
+            Text("They can't write anything and see a notice until you unsuspend them.")
+        }
     }
 }
 
