@@ -134,4 +134,22 @@ struct RunsTests {
         #expect(!Runs.holdsTrophy(nil, trophy))
         #expect(!Runs.holdsTrophy(both[1], nil))
     }
+
+    // MARK: - Where a run is played
+
+    @Test func playedOnSaysOnlyWhatTheReleaseDoesnt() throws {
+        func played(device: String?, method: String?) throws -> Run {
+            let device = device.map { #"{ "id": "\#($0)", "name": "\#($0 == "ps2" ? "PlayStation 2" : "PlayStation 3")" }"# } ?? "null"
+            let method = method.map { #""\#($0)""# } ?? "null"
+            return try decode(#"{ "id": "run", "device": \#(device), "method": \#(method), "release": { "id": "r1", "platform": { "id": "ps2", "name": "PlayStation 2" } } }"#)
+        }
+
+        // The release's own platform, played natively, goes without saying
+        #expect(Runs.playedOn(try played(device: "ps2", method: "NATIVE")) == nil)
+        #expect(Runs.playedOn(try played(device: nil, method: nil)) == nil)
+        #expect(Runs.playedOn(try played(device: "ps3", method: "BACKWARD_COMPATIBLE")) == "on PlayStation 3, backward compatible")
+        #expect(Runs.playedOn(try played(device: "ps2", method: "EMULATOR")) == "on PlayStation 2, emulator")
+        // A planned run on another device may not say how yet
+        #expect(Runs.playedOn(try played(device: "ps3", method: nil)) == "on PlayStation 3")
+    }
 }

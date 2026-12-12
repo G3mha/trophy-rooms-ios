@@ -37,6 +37,13 @@ enum Runs {
         "Run \((releaseRuns.firstIndex { $0.id == run.id } ?? 0) + 1)"
     }
 
+    /// "on PlayStation 2, backward compatible". Nil for the usual case, the
+    /// release's own platform played natively, so it only says something new.
+    static func playedOn(_ run: Run) -> String? {
+        guard let device = run.device, device.id != run.release?.platform?.id || run.method != .NATIVE else { return nil }
+        return "on \(device.name)" + (run.method.map { ", \($0.label)" } ?? "")
+    }
+
     /// The run ticks go to: the first picked id that's a run of the release,
     /// else the release's most recently updated run that isn't dropped
     static func selected(_ runs: [Run], releaseId: String?, picked: [String?]) -> Run? {

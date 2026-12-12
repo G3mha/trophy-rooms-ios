@@ -87,6 +87,21 @@ enum PlayMethod: String, Codable, CaseIterable {
     case EMULATOR
     case FPGA
     case STREAMING
+
+    /// How a run is played, as it reads after "on PlayStation 2, "
+    var label: String {
+        switch self {
+        case .NATIVE: return "native"
+        case .BACKWARD_COMPATIBLE: return "backward compatible"
+        case .OFFICIAL_EMULATION: return "official emulation"
+        case .EMULATOR: return "emulator"
+        case .FPGA: return "FPGA"
+        case .STREAMING: return "streaming"
+        }
+    }
+
+    /// The label on its own, as a picker lists it
+    var title: String { label.prefix(1).uppercased() + label.dropFirst() }
 }
 
 enum RunSubscription: String, Codable, CaseIterable {
@@ -95,6 +110,16 @@ enum RunSubscription: String, Codable, CaseIterable {
     case PLAYSTATION_PLUS
     case XBOX_GAME_PASS
     case OTHER
+
+    var label: String {
+        switch self {
+        case .APPLE_ARCADE: return "Apple Arcade"
+        case .NINTENDO_SWITCH_ONLINE: return "Nintendo Switch Online"
+        case .PLAYSTATION_PLUS: return "PlayStation Plus"
+        case .XBOX_GAME_PASS: return "Xbox Game Pass"
+        case .OTHER: return "Other"
+        }
+    }
 }
 
 /// A product the user owns
