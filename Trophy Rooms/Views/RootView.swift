@@ -100,13 +100,14 @@ private struct GlobalSearchSheet: View {
                 if trimmedQuery.count >= 2 {
                     SearchResultsView(viewModel: viewModel, query: trimmedQuery)
                 } else {
-                    ContentUnavailableView(
-                        "Search Trophy Rooms",
-                        systemImage: "magnifyingglass",
-                        description: Text("Find games, bundles, and DLCs")
+                    EmptyStateView(
+                        icon: "magnifyingglass",
+                        title: "Search Trophy Rooms",
+                        subtitle: "Find games, bundles, and DLCs"
                     )
                 }
             }
+            .background(Theme.bg)
             .navigationTitle("Search")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $searchText, prompt: "Search games, users, platforms...")
@@ -151,49 +152,47 @@ private struct SearchResultsView: View {
                 ContentUnavailableView.search(text: query)
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 8) {
-                        if !gameItems.isEmpty {
-                            SearchSectionHeader(title: "Games")
-                            ForEach(gameItems) { item in
-                                NavigationLink(
-                                    destination: GameFamilyRouter(title: item.title)
-                                        .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
-                                ) {
-                                    SearchItemRow(item: item)
-                                }
-                                .matchedTransitionSource(id: item.id, in: zoomNamespace)
-                                .buttonStyle(.plain)
-                            }
+                    LazyVStack(alignment: .leading, spacing: 32) {
+                        resultSection("Games", gameItems) { item in
+                            GameFamilyRouter(title: item.title)
                         }
-                        if !bundleItems.isEmpty {
-                            SearchSectionHeader(title: "Bundles")
-                            ForEach(bundleItems) { item in
-                                NavigationLink(
-                                    destination: BundleDetailView(bundleId: item.id)
-                                        .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
-                                ) {
-                                    SearchItemRow(item: item)
-                                }
-                                .matchedTransitionSource(id: item.id, in: zoomNamespace)
-                                .buttonStyle(.plain)
-                            }
+                        resultSection("Bundles", bundleItems) { item in
+                            BundleDetailView(bundleId: item.id)
                         }
-                        if !dlcItems.isEmpty {
-                            SearchSectionHeader(title: "DLCs")
-                            ForEach(dlcItems) { item in
-                                NavigationLink(
-                                    destination: DLCDetailView(dlcId: item.id)
-                                        .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
-                                ) {
-                                    SearchItemRow(item: item)
-                                }
-                                .matchedTransitionSource(id: item.id, in: zoomNamespace)
-                                .buttonStyle(.plain)
-                            }
+                        resultSection("DLCs", dlcItems) { item in
+                            DLCDetailView(dlcId: item.id)
                         }
                     }
                     .padding(.horizontal)
-                    .padding(.top, 8)
+                    .padding(.vertical, 12)
+                }
+            }
+        }
+    }
+
+    /// A heading with its count on the same row, then hairline rows; nothing
+    /// when there are no items
+    @ViewBuilder
+    private func resultSection<Destination: View>(
+        _ title: String,
+        _ items: [GlobalSearchItem],
+        @ViewBuilder destination: @escaping (GlobalSearchItem) -> Destination
+    ) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                SearchSectionHeader(title: title, count: items.count)
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    if index > 0 {
+                        Hairline()
+                    }
+                    NavigationLink(
+                        destination: destination(item)
+                            .navigationTransition(.zoom(sourceID: item.id, in: zoomNamespace))
+                    ) {
+                        SearchItemRow(item: item)
+                    }
+                    .matchedTransitionSource(id: item.id, in: zoomNamespace)
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -202,40 +201,33 @@ private struct SearchResultsView: View {
 
 private struct SearchSectionHeader: View {
     let title: String
+    let count: Int
 
     var body: some View {
-        Text(title.uppercased())
-            .font(.footnote.weight(.semibold))
-            .foregroundStyle(.secondary)
-            .padding(.top, 12)
-            .padding(.bottom, 2)
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(title)
+                .font(Theme.display(22, relativeTo: .title2))
+                .foregroundStyle(Theme.text)
+            Text("\(count)")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(Theme.text3)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
 private struct SearchItemRow: View {
     let item: GlobalSearchItem
 
-    var iconName: String {
-        switch item.type {
-        case .GAME: return "gamecontroller.fill"
-        case .BUNDLE: return "shippingbox.fill"
-        case .DLC: return "puzzlepiece.extension.fill"
-        }
-    }
-
     var body: some View {
         HStack(spacing: 12) {
-            CachedImageFixed(
-                url: item.coverUrl,
-                width: 48,
-                height: 64,
-                cornerRadius: 6,
-                placeholderIcon: iconName
-            )
+            GameCoverCell(coverUrl: item.coverUrl, title: item.title)
+                .frame(width: 48)
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(.headline)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.leading)
                     .lineLimit(2)
 
@@ -245,7 +237,7 @@ private struct SearchItemRow: View {
                         if let typeLabel = item.typeLabel {
                             Text(typeLabel)
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.text2)
                         }
                         ForEach(slugs, id: \.self) { slug in
                             PlatformIcon(slug: slug, size: 16)
@@ -253,25 +245,22 @@ private struct SearchItemRow: View {
                         if let year = item.releaseYear {
                             Text(verbatim: "· \(year)")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.text2)
                         }
                     }
                 } else if let subtitle = item.subtitle {
                     Text(subtitle)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
                         .lineLimit(1)
                 }
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.right")
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
+                .foregroundStyle(Theme.text3)
         }
-        .padding(12)
-        .background(
-            Cabinet.card,
-            in: RoundedRectangle(cornerRadius: 12, style: .continuous)
-        )
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
     }
 }
