@@ -66,7 +66,7 @@ struct AdminDLCsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button("Add DLC", systemImage: "plus") { editing = .new }
-                    .disabled(data == nil)
+                    .disabled(data == nil || data?.id != game?.id)
             }
         }
         .task(id: game?.id) { await load() }
@@ -98,13 +98,17 @@ struct AdminDLCsView: View {
             data = nil
             return
         }
+        // Another game's DLC must not stay on screen (or take writes) while this one loads
+        if data?.id != game.id { data = nil }
         phase = .loading
         do {
             let answer: Answer = try await AdminAPI.read(AdminAPI.game, ["id": game.id])
+            guard game.id == self.game?.id else { return }
             data = answer.game
             phase = .ready
         } catch is CancellationError {
         } catch {
+            guard game.id == self.game?.id else { return }
             phase = .failed(error.localizedDescription)
         }
     }

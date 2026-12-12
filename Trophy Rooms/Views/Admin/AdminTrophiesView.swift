@@ -15,6 +15,8 @@ struct AdminTrophiesView: View {
     @State var game: AdminGamePickerSheet.Pick?
     @State var listId: String?
     @State private var lists: [AdminData.TrophyList] = []
+    /// The game `lists` belongs to; writes stay off until it matches `game`
+    @State private var listsGameId: String?
     @State private var phase = AdminPager<AdminData.Trophy>.Phase.ready
     @State private var editing: Target?
     @State private var deleting: AdminData.Trophy?
@@ -38,7 +40,8 @@ struct AdminTrophiesView: View {
     }
 
     private var list: AdminData.TrophyList? {
-        lists.first { $0.id == listId } ?? lists.first
+        guard listsGameId != nil, listsGameId == game?.id else { return nil }
+        return lists.first { $0.id == listId } ?? lists.first
     }
 
     var body: some View {
@@ -150,15 +153,24 @@ struct AdminTrophiesView: View {
     private func load() async {
         guard let game else {
             lists = []
+            listsGameId = nil
             return
+        }
+        // Another game's lists must not stay on screen (or take writes) while this one loads
+        if listsGameId != game.id {
+            lists = []
+            listsGameId = nil
         }
         if lists.isEmpty { phase = .loading }
         do {
             let answer: Answer = try await AdminAPI.read(AdminAPI.gameTrophies, ["id": game.id])
+            guard game.id == self.game?.id else { return }
             lists = answer.game?.achievementSets ?? []
+            listsGameId = game.id
             phase = .ready
         } catch is CancellationError {
         } catch {
+            guard game.id == self.game?.id else { return }
             phase = .failed(error.localizedDescription)
         }
     }
