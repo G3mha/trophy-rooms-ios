@@ -36,9 +36,9 @@ final class GameViewModel {
     private(set) var listsError: String?
     /// The viewer's trophy per release, as the lists and the ticks last gave it
     private var trophies: [String: Trophy] = [:]
-    /// A run or buylist write on its way
+    /// A buylist write on its way
     private(set) var isWriting = false
-    /// The last refused or failed run or buylist write, for the screen to show
+    /// The last refused or failed buylist write, for the screen to show
     var error: String?
     let runTick = RunTick()
 
@@ -172,14 +172,6 @@ final class GameViewModel {
         if moved { await loadHolders() }
     }
 
-    /// Starts a run of the selected release with a status, from "Add to library"
-    func addToLibrary(_ status: RunStatus) async {
-        isWriting = true
-        defer { isWriting = false }
-        await start(status)
-    }
-
-    @discardableResult
     private func start(_ status: RunStatus) async -> Run? {
         guard ticking, let release, let platformId = release.platform?.id,
               let run = await runTick.startRun(releaseId: release.id, platformId: platformId, status: status) else { return nil }
@@ -188,11 +180,21 @@ final class GameViewModel {
         return run
     }
 
-    func setStatus(_ status: RunStatus, of run: Run) async {
-        guard status != run.status,
-              let saved = await write(Self.updateRun, ["id": run.id, "input": ["status": status.rawValue]], \.updateRun, or: "Couldn't change the run's status.")?.run
-        else { return }
-        save(saved)
+    /// The run editor saved a run. A new one is picked, so ticks go to it.
+    func saved(_ run: Run) {
+        if !runs.contains(where: { $0.id == run.id }) { pickedRunId = run.id }
+        save(run)
+    }
+
+    /// The run editor deleted a run. The trophy it held may have moved to
+    /// another run of its release, or gone.
+    func deleted(runId: String, trophy: Trophy?) async {
+        guard let releaseId = runs.first(where: { $0.id == runId })?.release?.id else { return }
+        runs.removeAll { $0.id == runId }
+        if pickedRunId == runId { pickedRunId = nil }
+        let moved = trophy?.run?.id != trophies[releaseId]?.run?.id
+        trophies[releaseId] = trophy
+        if moved { await loadHolders() }
     }
 
     func addToBuylist() async {
@@ -334,16 +336,6 @@ final class GameViewModel {
     }
     """
 
-    private static let updateRun = """
-    mutation UpdateRunStatus($id: ID!, $input: UpdateRunInput!) {
-        updateRun(id: $id, input: $input) {
-            success
-            error { code message field }
-            run { \(Run.fields) }
-        }
-    }
-    """
-
     private static let addToBuylist = """
     mutation AddReleaseToBuylist($input: AddToBuylistInput!) {
         addToBuylist(input: $input) {
@@ -390,7 +382,6 @@ final class GameViewModel {
     }
 
     struct WriteResponse: Decodable {
-        let updateRun: RunMutationResult?
         let addToBuylist: BuylistWrite?
         let removeFromBuylist: BuylistWrite?
     }
@@ -401,5 +392,3 @@ protocol WriteResult {
     var success: Bool? { get }
     var error: MutationError? { get }
 }
-
-extension RunMutationResult: WriteResult {}

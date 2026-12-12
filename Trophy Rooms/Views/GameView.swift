@@ -6,6 +6,7 @@ import SwiftUI
 struct GameView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var model: GameViewModel
+    @State private var editor: EditorTarget?
 
     init(slug: String, releaseId: String? = nil, runId: String? = nil) {
         _model = State(initialValue: GameViewModel(slug: slug, releaseId: releaseId, runId: runId))
@@ -39,6 +40,22 @@ struct GameView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.runTick.error ?? model.error ?? "")
+        }
+        .sheet(item: $editor) { target in
+            if let run = target.run {
+                RunEditorSheet(run: run, onDone: apply)
+            } else {
+                RunEditorSheet(release: model.release, gameTitle: model.game?.title, runTick: model.runTick, onDone: apply)
+            }
+        }
+    }
+
+    private func apply(_ outcome: RunEditorSheet.Outcome) {
+        switch outcome {
+        case .saved(let run):
+            model.saved(run)
+        case .deleted(let runId, let trophy):
+            Task { await model.deleted(runId: runId, trophy: trophy) }
         }
     }
 
@@ -76,9 +93,9 @@ struct GameView: View {
                     PlatinumBlock(model: model, board: board, game: game)
                 }
 
-                // Without the viewer's runs, "Add to library" could start a second run
+                // Without the viewer's runs, "Start a run" could start a second one
                 if model.ticking, model.release != nil {
-                    YourPlay(model: model)
+                    YourPlay(model: model) { editor = EditorTarget(run: $0) }
                 }
 
                 if let copies = model.releaseCopies, !copies.isEmpty {
@@ -551,9 +568,17 @@ private struct Holders: View {
     }
 }
 
-/// The viewer's runs of the game, each with its status. Task 5's run editor replaces the status menu.
+/// What the run editor opens on: a run, or nil for a new run of the selected release
+private struct EditorTarget: Identifiable {
+    let run: Run?
+    var id: String { run?.id ?? "new" }
+}
+
+/// The viewer's runs of the game, each opening the run editor, and a new run
+/// of the selected release
 private struct YourPlay: View {
     let model: GameViewModel
+    let onEdit: (Run?) -> Void
 
     var body: some View {
         Block(label: "Your play") {
@@ -564,20 +589,12 @@ private struct YourPlay: View {
                 row(run)
             }
 
-            if model.run == nil {
-                Menu {
-                    ForEach(RunStatus.allCases, id: \.self) { status in
-                        Button(status.label, systemImage: status.icon) {
-                            Task { await model.addToLibrary(status) }
-                        }
-                    }
-                } label: {
-                    Label("Add to library", systemImage: "plus")
-                }
-                .menuStyle(.button)
-                .buttonStyle(.secondary)
-                .disabled(model.isWriting)
+            Button {
+                onEdit(nil)
+            } label: {
+                Label("Start a run", systemImage: "plus")
             }
+            .buttonStyle(.secondary)
         }
     }
 
@@ -588,6 +605,8 @@ private struct YourPlay: View {
             run.release?.edition?.name,
             ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil,
         ].compactMap { $0 }.joined(separator: " · ")
+        // "Playing · on PlayStation 5, backward compatible"
+        let line = [run.status?.label, Runs.playedOn(run)].compactMap { $0 }.joined(separator: " · ")
         // Only the selected release's trophy is loaded, and the Platinum block already dates the selected run's
         let trophyDate = run.id != model.run?.id && Runs.holdsTrophy(run, model.myTrophy)
             ? model.myTrophy?.earnedAt?.displayDate
@@ -598,6 +617,11 @@ private struct YourPlay: View {
                 Text(name)
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
+                if !line.isEmpty {
+                    Text(line)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.text2)
+                }
                 if let trophyDate {
                     Text("Trophy earned \(trophyDate)")
                         .font(.footnote)
@@ -605,20 +629,16 @@ private struct YourPlay: View {
                 }
             }
             Spacer(minLength: 8)
-            Picker(
-                "Status of \(name)",
-                selection: Binding(
-                    get: { run.status ?? .BACKLOG },
-                    set: { status in Task { await model.setStatus(status, of: run) } }
-                )
-            ) {
-                ForEach(RunStatus.allCases, id: \.self) { status in
-                    Label(status.label, systemImage: status.icon).tag(status)
-                }
+            Button {
+                onEdit(run)
+            } label: {
+                Image(systemName: "pencil")
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-            .pickerStyle(.menu)
-            .labelsHidden()
-            .disabled(model.isWriting)
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.text2)
+            .accessibilityLabel("Edit \(name)")
         }
         .frame(minHeight: 44)
     }
