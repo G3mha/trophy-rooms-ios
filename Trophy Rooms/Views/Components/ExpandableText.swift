@@ -21,7 +21,7 @@ struct ExpandableText: View {
     let content: String
     var lineLimit: Int = 4
     var font: Font = .body
-    var foregroundColor: Color = .secondary
+    var foregroundColor: Color = Theme.text2
 
     @State private var isExpanded = false
     @State private var isTruncated = false
@@ -47,7 +47,7 @@ struct ExpandableText: View {
                 Text("See more...")
                     .font(.subheadline)
                     .fontWeight(.medium)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(Theme.text)
                     .padding(.top, 4)
                     .onTapGesture {
                         Motion.animate(.easeInOut(duration: 0.25)) {
