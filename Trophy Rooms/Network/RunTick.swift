@@ -101,4 +101,5 @@ final class RunTick {
 struct RunMutationResponse: Decodable {
     let createRun: RunMutationResult?
     let setRunAchievement: RunMutationResult?
+    let updateRun: RunMutationResult?
 }
