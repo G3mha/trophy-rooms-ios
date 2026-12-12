@@ -14,6 +14,7 @@ enum AuthStep {
 struct AuthView: View {
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
     @State private var mode: AuthMode = .signIn
     @State private var step: AuthStep = .form
@@ -23,6 +24,7 @@ struct AuthView: View {
     private enum LoadingAction {
         case apple
         case google
+        case steam
         case credentials
     }
 
@@ -110,6 +112,14 @@ struct AuthView: View {
                 GoogleSignInButton(isLoading: loadingAction == .google) {
                     Task {
                         await handleGoogleSignIn()
+                    }
+                }
+                .disabled(isLoading)
+
+                // Steam Sign In
+                SteamSignInButton(isLoading: loadingAction == .steam) {
+                    Task {
+                        await handleSteamSignIn()
                     }
                 }
                 .disabled(isLoading)
@@ -443,6 +453,28 @@ struct AuthView: View {
 
         loadingAction = nil
     }
+
+    private func handleSteamSignIn() async {
+        loadingAction = .steam
+        errorMessage = nil
+
+        do {
+            try await authManager.signInWithSteam { url in
+                try await webAuthenticationSession.authenticate(
+                    using: url,
+                    callback: .customScheme(AuthManager.callbackURL.scheme ?? ""),
+                    additionalHeaderFields: [:]
+                )
+            }
+            dismiss()
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            // User closed the browser sheet - not an error
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        loadingAction = nil
+    }
 }
 
 // MARK: - Form pieces
@@ -586,6 +618,45 @@ struct GoogleSignInButton: View {
             .overlay(
                 RoundedRectangle(cornerRadius: 8)
                     .stroke(strokeColor, lineWidth: 1)
+            )
+        }
+        .disabled(isLoading)
+    }
+}
+
+// MARK: - Steam Sign In Button
+// Steam's dark blue with the white logo, same height and radius as the others.
+
+struct SteamSignInButton: View {
+    let isLoading: Bool
+    let action: () -> Void
+
+    private let fillColor = Color(red: 23 / 255, green: 26 / 255, blue: 33 / 255)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                if isLoading {
+                    ProgressView()
+                        .tint(.white)
+                } else {
+                    Image("SteamLogo")
+                        .resizable()
+                        .frame(width: 20, height: 20)
+
+                    Text("Continue with Steam")
+                        .font(.system(size: 14, weight: .medium))
+                }
+            }
+            .foregroundColor(.white)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(fillColor)
+            .cornerRadius(8)
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(Theme.lineStrong, lineWidth: 1)
             )
         }
         .disabled(isLoading)
