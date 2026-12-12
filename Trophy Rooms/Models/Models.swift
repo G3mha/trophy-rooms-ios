@@ -812,21 +812,6 @@ struct RegionCount: Codable {
     let count: Int
 }
 
-// MARK: - Game Progress Models
-
-struct GameProgress: Codable, Identifiable {
-    let gameFamilyId: String
-    let gameTitle: String
-    let gameCoverUrl: String?
-    let earnedCount: Int
-    let totalCount: Int
-    let percentComplete: Float
-    let hasTrophy: Bool
-    let trophyEarnedAt: String?
-    let lastActivityAt: String?
-
-    var id: String { gameFamilyId }
-}
 
 struct GameListResponse: Decodable {
     let games: GameConnection
@@ -913,16 +898,6 @@ struct GameFamiliesPage: Decodable {
     let totalPages: Int
 }
 
-struct UserStats: Decodable {
-    let totalTrophies: Int
-    let totalAchievements: Int
-    let totalGamesPlayed: Int
-}
-
-struct StatsResponse: Decodable {
-    let myStats: UserStats?
-}
-
 struct MutationResult: Decodable {
     let success: Bool
     let error: MutationError?
@@ -944,12 +919,6 @@ struct FastestCompletionsResponse: Decodable {
 
 struct ActivityResponse: Decodable {
     let activityFeed: [ActivityEntry]
-}
-
-// MARK: - Game Progress Response
-
-struct GameProgressResponse: Decodable {
-    let myGameProgress: [GameProgress]
 }
 
 // MARK: - Library Responses

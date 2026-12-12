@@ -1,9 +1,9 @@
 import SwiftUI
 
+/// The viewer's trophies and the runs they're working through
 struct TrophyRoomView: View {
     @EnvironmentObject private var authManager: AuthManager
-    @StateObject private var progressViewModel = GameProgressViewModel()
-    @StateObject private var statsViewModel = StatsViewModel()
+    @State private var model = TrophyRoomViewModel()
     @State private var showAuth = false
 
     var body: some View {
@@ -12,216 +12,202 @@ struct TrophyRoomView: View {
                 SignInPrompt(message: "Sign in to view your Trophy Room") {
                     showAuth = true
                 }
-            } else if progressViewModel.isLoading {
-                CabinetLoadingView("Loading your progress...")
-            } else if let error = progressViewModel.errorMessage {
-                Text("Error: \(error)")
-                    .foregroundColor(.red)
             } else {
-                ScrollView {
-                    VStack(spacing: 24) {
-                        // Stats Header
-                        if let stats = statsViewModel.stats {
-                            StatsHeader(stats: stats)
-                        }
-
-                        // Completed Games (Trophies)
-                        if !progressViewModel.completedGames.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    Image(systemName: "trophy.fill")
-                                        .foregroundColor(Color.accentColor)
-                                    Text("Completed Games")
-                                        .font(.title2)
-                                        .fontWeight(.bold)
-                                    Spacer()
-                                    Text("\(progressViewModel.completedGames.count)")
-                                        .font(.headline)
-                                        .foregroundColor(.secondary)
-                                }
-
-                                ForEach(progressViewModel.completedGames) { progress in
-                                    // catalog-port: replaced in Task 7
-                                    NavigationLink(destination: NotPortedView(title: progress.gameTitle)) {
-                                        CompletedGameCard(progress: progress)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-
-                        // In Progress Games
-                        if !progressViewModel.inProgressGames.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                HStack {
-                                    Image(systemName: "hourglass")
-                                        .foregroundColor(.blue)
-                                    Text("In Progress")
-                                        .font(.title2)
-                                        .fontWeight(.bold)
-                                    Spacer()
-                                    Text("\(progressViewModel.inProgressGames.count)")
-                                        .font(.headline)
-                                        .foregroundColor(.secondary)
-                                }
-
-                                ForEach(progressViewModel.inProgressGames) { progress in
-                                    // catalog-port: replaced in Task 7
-                                    NavigationLink(destination: NotPortedView(title: progress.gameTitle)) {
-                                        GameProgressCard(progress: progress)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-
-                        // Empty state
-                        if progressViewModel.completedGames.isEmpty && progressViewModel.inProgressGames.isEmpty {
-                            CabinetEmptyState(
-                                title: "No progress yet",
-                                message: "Start earning trophies to track your progress!"
-                            )
-                            .padding(.vertical, 24)
-                        }
-                    }
-                    .padding()
+                switch model.phase {
+                case .loading:
+                    CabinetLoadingView("Loading your trophies", layout: .rows)
+                case .failed(let message):
+                    ErrorStateView(message) { Task { await model.load() } }
+                case .loaded:
+                    content
                 }
-                .contentMargins(.bottom, 100, for: .scrollContent)
-                .ignoresSafeArea(edges: .bottom)
             }
         }
+        .background(Theme.bg)
         .navigationBar(title: "Trophy Room")
         .sheet(isPresented: $showAuth) {
             AuthView()
         }
-        .task {
+        .task(id: authManager.userId) {
             if authManager.isSignedIn {
-                await progressViewModel.fetchGameProgress()
-                await statsViewModel.fetchStats()
+                await model.load()
             }
         }
-        .onChange(of: authManager.userId) {
-            if authManager.isSignedIn {
-                Task {
-                    await progressViewModel.fetchGameProgress()
-                    await statsViewModel.fetchStats()
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        let inProgress = model.inProgress
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                FlowLayout(spacing: 28) {
+                    Stat(value: model.totals?.trophyCount ?? 0, label: "Platinums")
+                    Stat(value: model.totals?.achievementCount ?? 0, label: "Trophies")
+                    Stat(value: model.totals?.gamesPlayedCount ?? 0, label: "Games")
+                }
+
+                if model.trophies.isEmpty && inProgress.isEmpty {
+                    EmptyStateView(
+                        icon: "trophy",
+                        title: "No progress yet",
+                        subtitle: "Tick a trophy on a game and it shows up here."
+                    )
+                }
+
+                if !model.trophies.isEmpty {
+                    TrophySection("Platinums", count: model.trophies.count) {
+                        ForEach(Array(model.trophies.enumerated()), id: \.element.id) { index, trophy in
+                            if index > 0 {
+                                Hairline()
+                            }
+                            PlatinumRow(trophy: trophy)
+                        }
+                    }
+                }
+
+                if !inProgress.isEmpty {
+                    TrophySection("In progress", count: inProgress.count) {
+                        ForEach(Array(inProgress.enumerated()), id: \.element.id) { index, run in
+                            if index > 0 {
+                                Hairline()
+                            }
+                            RunRow(run: run, runsOfRelease: Runs.of(model.runs, releaseId: run.release?.id))
+                        }
+                    }
                 }
             }
+            .padding()
         }
+        .contentMargins(.bottom, 100, for: .scrollContent)
+        .refreshable { await model.load() }
     }
 }
 
-private struct StatsHeader: View {
-    let stats: UserStats
-
-    var body: some View {
-        HStack(spacing: 16) {
-            TrophyRoomStatCard(title: "Platinums", value: stats.totalTrophies, icon: "trophy.fill", color: Color.accentColor)
-            TrophyRoomStatCard(title: "Trophies", value: stats.totalAchievements, icon: "star.fill", color: Cabinet.Tint.amber)
-            TrophyRoomStatCard(title: "Games", value: stats.totalGamesPlayed, icon: "gamecontroller.fill", color: Cabinet.Tint.info)
-        }
-    }
-}
-
-private struct TrophyRoomStatCard: View {
-    let title: String
+/// A big number over its label
+private struct Stat: View {
     let value: Int
-    let icon: String
-    let color: Color
+    let label: String
 
     var body: some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(color)
+        VStack(alignment: .leading, spacing: 2) {
             Text("\(value)")
-                .font(.title)
-                .fontWeight(.bold)
-            Text(title)
-                .font(.caption)
-                .foregroundColor(.secondary)
+                .font(Theme.display(28, relativeTo: .title).monospacedDigit())
+                .foregroundStyle(Theme.text)
+            Text(label)
+                .font(.footnote)
+                .foregroundStyle(Theme.text3)
         }
-        .frame(maxWidth: .infinity)
-        .padding()
-        .background(Cabinet.card)
-        .cornerRadius(12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(value) \(label)")
     }
 }
 
-private struct CompletedGameCard: View {
-    let progress: GameProgress
+/// A heading with its count on the same line, over rows
+private struct TrophySection<Content: View>: View {
+    let title: String
+    let count: Int
+    @ViewBuilder let content: Content
+
+    init(_ title: String, count: Int, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.count = count
+        self.content = content()
+    }
 
     var body: some View {
-        HStack(spacing: 12) {
-            RemoteImage(url: progress.gameCoverUrl, contentMode: .fit, icon: nil)
-                .frame(width: 50, height: 70)
-                .cornerRadius(8)
-
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(progress.gameTitle)
-                        .font(.headline)
-                        .foregroundColor(.primary)
-                    Spacer()
-                    Image(systemName: "trophy.fill")
-                        .foregroundColor(Color.accentColor)
-                }
-                Label("\(progress.earnedCount)/\(progress.totalCount)", systemImage: "trophy.fill")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
-                    .accessibilityLabel("\(progress.earnedCount) of \(progress.totalCount) trophies")
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .font(Theme.display(22, relativeTo: .title2))
+                    .foregroundStyle(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
+                Text("\(count)")
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(Theme.text3)
             }
+            .padding(.bottom, 6)
+            content
         }
-        .padding()
-        .background(Cabinet.card)
-        .cornerRadius(12)
     }
 }
 
-private struct GameProgressCard: View {
-    let progress: GameProgress
-
-    var progressColor: Color {
-        if progress.percentComplete >= 0.75 {
-            return .green
-        } else if progress.percentComplete >= 0.5 {
-            return .orange
-        } else {
-            return .blue
-        }
-    }
+/// A game's cover, name and platform, as every row here starts
+private struct GameLine: View {
+    let game: GameRef?
+    let coverUrl: String?
+    let line: String
+    let detail: String?
 
     var body: some View {
         HStack(spacing: 12) {
-            RemoteImage(url: progress.gameCoverUrl, contentMode: .fit, icon: nil)
-                .frame(width: 50, height: 70)
-                .cornerRadius(8)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(progress.gameTitle)
-                    .font(.headline)
-                    .foregroundColor(.primary)
-
-                ProgressBar(
-                    progress: progress.percentComplete,
-                    foregroundColor: progressColor,
-                    label: "Trophies earned"
-                )
-
-                HStack {
-                    Text("\(progress.earnedCount)/\(progress.totalCount)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                    Spacer()
-                    Text("\(Int(progress.percentComplete * 100))%")
-                        .font(.caption)
-                        .fontWeight(.semibold)
-                        .foregroundColor(progressColor)
+            GameCoverCell(coverUrl: coverUrl ?? game?.coverUrl, title: game?.title ?? "")
+                .frame(width: 48)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(game?.title ?? "")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.text)
+                    .lineLimit(2)
+                Text(line)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.text2)
+                if let detail {
+                    Text(detail)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(Theme.text3)
                 }
             }
+            Spacer(minLength: 0)
         }
-        .padding()
-        .background(Cabinet.card)
-        .cornerRadius(12)
+        .padding(.vertical, 10)
+        .contentShape(Rectangle())
+    }
+}
+
+private struct PlatinumRow: View {
+    let trophy: Trophy
+
+    var body: some View {
+        let game = trophy.release?.edition?.game
+        let line = [trophy.release?.platform?.name, trophy.earnedAt?.displayDate.map { "Earned \($0)" }]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+        row(game: game, line: line)
+    }
+
+    @ViewBuilder
+    private func row(game: GameRef?, line: String) -> some View {
+        if let slug = game?.slug {
+            NavigationLink(value: Route.game(slug: slug, releaseId: trophy.release?.id, runId: trophy.run?.id)) {
+                GameLine(game: game, coverUrl: nil, line: line, detail: nil)
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+private struct RunRow: View {
+    let run: Run
+    let runsOfRelease: [Run]
+
+    var body: some View {
+        let game = run.release?.edition?.game
+        let name = [
+            run.release?.platform?.name,
+            runsOfRelease.count > 1 ? Runs.label(run, among: runsOfRelease) : nil,
+        ].compactMap { $0 }.joined(separator: " · ")
+        let ticked = run.progress?.ticked ?? 0
+        let total = run.progress?.total ?? 0
+        if let slug = game?.slug {
+            NavigationLink(value: Route.game(slug: slug, releaseId: run.release?.id, runId: run.id)) {
+                VStack(alignment: .leading, spacing: 0) {
+                    GameLine(game: game, coverUrl: run.release?.coverUrl, line: name, detail: total > 0 ? "\(ticked) / \(total)" : "\(ticked)")
+                    ProgressBar(progress: Float(TrophyRoomRows.fraction(run)))
+                        .padding(.bottom, 10)
+                        .accessibilityHidden(true)
+                }
+            }
+            .buttonStyle(.plain)
+        }
     }
 }
