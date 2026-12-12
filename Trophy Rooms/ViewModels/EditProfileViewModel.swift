@@ -17,6 +17,8 @@ final class EditProfileViewModel: ObservableObject {
     @Published var handles: [SocialNetwork: String] = [:]
     @Published var lists: [ShowcaseList: [ProfileGame]] = [:]
     @Published var candidates: [ShowcaseList: [ProfileGame]] = [:]
+    /// Lists whose candidates didn't load, so the picker offers a retry, not "nothing to add"
+    @Published var candidatesFailed: Set<ShowcaseList> = []
     @Published var avatarUrl: String?
 
     @Published var isLoading = true
@@ -86,15 +88,8 @@ final class EditProfileViewModel: ObservableObject {
             me { id name \(ProfileDetails.fields) }
         }
         """
-        // The candidates come from the viewer's trophies and copies; a list that fails to load stays empty
-        let copiesQuery = """
-        query ShowcaseCopies {
-            myCollection { id product { id releases { id edition { id game { id slug title coverUrl } } } } }
-        }
-        """
         do {
-            async let trophies = try? TrophyFeed.mine()
-            async let copies: CopiesResponse? = try? NetworkService.shared.fetch(query: copiesQuery)
+            async let candidatesLoaded: Void = loadCandidates()
             let response: LoadResponse = try await NetworkService.shared.fetch(query: query)
             guard let me = response.me else {
                 loadError = "Sign in to edit your profile."
@@ -112,10 +107,7 @@ final class EditProfileViewModel: ObservableObject {
                 uniquingKeysWith: { first, _ in first }
             )
             lists = Dictionary(uniqueKeysWithValues: ShowcaseList.allCases.map { ($0, me.details.games(for: $0)) })
-            candidates = [
-                .platinums: ShowcaseCandidates.platinums(trophies: await trophies ?? []),
-                .collection: ShowcaseCandidates.collection(copies: await copies?.myCollection ?? []),
-            ]
+            await candidatesLoaded
             savedSnapshot = snapshot
         } catch is CancellationError {
             return
@@ -123,6 +115,23 @@ final class EditProfileViewModel: ObservableObject {
             loadError = error.localizedDescription
         }
         isLoading = false
+    }
+
+    /// The Platinums and collection lists' candidates, from the viewer's trophies and copies
+    func loadCandidates() async {
+        let copiesQuery = """
+        query ShowcaseCopies {
+            myCollection { id product { id releases { id edition { id game { id slug title coverUrl } } } } }
+        }
+        """
+        async let trophies = try? TrophyFeed.mine()
+        async let copies: CopiesResponse? = try? NetworkService.shared.fetch(query: copiesQuery)
+        let (trophyList, copiesResponse) = await (trophies, copies)
+        candidates = [
+            .platinums: ShowcaseCandidates.platinums(trophies: trophyList ?? []),
+            .collection: ShowcaseCandidates.collection(copies: copiesResponse?.myCollection ?? []),
+        ]
+        candidatesFailed = Set([trophyList == nil ? ShowcaseList.platinums : nil, copiesResponse == nil ? .collection : nil].compactMap { $0 })
     }
 
     /// Catalog search for the all-time list, which takes any game

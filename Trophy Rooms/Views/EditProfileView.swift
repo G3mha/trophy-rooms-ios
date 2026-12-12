@@ -260,6 +260,8 @@ private struct ShowcaseGamePicker: View {
             .overlay {
                 if searching {
                     ProgressView()
+                } else if shown.isEmpty, viewModel.candidatesFailed.contains(list) {
+                    ErrorStateView("Couldn't load your games.") { Task { await viewModel.loadCandidates() } }
                 } else if shown.isEmpty {
                     if list == .allTime && search.trimmingCharacters(in: .whitespaces).isEmpty {
                         EmptyStateView(icon: "magnifyingglass", title: "Search for a game")
