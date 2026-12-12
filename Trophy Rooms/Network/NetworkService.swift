@@ -101,6 +101,10 @@ class NetworkService {
 
             return data
         } catch let decodingError as DecodingError {
+            // A resolver that threw leaves its field null, which fails to decode: the server's message says why
+            if let message = (try? JSONDecoder().decode(GraphQLErrorsOnly.self, from: responseData))?.errors?.first?.message {
+                throw NSError(domain: "GraphQL", code: 0, userInfo: [NSLocalizedDescriptionKey: message])
+            }
             // Provide detailed decoding error information
             let errorMessage: String
             switch decodingError {
@@ -128,6 +132,11 @@ struct GraphQLResponse<T: Decodable>: Decodable {
 
 struct GraphQLError: Decodable {
     let message: String
+}
+
+/// A response read for its errors alone, when its data didn't decode
+struct GraphQLErrorsOnly: Decodable {
+    let errors: [GraphQLError]?
 }
 
 // Helper to add timeout to async operations
