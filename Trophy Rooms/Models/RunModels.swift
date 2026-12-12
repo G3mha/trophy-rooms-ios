@@ -66,6 +66,18 @@ enum RunStatus: String, Codable, CaseIterable {
     case PAUSED
     case COMPLETED
     case DROPPED
+
+    var label: String { rawValue.capitalized }
+
+    var icon: String {
+        switch self {
+        case .BACKLOG: return "tray"
+        case .PLAYING: return "play.circle"
+        case .PAUSED: return "pause.circle"
+        case .COMPLETED: return "checkmark.circle"
+        case .DROPPED: return "xmark.circle"
+        }
+    }
 }
 
 enum PlayMethod: String, Codable, CaseIterable {

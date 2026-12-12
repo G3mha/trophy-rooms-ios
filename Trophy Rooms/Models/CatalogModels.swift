@@ -104,6 +104,16 @@ enum ProductFormat: String, Codable, CaseIterable {
     case DIGITAL
     case DISC
     case DOWNLOAD_CODE
+
+    var label: String {
+        switch self {
+        case .CARD: return "Game card"
+        case .CARTRIDGE: return "Cartridge"
+        case .DIGITAL: return "Digital"
+        case .DISC: return "Disc"
+        case .DOWNLOAD_CODE: return "Download code"
+        }
+    }
 }
 
 enum Region: String, Codable, CaseIterable {
@@ -116,6 +126,21 @@ enum Region: String, Codable, CaseIterable {
     case KOREA
     case WORLDWIDE
     case OTHER
+
+    var label: String {
+        switch self {
+        case .NORTH_AMERICA: return "North America"
+        case .OTHER: return "Other region"
+        default: return rawValue.capitalized
+        }
+    }
+}
+
+extension Product {
+    /// "Cartridge · Europe · Nintendo Selects", as the web shows a product
+    var line: String {
+        [format?.label, region?.label, variant].compactMap { $0 }.joined(separator: " · ")
+    }
 }
 
 /// DLC.releases, achievementSets and soldForReleases are non-null lists, so they
