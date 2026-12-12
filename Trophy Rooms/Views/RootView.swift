@@ -65,7 +65,6 @@ struct RootView: View {
         // Sidebar on iPad, floating tab bar on iPhone
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
-        .environmentObject(adminViewModel)
         .task {
             await adminViewModel.checkAdminStatus()
         }
@@ -79,6 +78,8 @@ struct RootView: View {
                 AdminDashboardView()
             }
         }
+        // Last, so the dashboard sheet (and the Game screens it pushes) has it too
+        .environmentObject(adminViewModel)
     }
 }
 
