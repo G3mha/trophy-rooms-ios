@@ -381,21 +381,39 @@ struct FastestCompletionEntry: Codable, Identifiable {
 
 // MARK: - Activity Models
 
+/// One feed entry. `type` is the API's "RUN" or "TROPHY" (a Platinum). The
+/// computed properties are the names ActivityFeedRow reads: a run's line is its
+/// status, and it has no tier.
 struct ActivityEntry: Codable, Identifiable {
     let id: String
     let type: String
     let userId: String
     let userName: String?
-    let achievementId: String?
-    let achievementTitle: String?
-    let achievementTier: AchievementTier?
-    let gameFamilyId: String?
+    let gameSlug: String?
+    /// The schema allows null; the row reads a String, so a missing title becomes "a game"
     let gameTitle: String
-    let platformName: String?
-    let platformSlug: String?
-    let earnedAt: String
+    let releaseId: String?
+    let runStatus: String?
+    let happenedAt: String?
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        type = try c.decode(String.self, forKey: .type)
+        userId = try c.decode(String.self, forKey: .userId)
+        userName = try c.decodeIfPresent(String.self, forKey: .userName)
+        gameSlug = try c.decodeIfPresent(String.self, forKey: .gameSlug)
+        gameTitle = try c.decodeIfPresent(String.self, forKey: .gameTitle) ?? "a game"
+        releaseId = try c.decodeIfPresent(String.self, forKey: .releaseId)
+        runStatus = try c.decodeIfPresent(String.self, forKey: .runStatus)
+        happenedAt = try c.decodeIfPresent(String.self, forKey: .happenedAt)
+    }
 
     var displayName: String { playerDisplayName(userName, id: userId) }
+
+    var earnedAt: String { happenedAt ?? "" }
+    var achievementTitle: String? { runStatus == "COMPLETED" ? "Completed" : "Started playing" }
+    var achievementTier: AchievementTier? { nil }
 }
 
 // MARK: - Buylist Models
@@ -2023,8 +2041,9 @@ struct ClonedGameRef: Decodable {
 
 enum SearchResultType: String, Codable {
     case GAME
-    case BUNDLE
+    case RELEASE
     case DLC
+    case PRODUCT
 }
 
 struct GlobalSearchItem: Identifiable, Decodable {
@@ -2033,25 +2052,36 @@ struct GlobalSearchItem: Identifiable, Decodable {
     let title: String
     let coverUrl: String?
     let subtitle: String?
-    let typeLabel: String?
+    /// The game a GAME, RELEASE or DLC hit belongs to
+    let gameSlug: String?
     let platformSlugs: [String]?
     let releaseYear: Int?
+
+    var typeLabel: String? {
+        switch type {
+        case .GAME: return nil
+        case .RELEASE: return "Edition"
+        case .DLC: return "DLC"
+        case .PRODUCT: return "Product"
+        }
+    }
+
+    /// Where a hit opens. A GAME or RELEASE hit with no slug has nowhere to go.
+    var route: Route? {
+        switch type {
+        case .GAME: return gameSlug.map { .game(slug: $0) }
+        case .RELEASE: return gameSlug.map { .game(slug: $0, releaseId: id) }
+        case .DLC: return .dlc(id: id)
+        case .PRODUCT: return .product(id: id)
+        }
+    }
 }
 
 struct GlobalSearchResults: Decodable {
     let items: [GlobalSearchItem]
-    let gameCount: Int
-    let bundleCount: Int
-    let dlcCount: Int
     let totalCount: Int
 
-    static let empty = GlobalSearchResults(
-        items: [],
-        gameCount: 0,
-        bundleCount: 0,
-        dlcCount: 0,
-        totalCount: 0
-    )
+    static let empty = GlobalSearchResults(items: [], totalCount: 0)
 }
 
 struct GlobalSearchResponse: Decodable {

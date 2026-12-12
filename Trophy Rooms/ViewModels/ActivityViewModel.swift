@@ -3,7 +3,7 @@ import Combine
 
 enum ActivityFilter: String, CaseIterable, Identifiable {
     case all
-    case achievements
+    case runs
     case trophies
 
     var id: String { rawValue }
@@ -11,16 +11,8 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .all: return "All"
-        case .achievements: return "Trophies"
+        case .runs: return "Runs"
         case .trophies: return "Platinums"
-        }
-    }
-
-    var graphqlValue: String? {
-        switch self {
-        case .all: return nil
-        case .achievements: return "ACHIEVEMENT"
-        case .trophies: return "TROPHY"
         }
     }
 }
@@ -37,10 +29,10 @@ class ActivityViewModel: ObservableObject {
         switch selectedFilter {
         case .all:
             return allActivities
-        case .achievements:
-            return allActivities.filter { $0.type == "achievement" }
+        case .runs:
+            return allActivities.filter { $0.type.lowercased() == "run" }
         case .trophies:
-            return allActivities.filter { $0.type == "trophy" }
+            return allActivities.filter { $0.type.lowercased() == "trophy" }
         }
     }
 
@@ -57,14 +49,11 @@ class ActivityViewModel: ObservableObject {
                 type
                 userId
                 userName
-                achievementId
-                achievementTitle
-                achievementTier
-                gameId
+                gameSlug
                 gameTitle
-                platformName
-                platformSlug
-                earnedAt
+                releaseId
+                runStatus
+                happenedAt
             }
         }
         """

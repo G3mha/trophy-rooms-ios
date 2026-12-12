@@ -7,21 +7,11 @@ class GlobalSearchViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private var searchTask: Task<Void, Never>?
+    /// The newest query; a slower, older response must not replace its results
+    private var latestQuery = ""
 
     var items: [GlobalSearchItem] {
         results?.items ?? []
-    }
-
-    var gameCount: Int {
-        results?.gameCount ?? 0
-    }
-
-    var bundleCount: Int {
-        results?.bundleCount ?? 0
-    }
-
-    var dlcCount: Int {
-        results?.dlcCount ?? 0
     }
 
     var hasResults: Bool {
@@ -33,6 +23,7 @@ class GlobalSearchViewModel: ObservableObject {
         searchTask?.cancel()
 
         let trimmedQuery = query.trimmingCharacters(in: .whitespaces)
+        latestQuery = trimmedQuery
 
         // Clear results if query is too short
         if trimmedQuery.count < 2 {
@@ -57,13 +48,10 @@ class GlobalSearchViewModel: ObservableObject {
                     title
                     coverUrl
                     subtitle
-                    typeLabel
+                    gameSlug
                     platformSlugs
                     releaseYear
                 }
-                gameCount
-                bundleCount
-                dlcCount
                 totalCount
             }
         }
@@ -75,12 +63,15 @@ class GlobalSearchViewModel: ObservableObject {
                 variables: ["query": trimmedQuery, "limit": 30]
             )
             DispatchQueue.main.async {
+                guard trimmedQuery == self.latestQuery else { return }
                 self.results = response.globalSearch ?? .empty
                 self.isLoading = false
                 self.errorMessage = nil
             }
         } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled { return }
             DispatchQueue.main.async {
+                guard trimmedQuery == self.latestQuery else { return }
                 self.results = .empty
                 self.errorMessage = error.localizedDescription
                 self.isLoading = false
@@ -90,6 +81,7 @@ class GlobalSearchViewModel: ObservableObject {
 
     func clearResults() {
         searchTask?.cancel()
+        latestQuery = ""
         results = nil
         isLoading = false
         errorMessage = nil
