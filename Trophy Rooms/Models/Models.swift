@@ -923,11 +923,6 @@ struct StatsResponse: Decodable {
     let myStats: UserStats?
 }
 
-struct SimpleMutationResponse: Decodable {
-    let markAchievementComplete: MutationResult?
-    let unmarkAchievementComplete: MutationResult?
-}
-
 struct MutationResult: Decodable {
     let success: Bool
     let error: MutationError?
@@ -1168,57 +1163,6 @@ struct DLCsResponse: Decodable {
 
 struct DLCResponse: Decodable {
     let dlc: DLC?
-}
-
-// MARK: - DLC Detail (for DLCDetailView)
-
-struct DLCDetail: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let slug: String
-    let type: DLCType
-    let description: String?
-    let coverUrl: String?
-    let effectiveCoverUrl: String?
-    let releaseDate: String?
-    let price: Double?
-    let isOwned: Bool?
-    let gameFamily: GameFamilyRef?
-    let platforms: [Platform]?
-    let achievementSets: [AchievementSet]?
-    let bundles: [DLCBundleRef]?
-}
-
-extension DLCDetail {
-    func replacingAchievement(_ updatedAchievement: Achievement) -> DLCDetail {
-        DLCDetail(
-            id: id,
-            name: name,
-            slug: slug,
-            type: type,
-            description: description,
-            coverUrl: coverUrl,
-            effectiveCoverUrl: effectiveCoverUrl,
-            releaseDate: releaseDate,
-            price: price,
-            isOwned: isOwned,
-            gameFamily: gameFamily,
-            platforms: platforms,
-            achievementSets: achievementSets?.map { $0.replacingAchievement(updatedAchievement) },
-            bundles: bundles
-        )
-    }
-}
-
-struct DLCBundleRef: Identifiable, Decodable {
-    let id: String
-    let name: String
-    let type: BundleType
-    let coverUrl: String?
-}
-
-struct DLCDetailResponse: Decodable {
-    let dlc: DLCDetail?
 }
 
 struct CreateDLCResponse: Decodable {
