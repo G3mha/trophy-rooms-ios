@@ -283,7 +283,7 @@ private struct GamesGridTab: View {
                                     if activeFilterCount > 0 {
                                         Text("\(activeFilterCount)")
                                             .font(.caption2.weight(.bold))
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(Theme.bg)
                                             .frame(minWidth: 16, minHeight: 16)
                                             .background(Circle().fill(Color.accentColor))
                                     }

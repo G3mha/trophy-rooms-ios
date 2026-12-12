@@ -309,7 +309,7 @@ struct DurationPicker: View {
                                 .font(.subheadline.weight(minutes == preset ? .semibold : .regular))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 7)
-                                .foregroundStyle(minutes == preset ? Color.white : .primary)
+                                .foregroundStyle(minutes == preset ? Theme.bg : .primary)
                                 .background(
                                     minutes == preset
                                         ? AnyShapeStyle(Color.accentColor)
