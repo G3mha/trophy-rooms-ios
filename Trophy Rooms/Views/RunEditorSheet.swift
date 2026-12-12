@@ -64,9 +64,10 @@ struct RunDraft {
         copyId = nil
     }
 
-    /// A game starts on its first release
+    /// A game starts on its first release out, as the Game screen does
     mutating func pick(game releases: [Release]) {
-        pick(release: releases.first)
+        let defaultIds = Set(releases.filter { $0.edition?.isDefault == true }.map(\.id))
+        pick(release: Runs.firstReleased(releases, defaultIds: defaultIds))
     }
 
     /// Any device can be picked; the method follows it
@@ -324,7 +325,8 @@ final class RunEditorModel {
                     releases {
                         id
                         platform { id name slug }
-                        edition { id name }
+                        edition { id name isDefault }
+                        releaseDates { date region }
                     }
                 }
             }

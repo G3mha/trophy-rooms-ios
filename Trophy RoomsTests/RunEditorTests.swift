@@ -48,6 +48,18 @@ struct RunEditorTests {
         #expect(draft.notes == "Chapter 3")
     }
 
+    @Test func aPickedGameOpensOnItsFirstReleaseOutLikeTheGameScreen() throws {
+        var draft = RunDraft(release: nil)
+        let releases: [Release] = try decode(#"""
+        [
+            { "id": "remaster", "platform": { "id": "ps4", "name": "PS4" }, "releaseDates": [{ "date": "2015-01-01T00:00:00.000Z" }] },
+            { "id": "original", "platform": { "id": "ps3", "name": "PS3" }, "releaseDates": [{ "date": "2011-01-01T00:00:00.000Z" }] }
+        ]
+        """#)
+        draft.pick(game: releases)
+        #expect(draft.release?.id == "original")
+    }
+
     @Test func anotherGameStartsOverFromItsFirstRelease() throws {
         var draft = RunDraft(release: nil)
         #expect(draft.deviceId == nil)
