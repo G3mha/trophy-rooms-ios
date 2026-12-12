@@ -7,6 +7,7 @@ struct GameView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var model: GameViewModel
     @State private var editor: EditorTarget?
+    @State private var hasAppeared = false
 
     init(slug: String, releaseId: String? = nil, runId: String? = nil) {
         _model = State(initialValue: GameViewModel(slug: slug, releaseId: releaseId, runId: runId))
@@ -35,6 +36,13 @@ struct GameView: View {
             if case .loading = model.phase {
                 await model.load(signedIn: authManager.isSignedIn)
             }
+        }
+        // Back from a pushed screen: a DLC tick may have moved this game's trophy line
+        .onAppear {
+            if hasAppeared, case .loaded = model.phase {
+                Task { await refresh() }
+            }
+            hasAppeared = true
         }
         .alert("Something went wrong", isPresented: showsError) {
             Button("OK", role: .cancel) {}
