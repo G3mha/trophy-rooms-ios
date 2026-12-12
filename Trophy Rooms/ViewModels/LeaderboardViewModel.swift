@@ -129,7 +129,10 @@ class LeaderboardViewModel: ObservableObject {
                 userId
                 userName
                 gameId
+                gameSlug
                 gameTitle
+                platformName
+                releaseId
                 completionTimeHours
                 completedAt
             }

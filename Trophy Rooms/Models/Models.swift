@@ -371,7 +371,10 @@ struct FastestCompletionEntry: Codable, Identifiable {
     let userId: String
     let userName: String?
     let gameId: String
+    let gameSlug: String?
     let gameTitle: String
+    let platformName: String?
+    let releaseId: String?
     let completionTimeHours: Float
     let completedAt: String
 
