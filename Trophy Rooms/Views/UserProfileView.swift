@@ -69,9 +69,9 @@ struct UserProfileView: View {
         ) {
             Button("Block", role: .destructive) { Task { await setBlocked(true) } }
         } message: {
-            Text("You won't see each other's profiles or activity.")
+            Text("You won’t see each other’s profiles or activity.")
         }
-        .alert("Couldn't do that", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
+        .alert("Couldn’t do that", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(actionError ?? "")
