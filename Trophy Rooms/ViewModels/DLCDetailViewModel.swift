@@ -146,9 +146,10 @@ final class DLCDetailViewModel {
         }
     }
 
-    /// Which of the selected release's lists gate its trophy, and the viewer's trophy for it
-    func loadRelease() async {
-        guard let id = releaseId, loadedFor != id || listsError != nil else { return }
+    /// Which of the selected release's lists gate its trophy, and the viewer's trophy for it.
+    /// `again` reloads a release already loaded, for pull to refresh.
+    func loadRelease(again: Bool = false) async {
+        guard let id = releaseId, again || loadedFor != id || listsError != nil else { return }
         listsError = nil
         gatingIds = nil
         do {

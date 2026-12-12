@@ -57,7 +57,7 @@ struct DLCDetailView: View {
 
     private func refresh() async {
         await model.load(signedIn: authManager.isSignedIn)
-        await model.loadRelease()
+        await model.loadRelease(again: true)
     }
 
     private func page(_ dlc: DLCPage) -> some View {
