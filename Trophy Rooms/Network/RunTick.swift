@@ -36,19 +36,21 @@ final class RunTick {
         return (run, result.trophy)
     }
 
-    /// Starts a run of a release on its own platform, played natively. One
-    /// start per release at a time: a call while one is on its way gets the
-    /// same run. Returns nil when the start failed.
+    /// Starts a run of a release on its own platform, played natively, unless
+    /// `fields` (the run editor's createRun input) say otherwise. One start per
+    /// release at a time: a call while one is on its way gets the same run,
+    /// without its own status or fields. Returns nil when the start failed.
     ///
     /// The guard lives on this RunTick and clears once the start lands, so a
     /// screen shares one instance for all its starts, and saves the returned run
     /// before it ticks again: a start after that is a new run.
-    func startRun(releaseId: String, platformId: String, status: RunStatus = .PLAYING) async -> Run? {
+    func startRun(releaseId: String, platformId: String?, status: RunStatus = .PLAYING, fields: [String: Any] = [:]) async -> Run? {
         if let inFlight = starting[releaseId] { return await inFlight.value }
-        let input: [String: Any] = [
-            "releaseId": releaseId, "deviceId": platformId,
+        var input: [String: Any] = [
+            "releaseId": releaseId, "deviceId": platformId ?? NSNull(),
             "method": PlayMethod.NATIVE.rawValue, "status": status.rawValue,
         ]
+        input.merge(fields) { _, picked in picked }
         let start = Task { await write(Self.createRun, ["input": input], \.createRun, or: "Couldn't start a run.")?.run }
         starting[releaseId] = start
         defer { starting[releaseId] = nil }
