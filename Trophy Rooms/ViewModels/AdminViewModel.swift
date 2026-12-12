@@ -12,6 +12,7 @@ class AdminViewModel: ObservableObject {
     @Published var currentUser: CurrentUser?
     @Published var isLoading = false
     @Published var errorMessage: String?
+    @Published var openReportCount = 0
 
     var canAccessAdmin: Bool {
         isAdmin || isTrusted
@@ -75,6 +76,14 @@ class AdminViewModel: ObservableObject {
                 self.errorMessage = error.localizedDescription
                 self.isLoading = false
             }
+        }
+    }
+
+    /// Admins only; a failed read leaves the last count
+    func loadOpenReportCount() async {
+        struct Answer: Decodable { let openReportCount: Int }
+        if let answer: Answer = try? await NetworkService.shared.fetch(query: AdminAPI.openReportCount) {
+            openReportCount = answer.openReportCount
         }
     }
 

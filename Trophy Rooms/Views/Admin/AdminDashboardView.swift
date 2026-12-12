@@ -53,6 +53,17 @@ struct AdminDashboardView: View {
                 if adminViewModel.isAdmin {
                     Section {
                         NavigationLink {
+                            AdminReportsView()
+                        } label: {
+                            HStack {
+                                AdminDashboardLabel("Reports", icon: "flag")
+                                Spacer()
+                                Text(adminViewModel.openReportCount == 1 ? "1 open report" : "\(adminViewModel.openReportCount) open reports")
+                                    .font(.footnote.monospacedDigit())
+                                    .foregroundStyle(Theme.text3)
+                            }
+                        }
+                        NavigationLink {
                             AdminUsersView()
                         } label: {
                             AdminDashboardLabel("Users & roles", icon: "person.2")
@@ -67,6 +78,8 @@ struct AdminDashboardView: View {
         .themedGroupedList()
         .navigationTitle("Admin")
         .routeDestinations()
+        // Also on coming back from the queue, which closes reports
+        .task { if adminViewModel.isAdmin { await adminViewModel.loadOpenReportCount() } }
     }
 }
 
