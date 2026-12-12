@@ -161,8 +161,11 @@ struct AccountView: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.label)
-                                if let email = identity?.identityData?["email"]?.stringValue {
-                                    Text(email)
+                                // Steam shares no email, so its row shows the Steam name instead
+                                if let detail = identity?.identityData?["email"]?.stringValue
+                                    ?? identity?.identityData?["preferred_username"]?.stringValue
+                                    ?? identity?.identityData?["name"]?.stringValue {
+                                    Text(detail)
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.text2)
                                 }
