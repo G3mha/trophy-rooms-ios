@@ -4,7 +4,8 @@ import Combine
 class UserProfileViewModel: ObservableObject {
     @Published var user: PublicUserWithAchievements?
     @Published var recentAchievements: [UserAchievementItem] = []
-    @Published var isLoading = false
+    // Starts true so the first frame shows the skeleton, not "User not found"
+    @Published var isLoading = true
     @Published var errorMessage: String?
 
     func fetchUserProfile(userId: String) async {
