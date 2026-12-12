@@ -17,9 +17,8 @@ struct RouteView: View {
             DLCDetailView(dlcId: id)
         case let .user(id):
             UserProfileView(userId: id, userName: nil)
-        case .product:
-            // catalog-port: replaced in Task 6, which adds the product screen; nothing links here yet
-            NotPortedView(title: "Product")
+        case let .product(id):
+            ProductView(productId: id)
         }
     }
 }
