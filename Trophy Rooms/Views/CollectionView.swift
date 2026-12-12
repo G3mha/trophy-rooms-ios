@@ -550,7 +550,8 @@ struct CollectionView: View {
                     Label("Mark as sold", systemImage: "checkmark.circle")
                 }
             }
-            if let link = item.listingUrl.flatMap(URL.init(string:)) {
+            // "ebay.com/itm/1" has no scheme, so it would open nothing
+            if let link = item.listingUrl.flatMap({ URL(string: $0.contains("://") ? $0 : "https://" + $0) }) {
                 Link(destination: link) {
                     Label("Open listing", systemImage: "safari")
                 }
