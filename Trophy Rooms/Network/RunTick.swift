@@ -11,7 +11,7 @@ final class RunTick {
 
     /// Achievements with a tick on its way to the server
     private(set) var pending: Set<String> = []
-    /// The last refused or failed write, for the screen to show and clear
+    /// The last refused or failed write, for the screen to show. A write that succeeds clears it.
     var error: String?
 
     @ObservationIgnored private let send: Send
@@ -23,8 +23,11 @@ final class RunTick {
 
     /// Ticks or unticks an achievement on a run. Returns the run as the server
     /// has it after the tick, and the trophy for its release after it (nil for
-    /// none), or nil when the tick failed.
+    /// none), or nil when the tick failed. While a tick on the achievement is on
+    /// its way, another is refused (nil, nothing changes), so the two can't land
+    /// out of order.
     func tick(achievementId: String, earned: Bool, runId: String) async -> (run: Run, trophy: Trophy?)? {
+        guard !pending.contains(achievementId) else { return nil }
         pending.insert(achievementId)
         defer { pending.remove(achievementId) }
         let variables: [String: Any] = ["runId": runId, "achievementId": achievementId, "earned": earned]
@@ -36,6 +39,10 @@ final class RunTick {
     /// Starts a run of a release on its own platform, played natively. One
     /// start per release at a time: a call while one is on its way gets the
     /// same run. Returns nil when the start failed.
+    ///
+    /// The guard lives on this RunTick and clears once the start lands, so a
+    /// screen shares one instance for all its starts, and saves the returned run
+    /// before it ticks again: a start after that is a new run.
     func startRun(releaseId: String, platformId: String, status: RunStatus = .PLAYING) async -> Run? {
         if let inFlight = starting[releaseId] { return await inFlight.value }
         let input: [String: Any] = [
@@ -56,7 +63,10 @@ final class RunTick {
     ) async -> RunMutationResult? {
         do {
             let result = try await send(document, variables)[keyPath: field]
-            if result?.success == true, result?.run != nil { return result }
+            if result?.success == true, result?.run != nil {
+                error = nil
+                return result
+            }
             error = result?.error?.message ?? fallback
         } catch is CancellationError {
             // The account changed mid-write: nothing to report to the new one

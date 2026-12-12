@@ -61,6 +61,47 @@ struct RunTickTests {
         #expect(runTick.error == nil)
     }
 
+    private static let ticked = """
+    { "setRunAchievement": { "success": true, "error": null, "trophy": null,
+      "run": { "id": "run1", "achievements": [{ "id": "ra1", "earnedAt": "2026-12-11T09:00:00.000Z", "achievement": { "id": "a1" } }] } } }
+    """
+
+    @Test func aSecondTickOnTheSameAchievementWhileOneIsOnItsWayIsRefused() async throws {
+        var calls = 0
+        var gate: CheckedContinuation<Void, Never>?
+        let runTick = RunTick { _, _ in
+            calls += 1
+            await withCheckedContinuation { gate = $0 }
+            return try Self.response(Self.ticked)
+        }
+
+        let first = Task { await runTick.tick(achievementId: "a1", earned: true, runId: "run1") }
+        while gate == nil { await Task.yield() }
+        let second = await runTick.tick(achievementId: "a1", earned: false, runId: "run1")
+
+        #expect(second == nil)
+        #expect(calls == 1)
+        #expect(runTick.pending == ["a1"])
+        #expect(runTick.error == nil)
+        gate?.resume()
+        #expect(await first.value?.run.id == "run1")
+        #expect(runTick.pending.isEmpty)
+    }
+
+    @Test func aWriteThatSucceedsClearsTheLastError() async throws {
+        var calls = 0
+        let runTick = RunTick { _, _ in
+            calls += 1
+            if calls == 1 { throw URLError(.notConnectedToInternet) }
+            return try Self.response(Self.ticked)
+        }
+
+        _ = await runTick.tick(achievementId: "a1", earned: true, runId: "run1")
+        #expect(runTick.error != nil)
+        _ = await runTick.tick(achievementId: "a1", earned: true, runId: "run1")
+        #expect(runTick.error == nil)
+    }
+
     @Test func aRefusedTickReportsTheServersReason() async throws {
         let runTick = RunTick { _, _ in
             try Self.response("""
