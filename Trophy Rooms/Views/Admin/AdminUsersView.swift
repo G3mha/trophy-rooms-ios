@@ -21,7 +21,6 @@ struct AdminUsersView: View {
                 if !searchText.isEmpty {
                     Button {
                         searchText = ""
-                        viewModel.users = []
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(Theme.text2)
@@ -45,23 +44,31 @@ struct AdminUsersView: View {
                     Task { await viewModel.searchUsers(query: searchText) }
                 }
             } else if viewModel.users.isEmpty {
-                if searchText.isEmpty {
-                    EmptyStateView(
-                        icon: "person.2",
-                        title: "Search users",
-                        subtitle: "Enter a search term to find users"
-                    )
-                } else {
-                    EmptyStateView(
-                        icon: "person.slash",
-                        title: "No results",
-                        subtitle: "No users found matching '\(searchText)'"
-                    )
-                }
+                EmptyStateView(
+                    icon: "person.slash",
+                    title: searchText.isEmpty ? "No users yet" : "No results",
+                    subtitle: searchText.isEmpty ? nil : "No users found matching '\(searchText)'"
+                )
             } else {
                 List {
-                    ForEach(viewModel.filteredUsers) { user in
-                        UserRow(user: user, viewModel: viewModel)
+                    Group {
+                        ForEach(viewModel.users) { user in
+                            UserRow(user: user, viewModel: viewModel)
+                        }
+                        if viewModel.hasMore {
+                            Button {
+                                Task { await viewModel.loadMore() }
+                            } label: {
+                                if viewModel.isLoadingMore {
+                                    ProgressView().frame(maxWidth: .infinity)
+                                } else {
+                                    Text("Load more").frame(maxWidth: .infinity)
+                                }
+                            }
+                            .buttonStyle(.secondary)
+                            .disabled(viewModel.isLoadingMore)
+                            .listRowBackground(Color.clear)
+                        }
                     }
                     .themedGroupedRows()
                 }
@@ -71,38 +78,36 @@ struct AdminUsersView: View {
         }
         .background(Theme.bg)
         .navigationTitle("Users & roles")
-        .onChange(of: searchText) { _, newValue in
-            // Debounce search
-            Task {
-                try? await Task.sleep(nanoseconds: 500_000_000) // 0.5 seconds
-                if searchText == newValue && !newValue.isEmpty {
-                    await viewModel.searchUsers(query: newValue)
-                }
-            }
+        .adminAlert($viewModel.actionError)
+        .task(id: searchText) {
+            // Debounced; an empty search lists everyone, newest first
+            if !searchText.isEmpty { try? await Task.sleep(for: .milliseconds(400)) }
+            guard !Task.isCancelled else { return }
+            await viewModel.searchUsers(query: searchText)
         }
     }
 }
 
 struct UserRow: View {
-    let user: AdminUser
+    let user: AdminData.User
     @ObservedObject var viewModel: AdminUsersViewModel
     @State private var selectedRole: UserRole
     @State private var isUpdating = false
 
-    init(user: AdminUser, viewModel: AdminUsersViewModel) {
+    init(user: AdminData.User, viewModel: AdminUsersViewModel) {
         self.user = user
         self.viewModel = viewModel
-        _selectedRole = State(initialValue: user.role)
+        _selectedRole = State(initialValue: user.role ?? .USER)
     }
 
     var body: some View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
-                Text(user.name ?? user.email)
+                Text(user.name ?? user.email ?? "")
                     .font(.headline)
                     .foregroundStyle(Theme.text)
-                if user.name != nil {
-                    Text(user.email)
+                if let email = user.email, user.name != nil {
+                    Text(email)
                         .font(.caption)
                         .foregroundStyle(Theme.text2)
                 }
@@ -121,14 +126,14 @@ struct UserRow: View {
                 }
                 .pickerStyle(.menu)
                 .onChange(of: selectedRole) { _, newRole in
-                    guard newRole != user.role else { return }
+                    guard newRole != (user.role ?? .USER) else { return }
                     isUpdating = true
                     Task {
                         let success = await viewModel.setUserRole(userId: user.id, role: newRole)
                         DispatchQueue.main.async {
                             isUpdating = false
                             if !success {
-                                selectedRole = user.role
+                                selectedRole = user.role ?? .USER
                             }
                         }
                     }
