@@ -254,6 +254,7 @@ struct AdminCSVImportSheet: View {
     @State private var rows: [[String: String]] = []
     @State private var choosing = false
     @State private var result: String?
+    @State private var imported: [String] = []
 
     var body: some View {
         NavigationStack {
@@ -312,14 +313,22 @@ struct AdminCSVImportSheet: View {
     }
 
     private func importRows() async {
-        var known = Set(existingTitles.map { $0.lowercased() })
-        var created = 0
-        var skipped = 0
+        // Titles this sheet already created count as in the list, so a retry after a failure goes on from there
+        let inList = Set((existingTitles + imported).map { $0.lowercased() })
+        var seen = Set<String>()
+        var created = 0, already = 0, repeated = 0, untitled = 0
         _ = await run {
             for row in rows {
-                guard let title = row["title"], !title.isEmpty else { continue }
-                guard known.insert(title.lowercased()).inserted else {
-                    skipped += 1
+                guard let title = row["title"], !title.isEmpty else {
+                    untitled += 1
+                    continue
+                }
+                if inList.contains(title.lowercased()) {
+                    already += 1
+                    continue
+                }
+                guard seen.insert(title.lowercased()).inserted else {
+                    repeated += 1
                     continue
                 }
                 var input: [String: Any] = ["achievementSetId": listId, "title": title]
@@ -327,11 +336,15 @@ struct AdminCSVImportSheet: View {
                 if let iconUrl = row["iconurl"], !iconUrl.isEmpty { input["iconUrl"] = iconUrl }
                 if let tier = row["tier"]?.uppercased(), AdminLabels.tiers.contains(where: { $0.value == tier }) { input["tier"] = tier }
                 try await AdminAPI.write(AdminAPI.createAchievement, ["input": input])
+                imported.append(title)
                 created += 1
             }
         }
-        result = "Created \(created), skipped \(skipped) already in the list."
-        if run.error != nil { result = "Stopped after creating \(created), skipped \(skipped)." }
+        let skips = [(already, "already in the list"), (repeated, "repeated in the file"), (untitled, "without a title")]
+            .filter { $0.0 > 0 }
+            .map { "\($0.0) \($0.1)" }
+        result = (run.error == nil ? "Created \(created)." : "Stopped after creating \(created).")
+            + (skips.isEmpty ? "" : " Skipped \(skips.joined(separator: ", ")).")
         if created > 0 { onDone() }
     }
 
