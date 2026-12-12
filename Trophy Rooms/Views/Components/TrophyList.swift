@@ -35,17 +35,10 @@ enum TrophyFilter: String, CaseIterable {
 }
 
 extension View {
-    // The cabinet card a trophy section sits in
+    // A trophy section sits on the page with no box (sections are divided by
+    // hairlines). Kept so the game and DLC screens compile until the port.
     func trophyCard() -> some View {
-        padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Cabinet.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Cabinet.brass.opacity(0.20), lineWidth: 1)
-            )
+        self
     }
 }
 
@@ -78,7 +71,7 @@ struct TrophyControls: View {
                             systemImage: revealsDescriptions ? "eye.slash" : "eye"
                         )
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
                         .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
@@ -132,7 +125,7 @@ struct TrophyListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Divider()
+            Hairline()
 
             Button {
                 Motion.animate(.easeInOut(duration: 0.24)) { isExpanded.toggle() }
@@ -140,19 +133,19 @@ struct TrophyListView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "chevron.right")
                         .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
                         .rotationEffect(.degrees(isExpanded ? 90 : 0))
 
                     Text(achievementSet.title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Theme.text)
                         .multilineTextAlignment(.leading)
 
                     Spacer(minLength: 8)
 
                     Text(countText)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.text3)
                 }
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
@@ -161,17 +154,20 @@ struct TrophyListView: View {
             .accessibilityHint(isExpanded ? "Hides the trophies" : "Shows the trophies")
 
             if isExpanded {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 0) {
                     if achievementSet.achievements.isEmpty {
                         Text("No trophies in this list yet.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.text2)
                     } else if visible.isEmpty {
                         Text(filter.emptyText)
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Theme.text2)
                     } else {
-                        ForEach(visible) { achievement in
+                        ForEach(Array(visible.enumerated()), id: \.element.id) { index, achievement in
+                            if index > 0 {
+                                Hairline()
+                            }
                             AchievementRow(
                                 achievement: achievement,
                                 tracksProgress: isAuthenticated,
@@ -199,6 +195,8 @@ struct AchievementRow: View {
     // Shows the description without the per-trophy reveal
     let revealsDescription: Bool
     let onToggle: () -> Void
+    // When the player earned it; nil shows no date (old bulk imports have none)
+    var earnedAt: Date? = nil
 
     // Descriptions can spoil the game, so each one stays hidden until asked for
     @State private var showsDescription = false
@@ -224,14 +222,15 @@ struct AchievementRow: View {
             if canToggle {
                 Button(action: onToggle) {
                     ZStack {
-                        Circle()
-                            .strokeBorder(isCompleted ? Cabinet.brass : Color.secondary, lineWidth: 2)
                         if isCompleted {
                             Circle()
-                                .fill(Cabinet.brass)
+                                .fill(Theme.text)
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(Cabinet.ink)
+                                .foregroundStyle(Theme.bg)
+                        } else {
+                            Circle()
+                                .strokeBorder(Theme.text2, lineWidth: 1.5)
                         }
                     }
                     .frame(width: 24, height: 24)
@@ -250,17 +249,16 @@ struct AchievementRow: View {
                 HStack(spacing: 4) {
                     Text(achievement.title)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isLocked ? Color.secondary : Color.primary)
-                        // The ring's colour carries the tier on screen
+                        .foregroundStyle(isLocked ? Theme.text2 : Theme.text)
                         .accessibilityLabel("\(achievement.title), \(tier.accessibilityLabel)")
 
                     if hasDescription && !revealsDescription {
                         Button {
-                            Motion.animate(.easeInOut(duration: 0.2)) { showsDescription.toggle() }
+                            Motion.animate(.easeInOut(duration: 0.15)) { showsDescription.toggle() }
                         } label: {
                             Image(systemName: showsDescription ? "eye.slash" : "eye")
                                 .font(.caption)
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(Theme.text2)
                                 .frame(width: 28, height: 28)
                                 .contentShape(Rectangle())
                         }
@@ -273,38 +271,37 @@ struct AchievementRow: View {
                 if revealsDescription || showsDescription, let description = achievement.description, !description.isEmpty {
                     Text(description)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Theme.text2)
                 }
 
-                if let earnedPercent = achievement.earnedPercent {
-                    Text("\(earnedPercent.formatted(.number.precision(.fractionLength(0...1))))% of players")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    // The title's label already names the tier for VoiceOver
+                    TierBadge(tier: tier)
+                        .accessibilityHidden(true)
+
+                    if isCompleted, let earnedAt {
+                        Text(earnedAt, format: .dateTime.day().month().year())
+                            .font(.caption2)
+                            .foregroundStyle(Theme.text3)
+                    }
+
+                    if let earnedPercent = achievement.earnedPercent {
+                        Text("\(earnedPercent.formatted(.number.precision(.fractionLength(0...1))))% of players")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.text3)
+                    }
                 }
             }
 
             Spacer(minLength: 0)
         }
-        .padding(.vertical, 8)
-        .padding(.leading, canToggle ? 0 : 10)
-        .padding(.trailing, 12)
+        .padding(.vertical, 10)
         .frame(minHeight: 60)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.04))
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .stroke(
-                    tracksProgress && isCompleted ? Cabinet.brass.opacity(0.45) : Color.white.opacity(0.08),
-                    lineWidth: 1
-                )
-        )
     }
 }
 
-// The tier shows as a metal ring around the icon. A trophy not earned yet
-// goes grey inside it, and the ring keeps its metal.
+// The tier shows as a 1pt ring around the icon, with a 2pt gap. A trophy not
+// earned yet goes grey and dim inside it, and the ring keeps its color.
 private struct TrophyIcon: View {
     let url: String?
     let tier: AchievementTier
@@ -316,14 +313,19 @@ private struct TrophyIcon: View {
                 .font(.system(size: 16))
                 .foregroundStyle(tier.tierColor)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Cabinet.ink)
+                .background(Theme.surface)
         }
         .frame(width: 40, height: 40)
-        .clipShape(Circle())
-        .grayscale(isLocked ? 1 : 0)
-        .brightness(isLocked ? -0.25 : 0)
+        .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+        // Matches the web's grayscale brightness-[0.65]: SwiftUI's .brightness
+        // adds, the web's multiplies
+        .saturation(isLocked ? 0 : 1)
+        .colorMultiply(isLocked ? Color(white: 0.65) : .white)
         .padding(3)
-        .background(Circle().fill(tier.tierColor))
+        .overlay(
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .strokeBorder(tier.tierColor, lineWidth: 1)
+        )
         .accessibilityHidden(true)
     }
 }
