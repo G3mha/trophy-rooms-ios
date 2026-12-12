@@ -514,6 +514,7 @@ struct AddCopyFlow: View {
             if model.releaseFailed {
                 Text("Couldn't load this release's products. Try a search instead.")
                     .foregroundStyle(Theme.text2)
+                Button("Try again") { Task { await model.loadRelease() } }
             } else if let release = model.release {
                 if release.products.isEmpty {
                     Text("No products of it yet.")
