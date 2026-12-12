@@ -15,16 +15,15 @@ struct EditProfileView: View {
             if viewModel.isLoading {
                 CabinetLoadingView("Loading profile")
             } else if let loadError = viewModel.loadError {
-                ContentUnavailableView(
-                    "Couldn't Load Profile",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(loadError)
-                )
+                ErrorStateView(loadError) {
+                    Task { await viewModel.load() }
+                }
             } else {
                 form
             }
         }
-        .navigationTitle("Edit Profile")
+        .background(Theme.bg)
+        .navigationTitle("Edit profile")
         .navigationBarTitleDisplayMode(.inline)
         // Unsaved edits swap the back button for one that asks first
         .navigationBarBackButtonHidden(viewModel.hasChanges)
@@ -45,7 +44,7 @@ struct EditProfileView: View {
             }
             if let userId = viewModel.userId {
                 ToolbarItem(placement: .secondaryAction) {
-                    NavigationLink("View Profile") {
+                    NavigationLink("View profile") {
                         UserProfileView(userId: userId, userName: viewModel.name)
                     }
                 }
@@ -67,96 +66,100 @@ struct EditProfileView: View {
             ShowcaseGamePicker(list: list, viewModel: viewModel)
         }
         .confirmationDialog("Discard your changes?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-            Button("Discard Changes", role: .destructive) { dismiss() }
-            Button("Keep Editing", role: .cancel) {}
+            Button("Discard changes", role: .destructive) { dismiss() }
+            Button("Keep editing", role: .cancel) {}
         }
     }
 
     private var form: some View {
         List {
-            Section {
-                VStack(spacing: 14) {
-                    ProfileAvatar(
-                        url: viewModel.avatarUrl,
-                        name: viewModel.name,
-                        userId: viewModel.userId ?? "",
-                        size: 104,
-                        framed: true
-                    )
-                    if viewModel.avatarBusy {
-                        ProgressView()
-                            .frame(height: 22)
-                    } else {
-                        HStack(spacing: 20) {
-                            PhotosPicker(selection: $photoItem, matching: .images) {
-                                Text(viewModel.avatarUrl == nil ? "Upload Picture" : "Change Picture")
-                            }
-                            if viewModel.avatarUrl != nil {
-                                Button("Remove", role: .destructive) {
-                                    Task { await viewModel.removeAvatar() }
+            Group {
+                Section {
+                    VStack(spacing: 14) {
+                        ProfileAvatar(
+                            url: viewModel.avatarUrl,
+                            name: viewModel.name,
+                            userId: viewModel.userId ?? "",
+                            size: 104,
+                            framed: true
+                        )
+                        if viewModel.avatarBusy {
+                            ProgressView()
+                                .frame(height: 22)
+                        } else {
+                            HStack(spacing: 20) {
+                                PhotosPicker(selection: $photoItem, matching: .images) {
+                                    Text(viewModel.avatarUrl == nil ? "Upload picture" : "Change picture")
+                                }
+                                if viewModel.avatarUrl != nil {
+                                    Button("Remove", role: .destructive) {
+                                        Task { await viewModel.removeAvatar() }
+                                    }
                                 }
                             }
+                            .font(.subheadline.weight(.semibold))
+                            .buttonStyle(.borderless)
                         }
-                        .font(.subheadline.weight(.semibold))
-                        .buttonStyle(.borderless)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                    .listRowBackground(Color.clear)
+                } footer: {
+                    if let avatarError = viewModel.avatarError {
+                        Text(avatarError)
+                            .foregroundStyle(Theme.destructive)
+                            .frame(maxWidth: .infinity)
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-                .listRowBackground(Color.clear)
-            } footer: {
-                if let avatarError = viewModel.avatarError {
-                    Text(avatarError)
-                        .foregroundStyle(.red)
-                        .frame(maxWidth: .infinity)
-                }
-            }
 
-            Section {
-                TextField("Display name", text: $viewModel.name)
-                    .textContentType(.nickname)
-                    .onChange(of: viewModel.name) {
-                        viewModel.name = String(viewModel.name.prefix(EditProfileViewModel.nameMaxLength))
-                    }
-                TextField("Bio", text: $viewModel.bio, axis: .vertical)
-                    .lineLimit(3...6)
-                    .onChange(of: viewModel.bio) {
-                        viewModel.bio = String(viewModel.bio.prefix(EditProfileViewModel.bioMaxLength))
-                    }
-            } header: {
-                Text("Profile")
-            } footer: {
-                Text("\(viewModel.bio.count)/\(EditProfileViewModel.bioMaxLength)")
-            }
-
-            Section("Social Networks") {
-                ForEach(SocialNetwork.allCases) { network in
-                    LabeledContent(network.label) {
-                        TextField(network.placeholder, text: handleBinding(network))
-                            .multilineTextAlignment(.trailing)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    }
-                }
-            }
-
-            ForEach(ShowcaseList.allCases) { list in
-                showcaseSection(list)
-            }
-
-            if let saveError = viewModel.saveError {
                 Section {
-                    Text(saveError).foregroundStyle(.red)
+                    TextField("Display name", text: $viewModel.name)
+                        .textContentType(.nickname)
+                        .onChange(of: viewModel.name) {
+                            viewModel.name = String(viewModel.name.prefix(EditProfileViewModel.nameMaxLength))
+                        }
+                    TextField("Bio", text: $viewModel.bio, axis: .vertical)
+                        .lineLimit(3...6)
+                        .onChange(of: viewModel.bio) {
+                            viewModel.bio = String(viewModel.bio.prefix(EditProfileViewModel.bioMaxLength))
+                        }
+                } header: {
+                    SectionLabel("Profile")
+                } footer: {
+                    Text("\(viewModel.bio.count)/\(EditProfileViewModel.bioMaxLength)")
                 }
-            } else if viewModel.saved && !viewModel.hasChanges {
+
                 Section {
-                    Label("Profile saved", systemImage: "checkmark.circle")
-                        .foregroundStyle(Cabinet.Tint.positive)
+                    ForEach(SocialNetwork.allCases) { network in
+                        LabeledContent(network.label) {
+                            TextField(network.placeholder, text: handleBinding(network))
+                                .multilineTextAlignment(.trailing)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                    }
+                } header: {
+                    SectionLabel("Social networks")
+                }
+
+                ForEach(ShowcaseList.allCases) { list in
+                    showcaseSection(list)
+                }
+
+                if let saveError = viewModel.saveError {
+                    Section {
+                        Text(saveError).foregroundStyle(Theme.destructive)
+                    }
+                } else if viewModel.saved && !viewModel.hasChanges {
+                    Section {
+                        Label("Profile saved", systemImage: "checkmark.circle")
+                            .foregroundStyle(Theme.text2)
+                    }
                 }
             }
+            .themedGroupedRows()
         }
-        .scrollContentBackground(.hidden)
-        .cabinetCanvas()
+        .themedGroupedList()
         .disabled(viewModel.isSaving)
         .sensoryFeedback(.success, trigger: viewModel.saved) { _, saved in saved }
     }
@@ -167,13 +170,11 @@ struct EditProfileView: View {
             ForEach(Array(games.enumerated()), id: \.element.id) { index, game in
                 HStack(spacing: 12) {
                     Text("\(index + 1)")
-                        .font(Cabinet.display(15))
-                        .foregroundColor(Cabinet.brass)
+                        .font(Theme.display(15, relativeTo: .subheadline).monospacedDigit())
+                        .foregroundStyle(Theme.text3)
                         .frame(width: 22, alignment: .trailing)
-                    RemoteImage(url: game.coverUrl) { Cabinet.card }
-                        .frame(width: 30, height: 40)
-                        .clipShape(RoundedRectangle(cornerRadius: 2))
-                        .background(Rectangle().fill(Cabinet.ink).offset(x: 3, y: 3))
+                    GameCoverCell(coverUrl: game.coverUrl, title: game.title)
+                        .frame(width: 30)
                     Text(game.title)
                         .lineLimit(2)
                 }
@@ -185,14 +186,16 @@ struct EditProfileView: View {
                 Button {
                     pickingFor = list
                 } label: {
-                    Label("Add Game", systemImage: "plus")
+                    Label("Add game", systemImage: "plus")
                 }
             }
         } header: {
             HStack {
-                Text(list.title)
+                SectionLabel(list.title)
                 Spacer()
                 Text("\(games.count)/\(ShowcaseList.maxGames)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(Theme.text3)
             }
         } footer: {
             if games.count > 1 {
@@ -242,22 +245,23 @@ private struct ShowcaseGamePicker: View {
                     dismiss()
                 } label: {
                     HStack(spacing: 12) {
-                        RemoteImage(url: game.coverUrl) { Cabinet.card }
-                            .frame(width: 36, height: 48)
-                            .clipShape(RoundedRectangle(cornerRadius: 4))
+                        GameCoverCell(coverUrl: game.coverUrl, title: game.title)
+                            .frame(width: 36)
                         Text(game.title)
-                            .foregroundColor(.primary)
+                            .foregroundStyle(Theme.text)
                     }
                 }
+                .themedGroupedRows()
             }
+            .themedGroupedList()
             .overlay {
                 if searching {
                     ProgressView()
                 } else if shown.isEmpty {
                     if list == .allTime && search.trimmingCharacters(in: .whitespaces).isEmpty {
-                        ContentUnavailableView("Search for a Game", systemImage: "magnifyingglass")
+                        ContentUnavailableView("Search for a game", systemImage: "magnifyingglass")
                     } else {
-                        ContentUnavailableView("Nothing to Add", systemImage: "gamecontroller", description: Text(list.emptyCandidatesText))
+                        ContentUnavailableView("Nothing to add", systemImage: "gamecontroller", description: Text(list.emptyCandidatesText))
                     }
                 }
             }

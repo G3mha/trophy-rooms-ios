@@ -40,16 +40,15 @@ struct AccountView: View {
             if let user {
                 form(for: user)
             } else if let loadError {
-                ContentUnavailableView(
-                    "Couldn't Load Account",
-                    systemImage: "exclamationmark.triangle",
-                    description: Text(loadError)
-                )
+                ErrorStateView(loadError) {
+                    Task { await loadUser() }
+                }
             } else {
                 CabinetLoadingView("Loading account")
             }
         }
-        .navigationTitle("Account Settings")
+        .background(Theme.bg)
+        .navigationTitle("Account settings")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadUser() }
         // Linking, email changes, and confirmation deep links all end in an
@@ -63,128 +62,132 @@ struct AccountView: View {
         let identities = user.identities ?? []
 
         return List {
-            Section {
-                Text(user.email ?? "")
-                TextField("New email", text: $newEmail)
-                    .keyboardType(.emailAddress)
-                    .textContentType(.emailAddress)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .disabled(savingEmail)
-                Button {
-                    Task { await changeEmail() }
-                } label: {
-                    if savingEmail { ProgressView() } else { Text("Change Email") }
-                }
-                .disabled(savingEmail || trimmedEmail.isEmpty)
-            } header: {
-                Text("Email")
-            } footer: {
-                if let emailError {
-                    Text(emailError).foregroundStyle(.red)
-                } else if let pending = user.newEmail {
-                    Text("Waiting for confirmation to switch to \(pending). Open the links sent to both addresses.")
-                }
-            }
-
-            Section {
-                if codePrompt != nil {
-                    TextField("Code", text: $code)
-                        .keyboardType(.numberPad)
-                        .textContentType(.oneTimeCode)
-                        .disabled(savingPassword)
-                        .onChange(of: code) {
-                            code = String(code.filter(\.isNumber).prefix(AuthManager.emailCodeLength))
-                            if code.count == AuthManager.emailCodeLength {
-                                Task { await savePassword(nonce: code) }
-                            }
-                        }
+            Group {
+                Section {
+                    Text(user.email ?? "")
+                    TextField("New email", text: $newEmail)
+                        .keyboardType(.emailAddress)
+                        .textContentType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .disabled(savingEmail)
                     Button {
-                        Task { await savePassword(nonce: code) }
+                        Task { await changeEmail() }
                     } label: {
-                        if savingPassword { ProgressView() } else { Text("Confirm") }
+                        if savingEmail { ProgressView() } else { Text("Change email") }
                     }
-                    .disabled(savingPassword || code.count < AuthManager.emailCodeLength)
-                    Button("Resend Code") {
-                        Task { await sendCode(resend: true) }
+                    .disabled(savingEmail || trimmedEmail.isEmpty)
+                } header: {
+                    SectionLabel("Email")
+                } footer: {
+                    if let emailError {
+                        Text(emailError).foregroundStyle(Theme.destructive)
+                    } else if let pending = user.newEmail {
+                        Text("Waiting for confirmation to switch to \(pending). Open the links sent to both addresses.")
                     }
-                    .disabled(savingPassword)
-                    Button("Cancel") {
-                        codePrompt = nil
-                        code = ""
-                        passwordError = nil
-                    }
-                    .disabled(savingPassword)
-                } else {
-                    SecureField("New password", text: $password)
-                        .textContentType(.newPassword)
-                        .disabled(savingPassword)
-                    SecureField("Confirm new password", text: $confirmPassword)
-                        .textContentType(.newPassword)
-                        .disabled(savingPassword)
-                    Button {
-                        Task { await changePassword() }
-                    } label: {
-                        if savingPassword { ProgressView() } else { Text("Save Password") }
-                    }
-                    .disabled(savingPassword || password.isEmpty || confirmPassword.isEmpty)
                 }
-            } header: {
-                Text("Password")
-            } footer: {
-                if let passwordError {
-                    Text(passwordError).foregroundStyle(.red)
-                } else if let codePrompt {
-                    Text(codePrompt)
-                } else if passwordSaved {
-                    Text("Password saved.")
-                } else {
-                    Text("At least \(Self.minPasswordLength) characters.")
-                }
-            }
 
-            Section {
-                ForEach(Self.providers, id: \.label) { entry in
-                    let provider = entry.provider
-                    let identity = identities.first { $0.provider == provider.rawValue }
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(entry.label)
-                            if let email = identity?.identityData?["email"]?.stringValue {
-                                Text(email)
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
+                Section {
+                    if codePrompt != nil {
+                        TextField("Code", text: $code)
+                            .keyboardType(.numberPad)
+                            .textContentType(.oneTimeCode)
+                            .disabled(savingPassword)
+                            .onChange(of: code) {
+                                code = String(code.filter(\.isNumber).prefix(AuthManager.emailCodeLength))
+                                if code.count == AuthManager.emailCodeLength {
+                                    Task { await savePassword(nonce: code) }
+                                }
                             }
+                        Button {
+                            Task { await savePassword(nonce: code) }
+                        } label: {
+                            if savingPassword { ProgressView() } else { Text("Confirm") }
                         }
-                        Spacer()
-                        if busyProvider == provider {
-                            ProgressView()
-                        } else if let identity {
-                            Button("Disconnect") {
-                                Task { await disconnect(identity) }
-                            }
-                            // Supabase refuses to remove the last way to sign in
-                            .disabled(identities.count < 2 || busyProvider != nil)
-                        } else {
-                            Button("Connect") {
-                                Task { await connect(provider) }
-                            }
-                            .disabled(busyProvider != nil)
+                        .disabled(savingPassword || code.count < AuthManager.emailCodeLength)
+                        Button("Resend code") {
+                            Task { await sendCode(resend: true) }
                         }
+                        .disabled(savingPassword)
+                        Button("Cancel") {
+                            codePrompt = nil
+                            code = ""
+                            passwordError = nil
+                        }
+                        .disabled(savingPassword)
+                    } else {
+                        SecureField("New password", text: $password)
+                            .textContentType(.newPassword)
+                            .disabled(savingPassword)
+                        SecureField("Confirm new password", text: $confirmPassword)
+                            .textContentType(.newPassword)
+                            .disabled(savingPassword)
+                        Button {
+                            Task { await changePassword() }
+                        } label: {
+                            if savingPassword { ProgressView() } else { Text("Save password") }
+                        }
+                        .disabled(savingPassword || password.isEmpty || confirmPassword.isEmpty)
                     }
-                    // Keeps the tap on the button instead of the whole row
-                    .buttonStyle(.bordered)
-                    .controlSize(.small)
+                } header: {
+                    SectionLabel("Password")
+                } footer: {
+                    if let passwordError {
+                        Text(passwordError).foregroundStyle(Theme.destructive)
+                    } else if let codePrompt {
+                        Text(codePrompt)
+                    } else if passwordSaved {
+                        Text("Password saved.")
+                    } else {
+                        Text("At least \(Self.minPasswordLength) characters.")
+                    }
                 }
-            } header: {
-                Text("Sign-in Methods")
-            } footer: {
-                if let providerError {
-                    Text(providerError).foregroundStyle(.red)
+
+                Section {
+                    ForEach(Self.providers, id: \.label) { entry in
+                        let provider = entry.provider
+                        let identity = identities.first { $0.provider == provider.rawValue }
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(entry.label)
+                                if let email = identity?.identityData?["email"]?.stringValue {
+                                    Text(email)
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.text2)
+                                }
+                            }
+                            Spacer()
+                            if busyProvider == provider {
+                                ProgressView()
+                            } else if let identity {
+                                Button("Disconnect") {
+                                    Task { await disconnect(identity) }
+                                }
+                                // Supabase refuses to remove the last way to sign in
+                                .disabled(identities.count < 2 || busyProvider != nil)
+                            } else {
+                                Button("Connect") {
+                                    Task { await connect(provider) }
+                                }
+                                .disabled(busyProvider != nil)
+                            }
+                        }
+                        // Keeps the tap on the button instead of the whole row
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    }
+                } header: {
+                    SectionLabel("Sign-in methods")
+                } footer: {
+                    if let providerError {
+                        Text(providerError).foregroundStyle(Theme.destructive)
+                    }
                 }
             }
+            .themedGroupedRows()
         }
         .listStyle(.insetGrouped)
+        .themedGroupedList()
     }
 
     private var trimmedEmail: String {
