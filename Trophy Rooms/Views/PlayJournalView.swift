@@ -20,8 +20,7 @@ struct PlayJournalView: View {
                     Button("Log a Session") {
                         showLogSheet = true
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(.accentColor)
+                    .buttonStyle(.primary)
                 }
             } else {
                 journalList

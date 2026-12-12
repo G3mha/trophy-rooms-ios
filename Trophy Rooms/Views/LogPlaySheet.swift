@@ -136,7 +136,7 @@ struct LogPlaySheet: View {
                             Spacer()
                             if isSaving {
                                 ProgressView()
-                                    .tint(.white)
+                                    .tint(Theme.bg)
                             } else {
                                 Text("Log \(formatPlayMinutes(minutes))")
                                     .fontWeight(.semibold)
@@ -145,8 +145,7 @@ struct LogPlaySheet: View {
                         }
                         .padding(.vertical, 6)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(.accentColor)
+                    .buttonStyle(.primary)
                     .disabled(isSaving || (preselectedGame ?? selectedGame) == nil || minutes < 1)
                 }
                 .padding()
@@ -380,7 +379,7 @@ struct EditPlaySessionSheet: View {
                         HStack {
                             Spacer()
                             if isSaving {
-                                ProgressView().tint(.white)
+                                ProgressView().tint(Theme.bg)
                             } else {
                                 Text("Save Changes").fontWeight(.semibold)
                             }
@@ -388,8 +387,7 @@ struct EditPlaySessionSheet: View {
                         }
                         .padding(.vertical, 6)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(.accentColor)
+                    .buttonStyle(.primary)
                     .disabled(isSaving)
                 }
                 .padding()
