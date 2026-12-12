@@ -12,9 +12,9 @@ enum ShowcaseList: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .allTime: return "Favorite Games of All Time"
+        case .allTime: return "Favorite games of all time"
         case .platinums: return "Top Platinums"
-        case .collection: return "Collection Favorites"
+        case .collection: return "Collection favorites"
         }
     }
 

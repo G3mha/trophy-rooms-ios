@@ -153,25 +153,27 @@ extension View {
     }
 }
 
-/// The lists a user pinned to their profile, one cabinet shelf each; empty
-/// lists are left out
+/// The lists a user pinned to their profile, one cover shelf each, with the
+/// rank as the caption. Empty lists are left out. The shelves pad themselves
+/// to the page gutter, so place this without horizontal padding.
 struct ProfileShowcases: View {
     let profile: ProfileDetails
 
     var body: some View {
         let lists = ShowcaseList.allCases.filter { !profile.games(for: $0).isEmpty }
         if !lists.isEmpty {
-            VStack(spacing: 0) {
-                ForEach(Array(lists.enumerated()), id: \.element.id) { index, list in
-                    if index > 0 {
-                        Rectangle()
-                            .fill(Color(red: 0.086, green: 0.051, blue: 0.024)) // #160d06
-                            .frame(height: 8)
+            VStack(alignment: .leading, spacing: 28) {
+                ForEach(lists) { list in
+                    CoverShelf(
+                        title: list.title,
+                        entries: profile.games(for: list).enumerated().map { index, game in
+                            CoverShelf.Entry(id: game.id, title: game.title, coverUrl: game.coverUrl, caption: "#\(index + 1)")
+                        }
+                    ) { entry in
+                        GameFamilyRouter(title: entry.title)
                     }
-                    ShowcaseShelf(list: list, games: profile.games(for: list))
                 }
             }
-            .walnutPanel(spotlight: nil)
         }
     }
 }
