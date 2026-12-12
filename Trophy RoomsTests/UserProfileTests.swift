@@ -32,3 +32,36 @@ struct UserProfileTests {
         #expect(response.userRuns.isEmpty)
     }
 }
+
+// The profile editor's candidates, which follow the server's eligibility rules
+@MainActor
+struct ShowcaseCandidateTests {
+    private func game(_ id: String) -> String {
+        #"{ "id": "\#(id)", "slug": "\#(id)-slug", "title": "Game \#(id)", "coverUrl": null }"#
+    }
+
+    private func release(_ gameId: String) -> String {
+        #"{ "id": "rel-\#(gameId)", "edition": { "id": "e", "game": \#(game(gameId)) } }"#
+    }
+
+    @Test func platinumsAreTheGamesOfTheViewersTrophiesOnceEach() throws {
+        let json = ["a", "b", "a"].enumerated().map {
+            #"{ "id": "t\#($0.offset)", "user": { "id": "u" }, "release": \#(release($0.element)) }"#
+        }.joined(separator: ",")
+        let trophies = try JSONDecoder().decode([Trophy].self, from: Data("[\(json)]".utf8))
+        #expect(ShowcaseCandidates.platinums(trophies: trophies).map(\.id) == ["a", "b"])
+    }
+
+    @Test func collectionGamesAreThoseOfEveryReleaseOfEveryCopiedProduct() throws {
+        let json = #"[{ "id": "c1", "product": { "id": "p1", "releases": [\#(release("a")), \#(release("b"))] } }, { "id": "c2", "product": { "id": "p2", "releases": [\#(release("b"))] } }, { "id": "c3" }]"#
+        let copies = try JSONDecoder().decode([Copy].self, from: Data(json.utf8))
+        let games = ShowcaseCandidates.collection(copies: copies)
+        #expect(games.map(\.id) == ["a", "b"])
+        #expect(games.first?.slug == "a-slug")
+    }
+
+    @Test func aViewerWithNothingHasNoCandidates() {
+        #expect(ShowcaseCandidates.platinums(trophies: []).isEmpty)
+        #expect(ShowcaseCandidates.collection(copies: []).isEmpty)
+    }
+}

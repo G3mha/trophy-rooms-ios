@@ -13,7 +13,7 @@ enum ShowcaseList: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .allTime: return "Favorite games of all time"
-        case .platinums: return "Top Platinums"
+        case .platinums: return "Top platinums"
         case .collection: return "Collection favorites"
         }
     }
@@ -70,6 +70,28 @@ struct ProfileGame: Decodable, Identifiable, Hashable {
     let title: String
     let slug: String
     let coverUrl: String?
+}
+
+/// The games a user may pin to a list, derived the way the backend's
+/// showcaseEligibleWhere decides on write: a Platinums game has a trophy of
+/// the user's, a Collection game is on a release of a product they have a copy of.
+enum ShowcaseCandidates {
+    private static func unique(_ games: [GameRef?]) -> [ProfileGame] {
+        var seen = Set<String>()
+        return games.compactMap { game in
+            guard let game, let slug = game.slug, let title = game.title, seen.insert(game.id).inserted else { return nil }
+            return ProfileGame(id: game.id, title: title, slug: slug, coverUrl: game.coverUrl)
+        }
+    }
+
+    /// Newest trophy first, as the API gives them
+    static func platinums(trophies: [Trophy]) -> [ProfileGame] {
+        unique(trophies.map { $0.release?.edition?.game })
+    }
+
+    static func collection(copies: [Copy]) -> [ProfileGame] {
+        unique(copies.flatMap { ($0.product?.releases ?? []).map { $0.edition?.game } })
+    }
 }
 
 struct SocialLink: Decodable, Identifiable {
