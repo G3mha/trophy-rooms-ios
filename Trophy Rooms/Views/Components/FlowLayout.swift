@@ -7,9 +7,9 @@ struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
-        let width = wrapWidth(for: proposal, sizes: sizes)
-        let result = computeLayout(maxWidth: width, sizes: sizes)
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = wrapWidth(for: proposal, sizes: ideal)
+        let result = computeLayout(maxWidth: width, sizes: measure(subviews, ideal: ideal, maxWidth: width))
         // Never claim more width than we were offered. Reporting the full
         // single-line width lets an enclosing VStack adopt it, after which
         // nothing wraps and every sibling overflows with us.
@@ -17,15 +17,26 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
         // Wrap against the width actually granted, not the proposal.
-        let result = computeLayout(maxWidth: bounds.width, sizes: sizes)
+        let result = computeLayout(maxWidth: bounds.width, sizes: measure(subviews, ideal: ideal, maxWidth: bounds.width))
 
         for (index, position) in result.positions.enumerated() {
             subviews[index].place(
                 at: CGPoint(x: bounds.minX + position.x, y: bounds.minY + position.y),
                 proposal: ProposedViewSize(result.sizes[index])
             )
+        }
+    }
+
+    /// Each item's size: its ideal size, unless that's wider than the row, in
+    /// which case it's measured at the row's width so its own text wraps
+    /// instead of running off the screen (long handles at large text sizes).
+    private func measure(_ subviews: Subviews, ideal: [CGSize], maxWidth: CGFloat) -> [CGSize] {
+        zip(subviews, ideal).map { subview, size in
+            size.width > maxWidth
+                ? subview.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+                : size
         }
     }
 
