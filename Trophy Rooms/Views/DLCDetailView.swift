@@ -8,6 +8,7 @@ struct DLCDetailView: View {
     @State private var model: DLCDetailViewModel
     @State private var chosenFilter = TrophyFilter.all
     @State private var revealsDescriptions = false
+    @State private var hasAppeared = false
 
     init(dlcId: String, releaseId: String? = nil) {
         _model = State(initialValue: DLCDetailViewModel(id: dlcId, releaseId: releaseId))
@@ -35,6 +36,13 @@ struct DLCDetailView: View {
             if case .loading = model.phase {
                 await model.load(signedIn: authManager.isSignedIn)
             }
+        }
+        // Back from a pushed Game screen: its ticks may have started or changed a run
+        .onAppear {
+            if hasAppeared, case .loaded = model.phase {
+                Task { await model.reloadRuns() }
+            }
+            hasAppeared = true
         }
         .alert("Something went wrong", isPresented: showsError) {
             Button("OK", role: .cancel) {}

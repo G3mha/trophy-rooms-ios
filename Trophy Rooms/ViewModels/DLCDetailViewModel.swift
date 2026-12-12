@@ -67,6 +67,8 @@ final class DLCDetailViewModel {
     private(set) var runs: [Run] = []
     /// Their runs didn't load, so a tick can't tell which run it belongs to
     private(set) var runsFailed = false
+    /// A reload of the runs is on its way: a run another screen started may not be in `runs` yet
+    private var runsLoading = false
     /// The release shown: picked once the runs are in, then by the release picker
     var releaseId: String?
     /// The run picked in the switcher, or the one a first tick started
@@ -136,7 +138,15 @@ final class DLCDetailViewModel {
         }
     }
 
+    /// Back from the Game screen, whose ticks may have started a run of this release
+    func reloadRuns() async {
+        guard signedIn, let gameId = dlc?.game?.id else { return }
+        await loadRuns(gameId: gameId)
+    }
+
     private func loadRuns(gameId: String) async {
+        runsLoading = true
+        defer { runsLoading = false }
         do {
             let response: RunsResponse = try await fetch(Self.runsQuery, ["gameId": gameId])
             runs = response.myRuns ?? []
@@ -185,7 +195,8 @@ final class DLCDetailViewModel {
     }
 
     private func start(_ release: Release) async -> Run? {
-        guard let platformId = release.platform?.id,
+        // Starting before the reload lands could start a second run of the release
+        guard !runsLoading, let platformId = release.platform?.id,
               let run = await runTick.startRun(releaseId: release.id, platformId: platformId) else { return nil }
         save(run)
         pickedRunId = run.id

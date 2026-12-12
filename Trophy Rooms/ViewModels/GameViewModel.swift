@@ -24,6 +24,8 @@ final class GameViewModel {
     private(set) var runs: [Run] = []
     /// Their runs didn't load, so a tick can't tell which run it belongs to
     private(set) var runsFailed = false
+    /// A reload of the runs is on its way: a run another screen started may not be in `runs` yet
+    private var runsLoading = false
     /// Nil until loaded, or when the load failed
     private(set) var copies: [Copy]?
     private var buylist: [BuylistEntry]?
@@ -115,6 +117,8 @@ final class GameViewModel {
     }
 
     private func loadRuns(gameId: String) async {
+        runsLoading = true
+        defer { runsLoading = false }
         do {
             let response: RunsResponse = try await fetch(Self.runsQuery, ["gameId": gameId])
             runs = response.myRuns ?? []
@@ -174,7 +178,8 @@ final class GameViewModel {
     }
 
     private func start(_ status: RunStatus) async -> Run? {
-        guard ticking, let release, let platformId = release.platform?.id,
+        // Starting before the reload lands could start a second run of the release
+        guard ticking, !runsLoading, let release, let platformId = release.platform?.id,
               let run = await runTick.startRun(releaseId: release.id, platformId: platformId, status: status) else { return nil }
         save(run)
         pickedRunId = run.id
