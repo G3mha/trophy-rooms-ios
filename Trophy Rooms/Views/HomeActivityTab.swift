@@ -89,7 +89,7 @@ private struct ActivityPreview: View {
         VStack(spacing: 0) {
             ForEach(activities) { activity in
                 NavigationLink(destination: UserProfileView(userId: activity.userId, userName: activity.userName)) {
-                    ActivityRow(activity: activity)
+                    ActivityFeedRow(activity: activity)
                 }
                 if activity.id != activities.last?.id {
                     Divider()
@@ -99,93 +99,5 @@ private struct ActivityPreview: View {
         }
         .background(Cabinet.card)
         .cornerRadius(12)
-    }
-}
-
-private struct ActivityRow: View {
-    let activity: ActivityEntry
-
-    var icon: String {
-        activity.type == "TROPHY" ? "trophy.fill" : "star.fill"
-    }
-
-    var iconColor: Color {
-        if activity.type == "TROPHY" {
-            return Color(red: 0.898, green: 0.894, blue: 0.886)
-        }
-        if let tier = activity.achievementTier {
-            switch tier {
-            case .PLATINUM: return Color(red: 0.898, green: 0.894, blue: 0.886)
-            case .GOLD: return Color(red: 1.0, green: 0.843, blue: 0.0)
-            case .SILVER: return Color(red: 0.753, green: 0.753, blue: 0.753)
-            case .BRONZE: return Color(red: 0.804, green: 0.498, blue: 0.196)
-            }
-        }
-        return .yellow
-    }
-
-    var formattedDate: String {
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-
-        if let date = formatter.date(from: activity.earnedAt) {
-            let relativeFormatter = RelativeDateTimeFormatter()
-            relativeFormatter.unitsStyle = .abbreviated
-            return relativeFormatter.localizedString(for: date, relativeTo: Date())
-        }
-
-        formatter.formatOptions = [.withInternetDateTime]
-        if let date = formatter.date(from: activity.earnedAt) {
-            let relativeFormatter = RelativeDateTimeFormatter()
-            relativeFormatter.unitsStyle = .abbreviated
-            return relativeFormatter.localizedString(for: date, relativeTo: Date())
-        }
-
-        return activity.earnedAt
-    }
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.title3)
-                .foregroundColor(iconColor)
-                .frame(width: 28)
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack {
-                    Text(activity.displayName)
-                        .font(.subheadline)
-                        .fontWeight(.medium)
-                        .foregroundColor(.primary)
-                        .lineLimit(1)
-                    Spacer()
-                    Text(formattedDate)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                }
-
-                if activity.type == "TROPHY" {
-                    Text("Earned the Platinum in \(activity.gameTitle)")
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                } else {
-                    HStack(spacing: 4) {
-                        Text(activity.achievementTitle ?? "Trophy")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                        if let tier = activity.achievementTier {
-                            TierBadge(tier: tier)
-                        }
-                    }
-                    Text(activity.gameTitle)
-                        .font(.caption2)
-                        .foregroundColor(.secondary)
-                        .lineLimit(1)
-                }
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
     }
 }
