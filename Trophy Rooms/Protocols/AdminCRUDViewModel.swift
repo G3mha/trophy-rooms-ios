@@ -21,7 +21,7 @@ extension AdminCRUDViewModel {
         do {
             let success = try await operation()
             if !success {
-                errorMessage = "Operation failed"
+                errorMessage = "Something went wrong. Try again in a moment."
             }
             return success
         } catch {

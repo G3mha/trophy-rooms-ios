@@ -182,7 +182,7 @@ final class EditProfileViewModel: ObservableObject {
                 (.collection, response.collection),
             ]
             if let failure = results.first(where: { !$0.result.success }) {
-                let message = failure.result.error?.message ?? "Something went wrong. Please try again."
+                let message = failure.result.error?.message ?? "Something went wrong. Try again in a moment."
                 saveError = failure.list.map { "\($0.title): \(message)" } ?? message
             } else {
                 savedSnapshot = sent

@@ -195,7 +195,7 @@ struct UserMenuSheet: View {
                     }
                 }
             } message: {
-                Text("This permanently deletes your account, library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you’ve filed stay, without your name. This cannot be undone.")
+                Text("This permanently deletes your account, library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you’ve filed stay, without your name. This can’t be undone.")
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
@@ -239,7 +239,7 @@ struct UserMenuSheet: View {
                 await authManager.signOut()
                 dismiss()
             } else {
-                deleteErrorMessage = response.deleteMyAccount.error?.message ?? "Could not delete your account. Please try again."
+                deleteErrorMessage = response.deleteMyAccount.error?.message ?? "Couldn’t delete your account. Try again in a moment."
             }
         } catch {
             deleteErrorMessage = error.localizedDescription

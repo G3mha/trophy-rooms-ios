@@ -104,7 +104,7 @@ extension AdminFormSheet {
         isEditing: false,
         isSaving: false,
         isValid: true,
-        errorMessage: "Failed to create platform: Network error",
+        errorMessage: "Couldn’t create the platform.",
         onCancel: {},
         onSave: {}
     ) {

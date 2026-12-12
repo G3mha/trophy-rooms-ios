@@ -269,7 +269,7 @@ enum AuthManagerError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .missingAppleToken:
-            return "Unable to retrieve the Apple identity token."
+            return "Couldn’t get your sign-in from Apple. Try again in a moment."
         case .steamURL:
             return "Couldn’t start Steam sign-in."
         case .steamLink(let message):

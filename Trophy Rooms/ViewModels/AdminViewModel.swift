@@ -67,7 +67,7 @@ class AdminViewModel: ObservableObject {
                     self.isTrusted = user.role == .TRUSTED || user.role == .ADMIN
                     self.persistAccess()
                 } else {
-                    self.errorMessage = "Unable to verify admin access right now."
+                    self.errorMessage = "Couldn’t check your admin access. Try again in a moment."
                 }
                 self.isLoading = false
             }

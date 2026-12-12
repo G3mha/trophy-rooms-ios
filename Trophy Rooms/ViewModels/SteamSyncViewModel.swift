@@ -66,7 +66,7 @@ final class SteamSyncViewModel {
                     syncError = "Your Steam games were out of date, so we loaded them again. Sync again to continue."
                     await load()
                 } else {
-                    syncError = result?.error?.message ?? "Something went wrong. Please try again."
+                    syncError = result?.error?.message ?? "Something went wrong. Try again in a moment."
                 }
                 break
             }
