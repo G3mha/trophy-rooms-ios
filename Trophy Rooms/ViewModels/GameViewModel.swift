@@ -141,8 +141,10 @@ final class GameViewModel {
         listsError = nil
         do {
             let response: ReleaseResponse = try await fetch(Self.listsQuery, ["id": id])
+            // The viewer picked another release meanwhile: saving this would hide that one's lists
+            guard releaseId == id else { return }
             guard let release = response.release else {
-                if releaseId == id { listsError = "This release isn't in the catalog anymore." }
+                listsError = "This release isn't in the catalog anymore."
                 return
             }
             trophies[id] = release.myTrophy
