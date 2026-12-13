@@ -12,7 +12,7 @@ struct AdminReportsView: View {
         Group {
             if let groups {
                 if groups.isEmpty {
-                    EmptyStateView(icon: "flag", title: "No open reports.")
+                    EmptyStateView(icon: "flag", title: "No open reports")
                 } else {
                     List {
                         Group {
@@ -141,7 +141,7 @@ struct AdminReportDetailView: View {
                             }
                         }
                     } else if let loadError {
-                        Text(loadError).foregroundStyle(Theme.destructive)
+                        Text(loadError).foregroundStyle(Theme.text3)
                     } else {
                         ProgressView()
                     }

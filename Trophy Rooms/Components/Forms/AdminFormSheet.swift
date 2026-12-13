@@ -14,15 +14,19 @@ struct AdminFormSheet<Content: View>: View {
     var body: some View {
         NavigationStack {
             Form {
-                content()
+                Group {
+                    content()
 
-                if let error = errorMessage {
-                    Section {
-                        Text(error)
-                            .foregroundStyle(.red)
+                    if let error = errorMessage {
+                        Section {
+                            Text(error)
+                                .foregroundStyle(Theme.destructive)
+                        }
                     }
                 }
+                .themedGroupedRows()
             }
+            .themedGroupedList()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -31,7 +35,7 @@ struct AdminFormSheet<Content: View>: View {
                 }
 
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isEditing ? "Save" : "Create", action: onSave)
+                    Button(isEditing ? "Save" : "Add", action: onSave)
                         .disabled(!isValid || isSaving)
                 }
             }

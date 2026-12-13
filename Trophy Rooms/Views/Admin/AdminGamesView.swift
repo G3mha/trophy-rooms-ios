@@ -18,9 +18,9 @@ struct AdminGamesView: View {
                 AdminGameView(id: game.id) { Task { await load() } }
             } label: {
                 HStack(spacing: 12) {
-                    RemoteImage(url: game.coverUrl)
-                        .frame(width: 40, height: 56)
-                        .clipShape(RoundedRectangle(cornerRadius: 4))
+                    GameCoverCell(coverUrl: game.coverUrl, title: game.title ?? "")
+                        .frame(width: 40)
+                        .accessibilityHidden(true)
                     AdminRowText(
                         title: game.title ?? "",
                         detail: ([game.type == "BASE_GAME" ? "" : AdminLabels.label(AdminLabels.gameTypes, game.type)]

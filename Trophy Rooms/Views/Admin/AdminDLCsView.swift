@@ -36,7 +36,7 @@ struct AdminDLCsView: View {
                     case .loading:
                         ProgressView().frame(maxWidth: .infinity)
                     case .failed(let message):
-                        Text(message).foregroundStyle(Theme.destructive)
+                        Text(message).foregroundStyle(Theme.text3)
                         Button("Try again") { Task { await load() } }
                     case .ready:
                         Section {

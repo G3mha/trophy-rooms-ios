@@ -203,8 +203,13 @@ struct AdminPagedList<Item: Identifiable, Row: View>: View {
             } else {
                 List {
                     Group {
-                        ForEach(pager.items) { row($0) }
-                        AdminLoadMore(pager: pager)
+                        Section {
+                            ForEach(pager.items) { row($0) }
+                        }
+                        // Its own section, so the last row's separator doesn't sit on the button's border
+                        if pager.hasMore {
+                            Section { AdminLoadMore(pager: pager) }
+                        }
                     }
                     .themedGroupedRows()
                 }

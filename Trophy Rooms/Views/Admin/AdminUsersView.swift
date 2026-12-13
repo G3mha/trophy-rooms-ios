@@ -6,39 +6,8 @@ struct AdminUsersView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Search bar
-            HStack {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(Theme.text2)
-                TextField("Search users by email or name", text: $searchText)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .onSubmit {
-                        Task {
-                            await viewModel.searchUsers(query: searchText)
-                        }
-                    }
-                if !searchText.isEmpty {
-                    Button {
-                        searchText = ""
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(Theme.text2)
-                    }
-                    .accessibilityLabel("Clear search")
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(Theme.lineStrong, lineWidth: 1)
-            )
-            .padding()
-
             if viewModel.isLoading {
-                CabinetLoadingView("Loading users...")
+                CabinetLoadingView("Loading users")
             } else if let error = viewModel.errorMessage {
                 ErrorStateView(error) {
                     Task { await viewModel.searchUsers(query: searchText) }
@@ -46,28 +15,32 @@ struct AdminUsersView: View {
             } else if viewModel.users.isEmpty {
                 EmptyStateView(
                     icon: "person.slash",
-                    title: searchText.isEmpty ? "No users yet" : "No results",
-                    subtitle: searchText.isEmpty ? nil : "No users found matching '\(searchText)'"
+                    title: searchText.isEmpty ? "No users yet" : "No users match"
                 )
             } else {
                 List {
                     Group {
-                        ForEach(viewModel.users) { user in
-                            UserRow(user: user, viewModel: viewModel)
-                        }
-                        if viewModel.hasMore {
-                            Button {
-                                Task { await viewModel.loadMore() }
-                            } label: {
-                                if viewModel.isLoadingMore {
-                                    ProgressView().frame(maxWidth: .infinity)
-                                } else {
-                                    Text("Load more").frame(maxWidth: .infinity)
-                                }
+                        Section {
+                            ForEach(viewModel.users) { user in
+                                UserRow(user: user, viewModel: viewModel)
                             }
-                            .buttonStyle(.secondary)
-                            .disabled(viewModel.isLoadingMore)
-                            .listRowBackground(Color.clear)
+                        }
+                        // Its own section, like every other admin list's
+                        if viewModel.hasMore {
+                            Section {
+                                Button {
+                                    Task { await viewModel.loadMore() }
+                                } label: {
+                                    if viewModel.isLoadingMore {
+                                        ProgressView().frame(maxWidth: .infinity)
+                                    } else {
+                                        Text("Load more").frame(maxWidth: .infinity)
+                                    }
+                                }
+                                .buttonStyle(.secondary)
+                                .disabled(viewModel.isLoadingMore)
+                                .listRowBackground(Color.clear)
+                            }
                         }
                     }
                     .themedGroupedRows()
@@ -78,6 +51,8 @@ struct AdminUsersView: View {
         }
         .background(Theme.bg)
         .navigationTitle("Users & roles")
+        // The system search field, like the other admin lists
+        .searchable(text: $searchText, prompt: "Search by email or name")
         .adminAlert($viewModel.actionError)
         .task(id: searchText) {
             // Debounced; an empty search lists everyone, newest first
