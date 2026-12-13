@@ -62,13 +62,16 @@ struct SyncView: View {
                     // Keeps the tap on the button instead of the whole row
                     .buttonStyle(.secondary)
                 }
-            } footer: {
-                if let connectError {
-                    Text(connectError).foregroundStyle(Theme.destructive)
-                }
             }
+            .themedGroupedRows()
         }
         .listStyle(.insetGrouped)
+        .themedGroupedList()
+        .alert("Couldn’t connect Steam", isPresented: Binding(get: { connectError != nil }, set: { if !$0 { connectError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(connectError ?? "")
+        }
     }
 
     private func steamRow(_ status: String) -> some View {

@@ -79,7 +79,7 @@ struct SteamSyncView: View {
 
                 if !model.synced.isEmpty {
                     heading("Already synced", count: model.synced.count)
-                        .padding(.top, model.fresh.isEmpty ? 0 : 24)
+                        .padding(.top, model.fresh.isEmpty ? 0 : 12)
                     ForEach(Array(model.synced.enumerated()), id: \.element.id) { index, game in
                         if index > 0 { Hairline() }
                         SteamGameRow(
@@ -156,8 +156,8 @@ struct SteamSyncView: View {
                 Text(synced == 1 ? "Synced 1 game" : "Synced \(synced) games")
                     .font(Theme.display(22, relativeTo: .title2))
                     .foregroundStyle(Theme.text)
-                    .padding(.bottom, 12)
-                Hairline()
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.bottom, 6)
                 Text(ticked == 1 ? "1 achievement ticked" : "\(ticked) achievements ticked")
                     .padding(.vertical, 10)
                 Hairline()
@@ -168,10 +168,11 @@ struct SteamSyncView: View {
                     Text(failed.count == 1 ? "Couldn’t sync 1 game" : "Couldn’t sync \(failed.count) games")
                         .font(Theme.display(22, relativeTo: .title2))
                         .foregroundStyle(Theme.text)
-                        .padding(.top, 24)
-                        .padding(.bottom, 12)
-                    ForEach(failed) { result in
-                        Hairline()
+                        .accessibilityAddTraits(.isHeader)
+                        .padding(.top, 28)
+                        .padding(.bottom, 6)
+                    ForEach(Array(failed.enumerated()), id: \.element.id) { index, result in
+                        if index > 0 { Hairline() }
                         (Text(model.names[result.appId] ?? "App \(result.appId)").foregroundStyle(Theme.text)
                             + Text(": \(result.error ?? "")").foregroundStyle(Theme.text3))
                             .padding(.vertical, 10)
@@ -179,8 +180,9 @@ struct SteamSyncView: View {
                 }
 
                 VStack(spacing: 12) {
+                    // Back to wherever sync was opened from: the library or the Sync screen
                     Button { dismiss() } label: {
-                        Text("Go to library").frame(maxWidth: .infinity)
+                        Text("Done").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.primary)
                     Button { Task { await model.syncMore() } } label: {
@@ -202,13 +204,13 @@ struct SteamSyncView: View {
             Text(title)
                 .font(Theme.display(22, relativeTo: .title2))
                 .foregroundStyle(Theme.text)
-            Spacer()
-            Text(count == 1 ? "1 game" : "\(count) games")
-                .font(.footnote.monospacedDigit())
+                .accessibilityAddTraits(.isHeader)
+            Text("\(count)")
+                .font(.subheadline.monospacedDigit())
                 .foregroundStyle(Theme.text3)
         }
         .padding(.top, 16)
-        .padding(.bottom, 8)
+        .padding(.bottom, 6)
     }
 }
 
