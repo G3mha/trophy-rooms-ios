@@ -112,11 +112,6 @@ struct UserMenuSheet: View {
                         } label: {
                             Label("Account settings", systemImage: "gearshape")
                         }
-                        NavigationLink {
-                            SyncView()
-                        } label: {
-                            Label("Sync", systemImage: "arrow.triangle.2.circlepath")
-                        }
                     }
 
                     // Admin section

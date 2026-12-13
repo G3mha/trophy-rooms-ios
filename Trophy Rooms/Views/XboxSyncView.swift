@@ -3,7 +3,7 @@ import AuthenticationServices
 
 /// Brings the viewer's Xbox games in as runs, with their achievements ticked.
 /// Xbox only lets us read them for an hour after a Microsoft sign-in, so the
-/// screen asks for one when the API has no fresh token. Opened from Sync.
+/// screen asks for one when the API has no fresh token. Opened from Account settings.
 struct XboxSyncView: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var showSync = false
@@ -29,8 +29,8 @@ struct XboxSyncView: View {
                 EmptyStateView(
                     icon: "link",
                     title: "Connect Xbox first",
-                    subtitle: "Connect your Xbox account on the Sync screen, then come back here to bring in your games.",
-                    actionTitle: "Open Sync"
+                    subtitle: "Connect your Xbox account in Connected accounts in Account settings, then come back here to bring in your games.",
+                    actionTitle: "Open Account settings"
                 ) { showSync = true }
             case "NEEDS_AUTHORIZATION":
                 EmptyStateView(
@@ -49,7 +49,7 @@ struct XboxSyncView: View {
                 )
             }
         }
-        .navigationDestination(isPresented: $showSync) { SyncView() }
+        .navigationDestination(isPresented: $showSync) { AccountView() }
         .alert("Couldn’t sign in with Xbox", isPresented: Binding(get: { signInError != nil }, set: { if !$0 { signInError = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

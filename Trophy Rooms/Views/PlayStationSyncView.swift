@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Brings the viewer's PlayStation games in as runs, with their trophies
 /// ticked. Until the account is linked, it shows the link steps instead.
-/// Opened from Sync.
+/// Opened from Account settings.
 struct PlayStationSyncView: View {
     private static let linkedQuery = """
     query PlayStationLinked {

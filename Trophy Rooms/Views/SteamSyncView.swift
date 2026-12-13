@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Brings the viewer's Steam games in as Steam copies and runs, with their
-/// Steam achievement unlocks ticked. Opened from Sync and the library.
+/// Steam achievement unlocks ticked. Opened from Account settings and the library.
 struct SteamSyncView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model = SteamSyncViewModel()
@@ -17,8 +17,8 @@ struct SteamSyncView: View {
                     EmptyStateView(
                         icon: "link",
                         title: "Connect Steam first",
-                        subtitle: "Connect your Steam account on the Sync page, then come back here to bring in your games.",
-                        actionTitle: "Open Sync"
+                        subtitle: "Connect your Steam account in Connected accounts in Account settings, then come back here to bring in your games.",
+                        actionTitle: "Open Account settings"
                     ) { showSync = true }
                 case "NO_GAMES":
                     EmptyStateView(
@@ -40,7 +40,7 @@ struct SteamSyncView: View {
         .background(Theme.bg)
         .navigationTitle("Steam sync")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showSync) { SyncView() }
+        .navigationDestination(isPresented: $showSync) { AccountView() }
         .alert("Something went wrong", isPresented: Binding(
             get: { model.syncError != nil },
             set: { if !$0 { model.syncError = nil } }
