@@ -176,10 +176,11 @@ struct LogPlaySheet: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text("Couldn’t load your runs.")
                         .font(.subheadline)
-                        .foregroundStyle(Theme.text2)
+                        .foregroundStyle(Theme.text3)
                     Spacer(minLength: 8)
                     Button("Try again") { Task { await model.loadRuns() } }
                         .buttonStyle(.ghost)
+                        .frame(minHeight: 44)
                 }
             } else {
                 CabinetLoadingView("Loading your runs")
@@ -311,17 +312,18 @@ struct DurationPicker: View {
                                 minutes = preset
                             }
                         } label: {
+                            // The primary and secondary buttons at a small size, as on the web journal
                             Text(formatPlayMinutes(preset))
-                                .font(.subheadline.weight(minutes == preset ? .semibold : .regular))
+                                .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 7)
                                 .foregroundStyle(minutes == preset ? Theme.bg : Theme.text)
-                                .background(
-                                    minutes == preset
-                                        ? AnyShapeStyle(Theme.text)
-                                        : AnyShapeStyle(Theme.surface),
-                                    in: .capsule
-                                )
+                                .background(minutes == preset ? Theme.text : Color.clear, in: .rect(cornerRadius: 6))
+                                .overlay {
+                                    if minutes != preset {
+                                        RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.lineStrong, lineWidth: 1)
+                                    }
+                                }
                         }
                         .buttonStyle(.plain)
                         .accessibilityAddTraits(minutes == preset ? .isSelected : [])

@@ -135,7 +135,7 @@ struct GameView: View {
                                     }
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.vertical, 4)
+                                .padding(.vertical, 10)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -157,7 +157,7 @@ struct GameView: View {
                             NavigationLink(value: Route.dlc(id: dlc.id, releaseId: model.releaseId)) {
                                 HStack(spacing: 12) {
                                     GameCoverCell(coverUrl: dlc.coverUrl, title: dlc.name ?? "DLC")
-                                        .frame(width: 40)
+                                        .frame(width: 48)
                                         .accessibilityHidden(true)
                                     Text(dlc.name ?? "DLC")
                                         .font(.subheadline)
@@ -165,7 +165,7 @@ struct GameView: View {
                                         .multilineTextAlignment(.leading)
                                     Spacer(minLength: 0)
                                 }
-                                .padding(.vertical, 6)
+                                .padding(.vertical, 10)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -191,7 +191,7 @@ struct GameView: View {
         if model.signedIn, model.runsFailed {
             HStack(alignment: .firstTextBaseline) {
                 Text("Couldn’t load your runs, so ticking is off.")
-                    .font(.footnote)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.text3)
                 Spacer(minLength: 8)
                 Button("Try again") { Task { await refresh() } }
@@ -201,24 +201,50 @@ struct GameView: View {
         }
 
         if model.ticking, model.releaseRuns.count > 1 {
-            Picker("Run", selection: Binding(get: { model.run?.id }, set: { model.pickedRunId = $0 })) {
-                if model.run == nil {
-                    Text("Pick a run").tag(String?.none)
+            // A bordered menu, like the release picker above
+            Menu {
+                Picker("Run", selection: Binding(get: { model.run?.id }, set: { model.pickedRunId = $0 })) {
+                    if model.run == nil {
+                        Text("Pick a run").tag(String?.none)
+                    }
+                    ForEach(model.releaseRuns) { run in
+                        Text(runLabel(run)).tag(Optional(run.id))
+                    }
                 }
-                ForEach(model.releaseRuns) { run in
-                    Text(runLabel(run)).tag(Optional(run.id))
+            } label: {
+                HStack(spacing: 6) {
+                    Text(model.run.map(runLabel) ?? "Pick a run")
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(Theme.text3)
                 }
             }
-            .pickerStyle(.menu)
+            .menuStyle(.button)
+            .buttonStyle(.secondary)
+            .accessibilityLabel("Run")
+            .accessibilityValue(model.run.map(runLabel) ?? "")
         }
 
         if model.release == nil {
-            EmptyStateView(icon: "trophy", title: "No trophies yet")
+            Text("No trophies yet.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.text3)
         } else if let error = model.listsError {
-            ErrorStateView(error) { Task { await model.loadLists() } }
+            HStack(alignment: .firstTextBaseline) {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text3)
+                Spacer(minLength: 8)
+                Button("Try again") { Task { await model.loadLists() } }
+                    .buttonStyle(.ghost)
+                    .frame(minHeight: 44)
+            }
         } else if let board {
             if board.total == 0 && board.extra.isEmpty {
-                EmptyStateView(icon: "trophy", title: "No trophies yet")
+                Text("No trophies yet.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text3)
             } else {
                 TrophyLists(board: board, ticking: model.ticking, pending: model.runTick.pending) { id in
                     Task { await model.toggle(id) }
@@ -725,6 +751,7 @@ private struct TrophyLists: View {
                                 Image(systemName: "ellipsis")
                                     .frame(minWidth: 44, minHeight: 44)
                             }
+                            .foregroundStyle(Theme.text2)
                             .accessibilityLabel("More")
                         }
                     }
@@ -754,7 +781,7 @@ private struct TrophyLists: View {
         if visible.isEmpty {
             Text(achievements.isEmpty ? "No trophies in this list yet." : filter.emptyText)
                 .font(.subheadline)
-                .foregroundStyle(Theme.text2)
+                .foregroundStyle(Theme.text3)
         } else {
             VStack(spacing: 0) {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, achievement in

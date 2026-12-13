@@ -165,21 +165,42 @@ struct DLCDetailView: View {
         )
 
         if model.signedIn, model.runsFailed {
-            Text("Couldn’t load your runs, so ticking is off.")
-                .font(.footnote)
-                .foregroundStyle(Theme.text3)
+            // The game screen's note, retry included
+            HStack(alignment: .firstTextBaseline) {
+                Text("Couldn’t load your runs, so ticking is off.")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text3)
+                Spacer(minLength: 8)
+                Button("Try again") { Task { await refresh() } }
+                    .buttonStyle(.ghost)
+                    .frame(minHeight: 44)
+            }
         }
 
         if ticking, model.releaseRuns.count > 1 {
-            Picker("Run", selection: Binding(get: { model.run?.id }, set: { model.pickedRunId = $0 })) {
-                if model.run == nil {
-                    Text("Pick a run").tag(String?.none)
+            let label = model.run.map { Runs.label($0, among: model.releaseRuns) }
+            Menu {
+                Picker("Run", selection: Binding(get: { model.run?.id }, set: { model.pickedRunId = $0 })) {
+                    if model.run == nil {
+                        Text("Pick a run").tag(String?.none)
+                    }
+                    ForEach(model.releaseRuns) { run in
+                        Text(Runs.label(run, among: model.releaseRuns)).tag(Optional(run.id))
+                    }
                 }
-                ForEach(model.releaseRuns) { run in
-                    Text(Runs.label(run, among: model.releaseRuns)).tag(Optional(run.id))
+            } label: {
+                HStack(spacing: 6) {
+                    Text(label ?? "Pick a run")
+                        .lineLimit(1)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption)
+                        .foregroundStyle(Theme.text3)
                 }
             }
-            .pickerStyle(.menu)
+            .menuStyle(.button)
+            .buttonStyle(.secondary)
+            .accessibilityLabel("Run")
+            .accessibilityValue(label ?? "")
         }
 
         if ticking, Runs.holdsTrophy(model.run, model.myTrophy), let date = model.myTrophy?.earnedAt?.displayDate {
@@ -189,9 +210,19 @@ struct DLCDetailView: View {
         }
 
         if sets.isEmpty {
-            EmptyStateView(icon: "trophy", title: "No trophies yet", subtitle: "None of this DLC’s lists are linked to this release.")
+            Text("None of this DLC’s lists are linked to this release.")
+                .font(.subheadline)
+                .foregroundStyle(Theme.text3)
         } else if let error = model.listsError {
-            ErrorStateView(error) { Task { await model.loadRelease() } }
+            HStack(alignment: .firstTextBaseline) {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.text3)
+                Spacer(minLength: 8)
+                Button("Try again") { Task { await model.loadRelease() } }
+                    .buttonStyle(.ghost)
+                    .frame(minHeight: 44)
+            }
         } else if let gating = model.gatingIds {
             let rowsBySet = sets.map { set in
                 (set, (set.achievements ?? []).map { DLCLists.row($0, in: set, earned: earned, ticking: ticking) })
@@ -234,7 +265,7 @@ struct DLCDetailView: View {
         if visible.isEmpty {
             Text(rows.isEmpty ? "No trophies in this list yet." : filter.emptyText)
                 .font(.subheadline)
-                .foregroundStyle(Theme.text2)
+                .foregroundStyle(Theme.text3)
         } else {
             VStack(spacing: 0) {
                 ForEach(Array(visible.enumerated()), id: \.element.id) { index, achievement in
