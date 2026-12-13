@@ -126,8 +126,9 @@ struct SyncView: View {
             Group {
                 if label == "Steam" {
                     Image("SteamLogo").resizable()
+                } else if label == "Xbox" {
+                    Image("XboxLogo").resizable()
                 } else {
-                    // No Xbox or PlayStation logo: their brand rules don't cover this
                     Image(systemName: "gamecontroller")
                         .resizable()
                         .scaledToFit()

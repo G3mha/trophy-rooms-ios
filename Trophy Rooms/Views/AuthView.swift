@@ -694,33 +694,34 @@ struct SteamSignInButton: View {
 }
 
 // MARK: - Xbox Sign In Button
-// Our own colors and an SF Symbol: no Xbox or Microsoft logo, since their brand
-// rules don't cover a "Continue with Xbox" button. Same height and radius as the others.
+// Xbox green with the white logo, same height and radius as the others.
 
 struct XboxSignInButton: View {
     let isLoading: Bool
     let action: () -> Void
+
+    private let fillColor = Color(red: 16 / 255, green: 124 / 255, blue: 16 / 255)
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
                 if isLoading {
                     ProgressView()
-                        .tint(Theme.text)
+                        .tint(.white)
                 } else {
-                    Image(systemName: "gamecontroller")
-                        .font(.system(size: 16, weight: .medium))
-                        .accessibilityHidden(true)
+                    Image("XboxLogo")
+                        .resizable()
+                        .frame(width: 20, height: 20)
 
                     Text("Continue with Xbox")
                         .font(.system(size: 14, weight: .medium))
                 }
             }
-            .foregroundStyle(Theme.text)
+            .foregroundColor(.white)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
             .frame(height: 40)
-            .background(Theme.surface)
+            .background(fillColor)
             .cornerRadius(6)
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
