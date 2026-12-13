@@ -74,6 +74,7 @@ Uppercase appears only in those last two rows.
 - **Settings-style screens** (account, edit profile, admin, the user menu) stay grouped `Form` or `List`. Put `.themedGroupedList()` on the List, wrap its sections in a `Group` with `.themedGroupedRows()` (a modifier on the List itself doesn't reach the rows), and use `SectionLabel("…")` for headers.
 - **Gutters** are the system default (`.padding(.horizontal)`, 16pt on iPhone). `CoverShelf` pads itself, so place it without horizontal padding and its row scrolls edge to edge.
 - **Heading rows** keep the heading and its count on one line ("Games 12").
+- **Gaps:** a display heading sits 6pt above its rows, so with the row's 10pt the first row's text is 16pt under it, and 16pt above a row of covers. Sections on a screen are 28pt apart. Lines go between rows only, never above the first or under the last.
 - Screens set `.background(Theme.bg)`.
 
 ## System chrome
@@ -138,6 +139,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - **Loading:** a `CabinetLoadingView` shaped like the real layout.
 - **Error:** `ErrorStateView` with the error message and a retry. Never an inline red `Text("Error: …")`.
 - **Empty:** `EmptyStateView` or `CabinetEmptyState`, with one next step if there is one. Hide a section that would only have a heading.
+- **A section inside a fuller screen** that's empty or failed gets one line instead: `.subheadline` in `text3`, ending in a period, with a `.ghost` "Try again" (44pt tall) when it can retry. The big state views are for a whole screen.
 - **Signed out:** screens still render, the nav bar shows "Sign in", and trophy rows have no tick.
 - **Your own rows** on leaderboards add "(you)" after the name in `text3`, with no background highlight.
 
