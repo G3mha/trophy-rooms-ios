@@ -11,6 +11,9 @@ struct PlayStationSyncView: View {
     """
     private struct Linked: Decodable { let playStationOnlineId: String? }
 
+    /// The web guide to linking, privacy settings and what sync keeps
+    static let guideURL = URL(string: "https://trophyrooms.org/help/link-playstation")!
+
     /// Nil until loaded; "" when not linked
     @State private var onlineId: String?
     @State private var loadError: String?
@@ -27,13 +30,17 @@ struct PlayStationSyncView: View {
                     case "NOT_LINKED":
                         PlayStationLinkView { Task { await load() } }
                     case "PRIVATE":
-                        EmptyStateView(
-                            icon: "lock",
-                            title: "Your trophies are private",
-                            subtitle: "In your PlayStation privacy settings, let anyone see your trophies. Then try again.",
-                            actionTitle: "Try again",
-                            action: retry
-                        )
+                        VStack(spacing: 12) {
+                            EmptyStateView(
+                                icon: "lock",
+                                title: "Your trophies are private",
+                                subtitle: "In your PlayStation privacy settings, let anyone see your trophies. Then try again.",
+                                actionTitle: "Try again",
+                                action: retry
+                            )
+                            Link("Learn more", destination: Self.guideURL)
+                                .font(.subheadline)
+                        }
                     case "UNAVAILABLE":
                         EmptyStateView(
                             icon: "gamecontroller",
@@ -114,7 +121,10 @@ private struct PlayStationLinkView: View {
                     }
                     .disabled(busy)
                 } footer: {
-                    Text("Put this code anywhere in \(pending.onlineId)’s About Me, save it, then check. On PS5, it’s in Profile, then Edit profile. You can also use the PlayStation App. The code works for 30 minutes.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Put this code anywhere in \(pending.onlineId)’s About Me, save it, then check. On PS5, it’s in Profile, then Edit profile. You can also use the PlayStation App. The code works for 30 minutes.")
+                        Link("Learn more", destination: PlayStationSyncView.guideURL)
+                    }
                 }
             } else {
                 Section {
@@ -133,7 +143,10 @@ private struct PlayStationLinkView: View {
                     }
                     .disabled(busy || onlineId.trimmingCharacters(in: .whitespaces).isEmpty)
                 } footer: {
-                    Text("We read your trophies with our own PlayStation account, so you never give us a password. To show the account is yours, you’ll put a short code in your profile’s About Me.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("We read your trophies with our own PlayStation account, so you never give us a password. To show the account is yours, you’ll put a short code in your profile’s About Me.")
+                        Link("Learn more", destination: PlayStationSyncView.guideURL)
+                    }
                 }
             }
             if let error {
