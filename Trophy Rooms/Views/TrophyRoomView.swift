@@ -47,11 +47,9 @@ struct TrophyRoomView: View {
                 }
 
                 if model.trophies.isEmpty && inProgress.isEmpty {
-                    EmptyStateView(
-                        icon: "trophy",
-                        title: "No progress yet",
-                        subtitle: "Tick a trophy on a game and it shows up here."
-                    )
+                    Text("Tick a trophy on a game and it shows up here.")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text3)
                 }
 
                 if !model.trophies.isEmpty {
@@ -187,6 +185,8 @@ private struct PlatinumRow: View {
                 GameLine(game: game, coverUrl: nil, line: line, detail: nil)
             }
             .buttonStyle(.plain)
+        } else {
+            GameLine(game: game, coverUrl: nil, line: line, detail: nil)
         }
     }
 }
@@ -207,16 +207,22 @@ struct RunRow: View {
         ].compactMap { $0 }.joined(separator: " · ")
         let ticked = run.progress?.ticked ?? 0
         let total = run.progress?.total ?? 0
+        let content = VStack(alignment: .leading, spacing: 0) {
+            GameLine(game: game, coverUrl: run.release?.coverUrl, line: name, detail: total > 0 ? "\(ticked) / \(total)" : nil)
+            // Under the text, like the library's: full width it would read as a second line over the next row's
+            ProgressBar(progress: Float(TrophyRoomRows.fraction(run)))
+                .frame(maxWidth: 160)
+                .padding(.leading, 60)
+                .padding(.bottom, 10)
+                .accessibilityHidden(true)
+        }
         if let slug = game?.slug {
             NavigationLink(value: Route.game(slug: slug, releaseId: run.release?.id, runId: opensRun ? run.id : nil)) {
-                VStack(alignment: .leading, spacing: 0) {
-                    GameLine(game: game, coverUrl: run.release?.coverUrl, line: name, detail: total > 0 ? "\(ticked) / \(total)" : nil)
-                    ProgressBar(progress: Float(TrophyRoomRows.fraction(run)))
-                        .padding(.bottom, 10)
-                        .accessibilityHidden(true)
-                }
+                content
             }
             .buttonStyle(.plain)
+        } else {
+            content
         }
     }
 }

@@ -17,7 +17,7 @@ struct UserProfileView: View {
                 blockedStub(user)
             } else if let user = viewModel.user {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 32) {
+                    VStack(alignment: .leading, spacing: 28) {
                         ProfileHeader(user: user)
                             .padding(.horizontal)
 

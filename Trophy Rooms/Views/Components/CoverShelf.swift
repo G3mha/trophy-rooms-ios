@@ -32,7 +32,7 @@ struct CoverShelf: View {
         if entries.isEmpty {
             EmptyView()
         } else {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 16) {
                 Text(title)
                     .font(Theme.display(22, relativeTo: .title2))
                     .foregroundStyle(Theme.text)
