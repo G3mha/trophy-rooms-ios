@@ -628,7 +628,7 @@ private struct CoverGrid<Item: Identifiable, Cell: View>: View {
                         Section {
                             if sections.isExpanded(id) {
                                 grid(group.items)
-                                    .padding(.vertical, 8)
+                                    .padding(.vertical, 12)
                             }
                         } header: {
                             PlatformGridSectionHeader(
@@ -654,7 +654,7 @@ private struct CoverGrid<Item: Identifiable, Cell: View>: View {
     }
 
     private func grid(_ items: [Item]) -> some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 16) {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 12) {
             ForEach(items) { cell($0) }
         }
         .padding(.horizontal)

@@ -36,7 +36,7 @@ struct PlayJournalView: View {
         .navigationTitle("Play journal")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if authManager.isSignedIn {
+            if authManager.isSignedIn, model.sessions?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         showLogSheet = true

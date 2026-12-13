@@ -226,7 +226,7 @@ private struct GamesGridTab: View {
                         HStack {
                             Text("\(viewModel.totalCount.formatted()) games")
                                 .font(.subheadline)
-                                .foregroundColor(.secondary)
+                                .foregroundStyle(Theme.text2)
                             Spacer()
                             // Sits with the content it filters, now that the
                             // section pill owns the toolbar's leading slot
@@ -288,12 +288,6 @@ private struct GamesGridTab: View {
                         loadMoreFooter
                     }
 
-                    if !viewModel.hasNextPage && viewModel.totalCount > 0 {
-                        Text("\(viewModel.totalCount.formatted()) games")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                            .padding(.bottom, 16)
-                    }
                 }
             }
             .contentMargins(.bottom, 100, for: .scrollContent)
@@ -321,8 +315,8 @@ private struct HomeShelves: View {
             }
 
             if !shelves.platinums.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Recent platinums")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Recent Platinums")
                         .font(Theme.display(22, relativeTo: .title2))
                         .foregroundStyle(Theme.text)
                         .accessibilityAddTraits(.isHeader)
@@ -361,56 +355,60 @@ private struct GameFiltersSheet: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Picker("Platform", selection: $selectedPlatformSlug) {
-                        Text("All Platforms").tag("")
-                        ForEach(platforms) { platform in
-                            Text(platform.name ?? "").tag(platform.slug ?? "")
+                Group {
+                    Section {
+                        Picker("Platform", selection: $selectedPlatformSlug) {
+                            Text("All platforms").tag("")
+                            ForEach(platforms) { platform in
+                                Text(platform.name ?? "").tag(platform.slug ?? "")
+                            }
                         }
+
+                        Picker("Type", selection: $gameTypeFilter) {
+                            ForEach(GameTypeFilter.allCases) { filter in
+                                Text(filter.title).tag(filter)
+                            }
+                        }
+
+                        Picker("Trophies", selection: $achievementFilter) {
+                            ForEach(AchievementFilter.allCases) { filter in
+                                Text(filter.title).tag(filter)
+                            }
+                        }
+
+                        Picker("Min trophies", selection: $minAchievementCount) {
+                            ForEach(MinAchievementOption.allCases) { option in
+                                Text(option.title).tag(option.value)
+                            }
+                        }
+                    } header: {
+                        SectionLabel("Filter")
                     }
 
-                    Picker("Type", selection: $gameTypeFilter) {
-                        ForEach(GameTypeFilter.allCases) { filter in
-                            Text(filter.title).tag(filter)
+                    Section {
+                        Picker("Sort by", selection: $sortOption) {
+                            ForEach(SortOption.allCases) { option in
+                                Text(option.title).tag(option)
+                            }
                         }
+                    } header: {
+                        SectionLabel("Display")
                     }
 
-                    Picker("Trophies", selection: $achievementFilter) {
-                        ForEach(AchievementFilter.allCases) { filter in
-                            Text(filter.title).tag(filter)
+                    Section {
+                        Button("Reset filters", role: .destructive) {
+                            selectedPlatformSlug = ""
+                            achievementFilter = .all
+                            sortOption = .mostAchievements
+                            minAchievementCount = 0
+                            gameTypeFilter = .all
                         }
+                        .foregroundStyle(Theme.destructive)
                     }
-
-                    Picker("Min Trophies", selection: $minAchievementCount) {
-                        ForEach(MinAchievementOption.allCases) { option in
-                            Text(option.title).tag(option.value)
-                        }
-                    }
-                } header: {
-                    Text("Filter")
                 }
-
-                Section {
-                    Picker("Sort By", selection: $sortOption) {
-                        ForEach(SortOption.allCases) { option in
-                            Text(option.title).tag(option)
-                        }
-                    }
-                } header: {
-                    Text("Display")
-                }
-
-                Section {
-                    Button("Reset Filters") {
-                        selectedPlatformSlug = ""
-                        achievementFilter = .all
-                        sortOption = .mostAchievements
-                        minAchievementCount = 0
-                        gameTypeFilter = .all
-                    }
-                    .foregroundColor(.red)
-                }
+                .themedGroupedRows()
             }
+            .themedGroupedList()
             .navigationTitle("Filters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
