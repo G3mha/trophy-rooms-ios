@@ -2,8 +2,9 @@ import SwiftUI
 import AuthenticationServices
 import Supabase
 
-/// Email, password and linked sign-in methods; the iOS side of the web
-/// /account page
+/// Email, password, connected accounts (sign-in methods, and the game
+/// platforms that sync) and blocked people; the iOS side of the web /account
+/// page
 struct AccountView: View {
     // Raw provider names: supabase-swift 2.x has no case for custom:steam
     private static let providers: [(provider: String, label: String)] = [
@@ -13,6 +14,24 @@ struct AccountView: View {
         (AuthManager.xboxProvider, "Xbox"),
     ]
     private static let minPasswordLength = 8
+
+    private static let syncTimesQuery = """
+    query MySyncTimes {
+      me { id steamSyncedAt xboxSyncedAt playStationSyncedAt playStationOnlineId }
+    }
+    """
+    private struct SyncTimes: Decodable {
+        let steamSyncedAt: String?
+        let xboxSyncedAt: String?
+        let playStationSyncedAt: String?
+        let playStationOnlineId: String?
+    }
+
+    /// The sync screen a row's Sync button opens
+    private enum SyncTarget: String, Identifiable {
+        case steam, xbox, playStation
+        var id: String { rawValue }
+    }
 
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
@@ -37,6 +56,10 @@ struct AccountView: View {
 
     @State private var providerError: String?
     @State private var busyProvider: String?
+    // Nil until it loads, or if it fails: the rows just leave the dates out
+    @State private var syncTimes: SyncTimes?
+    @State private var syncing: SyncTarget?
+    @State private var unlinking = false
 
     var body: some View {
         Group {
@@ -56,6 +79,15 @@ struct AccountView: View {
         .navigationTitle("Account settings")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadUser() }
+        // Again on return from a sync screen, which may have just synced or linked
+        .onAppear { Task { await loadSyncTimes() } }
+        .navigationDestination(item: $syncing) { target in
+            switch target {
+            case .steam: SteamSyncView()
+            case .xbox: XboxSyncView()
+            case .playStation: PlayStationSyncView()
+            }
+        }
         // Linking, email changes, and confirmation deep links all end in an
         // auth event, so one reload path covers them
         .onReceive(NotificationCenter.default.publisher(for: .init("AuthUserDidChange"))) { _ in
@@ -159,7 +191,9 @@ struct AccountView: View {
                     ForEach(Self.providers, id: \.label) { entry in
                         let provider = entry.provider
                         let identity = identities.first { $0.provider == provider }
-                        HStack {
+                        let target = Self.syncTarget(for: provider)
+                        HStack(spacing: 12) {
+                            ProviderLogo(provider: provider)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.label)
                                 // Steam shares no email, so its row shows the Steam name instead
@@ -170,8 +204,16 @@ struct AccountView: View {
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.text2)
                                 }
+                                if identity != nil, let lastSync = lastSync(for: target) {
+                                    Text("Last synced \(lastSync)")
+                                        .font(.footnote)
+                                        .foregroundStyle(Theme.text3)
+                                }
                             }
                             Spacer()
+                            if identity != nil, let target, busyProvider != provider {
+                                Button("Sync") { syncing = target }
+                            }
                             if busyProvider == provider {
                                 ProgressView()
                             } else if let identity {
@@ -190,8 +232,9 @@ struct AccountView: View {
                         // Keeps the tap on the button instead of the whole row
                         .buttonStyle(.secondary)
                     }
+                    playStationRow
                 } header: {
-                    SectionLabel("Sign-in methods")
+                    SectionLabel("Connected accounts")
                 } footer: {
                     if let providerError {
                         Text(providerError).foregroundStyle(Theme.destructive)
@@ -215,6 +258,79 @@ struct AccountView: View {
     }
 
     // MARK: - Actions
+
+    /// Not a way to sign in: Sony only offers that to partners, so the account
+    /// is linked with an About Me code on the PlayStation sync screen
+    private var playStationRow: some View {
+        let onlineId = syncTimes?.playStationOnlineId
+        return HStack(spacing: 12) {
+            ProviderLogo(provider: "playstation")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("PlayStation")
+                if let onlineId {
+                    Text(onlineId)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text2)
+                    if let lastSync = lastSync(for: .playStation) {
+                        Text("Last synced \(lastSync)")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.text3)
+                    }
+                }
+            }
+            Spacer()
+            if onlineId != nil {
+                Button("Sync") { syncing = .playStation }
+                if unlinking {
+                    ProgressView()
+                } else {
+                    Button("Unlink") { Task { await unlinkPlayStation() } }
+                }
+            } else {
+                Button("Link") { syncing = .playStation }
+            }
+        }
+        .buttonStyle(.secondary)
+    }
+
+    private static func syncTarget(for provider: String) -> SyncTarget? {
+        switch provider {
+        case AuthManager.steamProvider: .steam
+        case AuthManager.xboxProvider: .xbox
+        default: nil
+        }
+    }
+
+    private func lastSync(for target: SyncTarget?) -> String? {
+        let date: String? = switch target {
+        case .steam: syncTimes?.steamSyncedAt
+        case .xbox: syncTimes?.xboxSyncedAt
+        case .playStation: syncTimes?.playStationSyncedAt
+        case nil: nil
+        }
+        return date.flatMap { DateFormatting.relative($0) }
+    }
+
+    private func loadSyncTimes() async {
+        let response: [String: SyncTimes]? = try? await NetworkService.shared.fetch(query: Self.syncTimesQuery)
+        syncTimes = response?["me"]
+    }
+
+    /// Imported runs and ticks stay
+    private func unlinkPlayStation() async {
+        unlinking = true
+        providerError = nil
+        do {
+            let response: [String: PlayStationLinkAPI.Result] = try await NetworkService.shared.fetch(query: PlayStationLinkAPI.unlink)
+            if response["unlinkPlayStation"]?.success != true {
+                providerError = response["unlinkPlayStation"]?.error?.message ?? "Couldn’t unlink PlayStation. Try again in a moment."
+            }
+        } catch {
+            providerError = error.localizedDescription
+        }
+        await loadSyncTimes()
+        unlinking = false
+    }
 
     private func loadUser() async {
         do {
@@ -328,5 +444,31 @@ struct AccountView: View {
             providerError = error.localizedDescription
         }
         busyProvider = nil
+    }
+}
+
+/// A connected account's mark: Google's own logo, Apple's SF Symbol, and the
+/// game platforms' logos
+private struct ProviderLogo: View {
+    let provider: String
+
+    var body: some View {
+        Group {
+            switch provider {
+            case Provider.google.rawValue:
+                GoogleLogo()
+            case Provider.apple.rawValue:
+                Image(systemName: "apple.logo").resizable().scaledToFit()
+            case AuthManager.steamProvider:
+                Image("SteamLogo").resizable()
+            case AuthManager.xboxProvider:
+                Image("XboxLogo").resizable()
+            default:
+                Image("PlayStationLogo").resizable()
+            }
+        }
+        .frame(width: 20, height: 20)
+        .foregroundStyle(Theme.text)
+        .accessibilityHidden(true)
     }
 }
