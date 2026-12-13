@@ -10,6 +10,7 @@ struct AccountView: View {
         (Provider.google.rawValue, "Google"),
         (Provider.apple.rawValue, "Apple"),
         (AuthManager.steamProvider, "Steam"),
+        (AuthManager.xboxProvider, "Xbox"),
     ]
     private static let minPasswordLength = 8
 
@@ -301,6 +302,7 @@ struct AccountView: View {
             switch provider {
             case Provider.apple.rawValue: try await authManager.linkApple()
             case AuthManager.steamProvider: try await authManager.linkSteam(launch: launch)
+            case AuthManager.xboxProvider: try await authManager.linkXbox(launch: launch)
             default: try await authManager.linkGoogle(launch: launch)
             }
             Haptics.success()

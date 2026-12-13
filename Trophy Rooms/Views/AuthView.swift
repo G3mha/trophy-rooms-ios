@@ -25,6 +25,7 @@ struct AuthView: View {
         case apple
         case google
         case steam
+        case xbox
         case credentials
     }
 
@@ -120,6 +121,13 @@ struct AuthView: View {
                 SteamSignInButton(isLoading: loadingAction == .steam) {
                     Task {
                         await handleSteamSignIn()
+                    }
+                }
+                .disabled(isLoading)
+
+                XboxSignInButton(isLoading: loadingAction == .xbox) {
+                    Task {
+                        await handleXboxSignIn()
                     }
                 }
                 .disabled(isLoading)
@@ -454,6 +462,28 @@ struct AuthView: View {
         loadingAction = nil
     }
 
+    private func handleXboxSignIn() async {
+        loadingAction = .xbox
+        errorMessage = nil
+
+        do {
+            try await authManager.signInWithXbox { url in
+                try await webAuthenticationSession.authenticate(
+                    using: url,
+                    callback: .customScheme(AuthManager.callbackURL.scheme ?? ""),
+                    additionalHeaderFields: [:]
+                )
+            }
+            dismiss()
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            // User closed the browser sheet - not an error
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+
+        loadingAction = nil
+    }
+
     private func handleSteamSignIn() async {
         loadingAction = .steam
         errorMessage = nil
@@ -653,6 +683,44 @@ struct SteamSignInButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 40)
             .background(fillColor)
+            .cornerRadius(6)
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Theme.lineStrong, lineWidth: 1)
+            )
+        }
+        .disabled(isLoading)
+    }
+}
+
+// MARK: - Xbox Sign In Button
+// Our own colors and an SF Symbol: no Xbox or Microsoft logo, since their brand
+// rules don't cover a "Continue with Xbox" button. Same height and radius as the others.
+
+struct XboxSignInButton: View {
+    let isLoading: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                if isLoading {
+                    ProgressView()
+                        .tint(Theme.text)
+                } else {
+                    Image(systemName: "gamecontroller")
+                        .font(.system(size: 16, weight: .medium))
+                        .accessibilityHidden(true)
+
+                    Text("Continue with Xbox")
+                        .font(.system(size: 14, weight: .medium))
+                }
+            }
+            .foregroundStyle(Theme.text)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(Theme.surface)
             .cornerRadius(6)
             .overlay(
                 RoundedRectangle(cornerRadius: 6)
