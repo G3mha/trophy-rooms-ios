@@ -97,8 +97,7 @@ struct EditProfileView: View {
                                     }
                                 }
                             }
-                            .font(.subheadline.weight(.semibold))
-                            .buttonStyle(.borderless)
+                            .buttonStyle(.ghost)
                         }
                     }
                     .frame(maxWidth: .infinity)

@@ -86,8 +86,7 @@ struct UserMenuSheet: View {
                                 VStack(spacing: 4) {
                                     if let name = authManager.displayName {
                                         Text(name)
-                                            .font(.title2)
-                                            .fontWeight(.semibold)
+                                            .font(Theme.display(22, relativeTo: .title2))
                                             .foregroundStyle(Theme.text)
                                     }
 

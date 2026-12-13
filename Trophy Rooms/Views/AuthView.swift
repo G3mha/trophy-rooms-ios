@@ -226,7 +226,7 @@ struct AuthView: View {
             .frame(maxWidth: .infinity)
             .padding(.top, 6)
 
-            Text("By continuing, you agree to the [Terms of Service](https://trophyrooms.org/terms) and [Privacy Policy](https://trophyrooms.org/privacy)")
+            Text("By continuing, you agree to the [terms of service](https://trophyrooms.org/terms) and [privacy policy](https://trophyrooms.org/privacy).")
                 .font(.footnote)
                 .foregroundStyle(Theme.text3)
                 .tint(Theme.text2)
@@ -557,9 +557,9 @@ struct AppleSignInButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 40)
             .background(fillColor)
-            .cornerRadius(8)
+            .cornerRadius(6)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 6)
                     .stroke(Theme.lineStrong, lineWidth: 1)
             )
         }
@@ -614,9 +614,9 @@ struct GoogleSignInButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 40)
             .background(fillColor)
-            .cornerRadius(8)
+            .cornerRadius(6)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 6)
                     .stroke(strokeColor, lineWidth: 1)
             )
         }
@@ -653,9 +653,9 @@ struct SteamSignInButton: View {
             .frame(maxWidth: .infinity)
             .frame(height: 40)
             .background(fillColor)
-            .cornerRadius(8)
+            .cornerRadius(6)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: 6)
                     .stroke(Theme.lineStrong, lineWidth: 1)
             )
         }

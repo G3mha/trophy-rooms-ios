@@ -27,6 +27,16 @@ struct ReportSheet: View {
                 if !sent {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("Cancel") { dismiss() }
+                            .disabled(sending)
+                    }
+                    // Sent from the toolbar, like every other sheet's confirm button
+                    ToolbarItem(placement: .confirmationAction) {
+                        if sending {
+                            ProgressView()
+                        } else {
+                            Button("Send") { Task { await send() } }
+                                .disabled(draft.isTooLong)
+                        }
                     }
                 }
             }
@@ -65,16 +75,6 @@ struct ReportSheet: View {
                     }
                 }
 
-                Section {
-                    Button {
-                        Task { await send() }
-                    } label: {
-                        if sending { ProgressView().tint(Theme.bg) } else { Text("Send") }
-                    }
-                    .buttonStyle(.primary)
-                    .disabled(sending || draft.isTooLong)
-                    .listRowBackground(Color.clear)
-                }
             }
             .themedGroupedRows()
         }
