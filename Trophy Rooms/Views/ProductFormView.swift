@@ -588,10 +588,10 @@ private struct ReleaseSearch: View {
                             .frame(maxWidth: .infinity)
                     } else if failed {
                         Text("Couldn’t search. Try again in a moment.")
-                            .foregroundStyle(Theme.text2)
+                            .foregroundStyle(Theme.text3)
                     } else if !term.isEmpty, found.isEmpty {
-                        Text("No games found")
-                            .foregroundStyle(Theme.text2)
+                        Text("No games found.")
+                            .foregroundStyle(Theme.text3)
                     }
                 }
 
@@ -599,8 +599,8 @@ private struct ReleaseSearch: View {
                     let addable = (game.releases ?? []).filter { !chosen.contains($0.id) }
                     Section {
                         if addable.isEmpty {
-                            Text(game.releases?.isEmpty ?? true ? "No releases yet" : "Every release is already here")
-                                .foregroundStyle(Theme.text2)
+                            Text(game.releases?.isEmpty ?? true ? "No releases yet." : "Every release is already here.")
+                                .foregroundStyle(Theme.text3)
                         }
                         ForEach(addable) { release in
                             Button {

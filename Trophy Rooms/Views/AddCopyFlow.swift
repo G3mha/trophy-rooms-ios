@@ -496,10 +496,10 @@ struct AddCopyFlow: View {
                     .frame(maxWidth: .infinity)
             } else if model.searchFailed {
                 Text("Couldn’t search the products. Try again in a moment.")
-                    .foregroundStyle(Theme.text2)
+                    .foregroundStyle(Theme.text3)
             } else if !model.term.isEmpty, model.found.isEmpty {
-                Text("No products match \"\(model.term)\".")
-                    .foregroundStyle(Theme.text2)
+                Text("No products match “\(model.term)”.")
+                    .foregroundStyle(Theme.text3)
             }
             ForEach(model.found) { product in
                 productRow(product)
@@ -514,12 +514,12 @@ struct AddCopyFlow: View {
         Section {
             if model.releaseFailed {
                 Text("Couldn’t load this release’s products. Try a search instead.")
-                    .foregroundStyle(Theme.text2)
+                    .foregroundStyle(Theme.text3)
                 Button("Try again") { Task { await model.loadRelease() } }
             } else if let release = model.release {
                 if release.products.isEmpty {
                     Text("No products of it yet.")
-                        .foregroundStyle(Theme.text2)
+                        .foregroundStyle(Theme.text3)
                 }
                 ForEach(release.products) { product in
                     productRow(product)

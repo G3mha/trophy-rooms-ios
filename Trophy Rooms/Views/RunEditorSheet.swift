@@ -504,8 +504,8 @@ struct RunEditorSheet: View {
                         }
                     }
                 } else {
-                    Text("No releases yet")
-                        .foregroundStyle(Theme.text2)
+                    Text("No releases yet.")
+                        .foregroundStyle(Theme.text3)
                 }
             } else {
                 TextField("Search for a game", text: $model.search)
@@ -516,10 +516,10 @@ struct RunEditorSheet: View {
                         .frame(maxWidth: .infinity)
                 } else if model.searchFailed {
                     Text("Couldn’t search. Try again in a moment.")
-                        .foregroundStyle(Theme.text2)
+                        .foregroundStyle(Theme.text3)
                 } else if !model.term.isEmpty && model.found.isEmpty {
-                    Text("No games found")
-                        .foregroundStyle(Theme.text2)
+                    Text("No games found.")
+                        .foregroundStyle(Theme.text3)
                 }
                 ForEach(model.found) { game in
                     Button { model.pick(game) } label: { foundRow(game) }
