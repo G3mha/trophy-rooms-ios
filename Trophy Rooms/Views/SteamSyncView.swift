@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// Brings the viewer's Steam games in as Steam copies and runs, with their
-/// Steam achievement unlocks ticked. Opened from the library.
+/// Steam achievement unlocks ticked. Opened from Sync and the library.
 struct SteamSyncView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var model = SteamSyncViewModel()
-    @State private var showAccount = false
+    @State private var showSync = false
 
     var body: some View {
         Group {
@@ -17,9 +17,9 @@ struct SteamSyncView: View {
                     EmptyStateView(
                         icon: "link",
                         title: "Connect Steam first",
-                        subtitle: "Connect your Steam account in account settings, then come back here to bring in your games.",
-                        actionTitle: "Open account settings"
-                    ) { showAccount = true }
+                        subtitle: "Connect your Steam account on the Sync page, then come back here to bring in your games.",
+                        actionTitle: "Open Sync"
+                    ) { showSync = true }
                 case "NO_GAMES":
                     EmptyStateView(
                         icon: "gamecontroller",
@@ -40,7 +40,7 @@ struct SteamSyncView: View {
         .background(Theme.bg)
         .navigationTitle("Steam sync")
         .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(isPresented: $showAccount) { AccountView() }
+        .navigationDestination(isPresented: $showSync) { SyncView() }
         .alert("Something went wrong", isPresented: Binding(
             get: { model.syncError != nil },
             set: { if !$0 { model.syncError = nil } }
@@ -49,7 +49,7 @@ struct SteamSyncView: View {
         } message: {
             Text(model.syncError ?? "")
         }
-        // Again on return from account settings, where Steam may have been connected
+        // Again on return from Sync, where Steam may have been connected
         .task {
             if model.results == nil { await model.load() }
         }
