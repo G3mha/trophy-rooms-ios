@@ -128,6 +128,8 @@ struct SyncView: View {
                     Image("SteamLogo").resizable()
                 } else if label == "Xbox" {
                     Image("XboxLogo").resizable()
+                } else if label == "PlayStation" {
+                    Image("PlayStationLogo").resizable()
                 } else {
                     Image(systemName: "gamecontroller")
                         .resizable()
