@@ -5,6 +5,13 @@ import Supabase
 /// The platforms a player can bring games and achievements in from, Steam so
 /// far; the iOS side of the web /sync page. Opened from the account sheet.
 struct SyncView: View {
+    private static let syncTimes = """
+    query MySyncTimes {
+      me { id steamSyncedAt }
+    }
+    """
+    private struct SyncTimes: Decodable { let steamSyncedAt: String? }
+
     @EnvironmentObject private var authManager: AuthManager
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
 
@@ -13,6 +20,8 @@ struct SyncView: View {
     @State private var loadError: String?
     @State private var connecting = false
     @State private var connectError: String?
+    // Nil until it loads, or if it fails: the row just leaves the date out
+    @State private var steamSyncedAt: String?
 
     var body: some View {
         Group {
@@ -32,6 +41,8 @@ struct SyncView: View {
         .navigationTitle("Sync")
         .navigationBarTitleDisplayMode(.inline)
         .task { await loadUser() }
+        // Again on return from Steam sync, which may have just synced
+        .onAppear { Task { await loadSyncTimes() } }
         // Linking Steam ends in an auth event
         .onReceive(NotificationCenter.default.publisher(for: .init("AuthUserDidChange"))) { _ in
             Task { await loadUser() }
@@ -47,7 +58,10 @@ struct SyncView: View {
             Section {
                 if steam != nil {
                     NavigationLink(destination: SteamSyncView()) {
-                        steamRow(name.map { "Connected as \($0)" } ?? "Connected")
+                        steamRow(
+                            name.map { "Connected as \($0)" } ?? "Connected",
+                            lastSync: steamSyncedAt.flatMap { DateFormatting.relative($0) }
+                        )
                     }
                 } else {
                     HStack {
@@ -74,7 +88,7 @@ struct SyncView: View {
         }
     }
 
-    private func steamRow(_ status: String) -> some View {
+    private func steamRow(_ status: String, lastSync: String? = nil) -> some View {
         HStack(spacing: 12) {
             Image("SteamLogo")
                 .resizable()
@@ -86,6 +100,11 @@ struct SyncView: View {
                 Text(status)
                     .font(.subheadline)
                     .foregroundStyle(Theme.text2)
+                if let lastSync {
+                    Text("Last synced \(lastSync)")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.text3)
+                }
             }
         }
     }
@@ -97,6 +116,11 @@ struct SyncView: View {
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    private func loadSyncTimes() async {
+        let response: [String: SyncTimes]? = try? await NetworkService.shared.fetch(query: Self.syncTimes)
+        steamSyncedAt = response?["me"]?.steamSyncedAt
     }
 
     private func connect() async {
