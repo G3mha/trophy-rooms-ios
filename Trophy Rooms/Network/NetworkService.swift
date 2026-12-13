@@ -33,6 +33,11 @@ class NetworkService {
         #endif
     }
 
+    /// A route of the same API outside GraphQL, such as `/auth/xbox/connect`
+    func apiURL(_ path: String) -> URL? {
+        URL(string: path, relativeTo: url)?.absoluteURL
+    }
+
     func fetch<T: Decodable>(query: String, variables: [String: Any] = [:]) async throws -> T {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
