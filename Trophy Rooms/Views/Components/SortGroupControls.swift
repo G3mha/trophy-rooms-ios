@@ -62,11 +62,30 @@ class ExpandedSectionsState: ObservableObject {
 
 // MARK: - Sort Menu
 
-/// The nav bar's sort button, shared by Library and Collection: a system menu with the sort
-/// choices and, where a list can be grouped, Group by platform. iOS draws the checkmarks.
-struct SortMenu<T: SortOptionProtocol>: View {
+/// The nav bar's sort menu, shared by Library and Collection: a system menu with the sort choices,
+/// Group by platform where a list groups, and the list's filters where it has any (pickers with
+/// `.pickerStyle(.menu)`, so each is a submenu). With filters, its icon is the filter icon, on the
+/// tab picker's selection circle while one is on, so the bar shows the list is narrowed.
+struct SortMenu<T: SortOptionProtocol, Filters: View>: View {
     @Binding var sort: T
-    var groupByPlatform: Binding<Bool>? = nil
+    var groupByPlatform: Binding<Bool>?
+    private let offersFilters: Bool
+    private let isFiltered: Bool
+    private let filters: Filters
+
+    init(
+        sort: Binding<T>,
+        groupByPlatform: Binding<Bool>? = nil,
+        offersFilters: Bool,
+        isFiltered: Bool,
+        @ViewBuilder filters: () -> Filters
+    ) {
+        _sort = sort
+        self.groupByPlatform = groupByPlatform
+        self.offersFilters = offersFilters
+        self.isFiltered = isFiltered
+        self.filters = filters()
+    }
 
     var body: some View {
         Menu {
@@ -82,10 +101,24 @@ struct SortMenu<T: SortOptionProtocol>: View {
                     Toggle("Group by platform", isOn: groupByPlatform)
                 }
             }
+            if offersFilters {
+                Section("Filter") {
+                    filters
+                }
+            }
         } label: {
-            Image(systemName: "arrow.up.arrow.down").barIcon()
+            Image(systemName: offersFilters ? "line.3.horizontal.decrease" : "arrow.up.arrow.down")
+                .barIcon()
+                .barSelection(isFiltered)
         }
-        .accessibilityLabel("Sort")
-        .accessibilityValue(sort.title)
+        .accessibilityLabel(offersFilters ? "Sort and filter" : "Sort")
+        .accessibilityValue(isFiltered ? "\(sort.title), filtered" : sort.title)
+    }
+}
+
+extension SortMenu where Filters == EmptyView {
+    /// A list that only sorts, like Library
+    init(sort: Binding<T>, groupByPlatform: Binding<Bool>? = nil) {
+        self.init(sort: sort, groupByPlatform: groupByPlatform, offersFilters: false, isFiltered: false) { EmptyView() }
     }
 }
