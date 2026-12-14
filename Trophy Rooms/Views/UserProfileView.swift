@@ -40,7 +40,7 @@ struct UserProfileView: View {
                     }
                 }
             } else {
-                EmptyStateView(icon: .user, title: "User not found")
+                EmptyStateView(icon: .user, title: "User not found", subtitle: "This user doesn’t exist or their profile is not available.")
             }
         }
         .background(Theme.bg)

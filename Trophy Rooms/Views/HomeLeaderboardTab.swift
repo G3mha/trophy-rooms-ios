@@ -65,7 +65,7 @@ private struct LeaderboardSectionContent: View {
     }
 
     private var noEntries: some View {
-        EmptyStateView(icon: viewModel.selectedType.emptyStateIcon, title: "No leaderboard data yet")
+        EmptyStateView(icon: viewModel.selectedType.emptyStateIcon, title: "No entries yet")
             .padding(.vertical, 40)
     }
 }

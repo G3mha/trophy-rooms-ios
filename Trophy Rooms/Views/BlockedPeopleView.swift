@@ -13,7 +13,7 @@ struct BlockedPeopleView: View {
         Group {
             if let people {
                 if people.isEmpty {
-                    EmptyStateView(icon: .ban, title: "You haven’t blocked anyone")
+                    EmptyStateView(icon: .ban, title: "You haven’t blocked anyone.")
                 } else {
                     List {
                         Group {

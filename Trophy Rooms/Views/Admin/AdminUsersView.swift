@@ -15,7 +15,8 @@ struct AdminUsersView: View {
             } else if viewModel.users.isEmpty {
                 EmptyStateView(
                     icon: .users,
-                    title: searchText.isEmpty ? "No users yet" : "No users match"
+                    title: "No users found",
+                    subtitle: searchText.isEmpty ? nil : "No users match “\(searchText)”."
                 )
             } else {
                 List {

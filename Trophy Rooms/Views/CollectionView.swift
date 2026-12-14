@@ -347,7 +347,7 @@ struct CollectionView: View {
                 EmptyStateView(
                     icon: .shoppingCart,
                     title: "Your buylist is empty",
-                    subtitle: "Add a game from its page, or a product from its own."
+                    subtitle: "Add a game to it from the game’s page."
                 )
             } else {
                 VStack(spacing: 0) {

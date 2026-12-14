@@ -47,7 +47,11 @@ private struct ActivitySectionContent: View {
                 }
                 .padding(.vertical, 40)
             } else if viewModel.activities.isEmpty {
-                EmptyStateView(icon: .inbox, title: "No activity yet")
+                EmptyStateView(
+                    icon: .inbox,
+                    title: "No activity yet",
+                    subtitle: viewModel.selectedFilter == .runs ? "Be the first to start playing a game." : "Be the first to earn a trophy."
+                )
                     .padding(.vertical, 40)
             } else {
                 ActivityPreview(activities: Array(viewModel.activities.prefix(10)))

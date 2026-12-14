@@ -12,7 +12,8 @@ struct AdminGamesView: View {
         AdminPagedList(
             pager: pager,
             emptyIcon: .layers,
-            emptyTitle: search.isEmpty ? "No games yet" : "No games match",
+            emptyTitle: search.isEmpty ? "No games yet" : "No games found",
+            emptySubtitle: search.isEmpty ? nil : "No games match “\(search)”.",
             onRetry: { Task { await load() } }
         ) { game in
             NavigationLink {

@@ -22,7 +22,7 @@ struct DLCDetailView: View {
             case .failed(let message):
                 ErrorStateView(message) { Task { await model.load(signedIn: authManager.isSignedIn) } }
             case .notFound:
-                EmptyStateView(icon: .puzzle, title: "DLC not found", subtitle: "It may have been removed.")
+                EmptyStateView(icon: .puzzle, title: "DLC not found", subtitle: "This DLC doesn’t exist or has been removed.")
             case .loaded:
                 if let dlc = model.dlc {
                     page(dlc)
