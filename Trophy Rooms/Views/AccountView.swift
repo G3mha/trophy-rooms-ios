@@ -66,11 +66,20 @@ struct AccountView: View {
     @State private var unlinking = false
     @State private var unlinkingRetroAchievements = false
     @State private var sharingUsage = !PostHogSDK.shared.isOptOut()
+    /// Opens scrolled to Connected accounts, where every platform syncs (the library's Sync games button)
+    private let showSyncs: Bool
+
+    init(showSyncs: Bool = false) {
+        self.showSyncs = showSyncs
+    }
 
     var body: some View {
         Group {
             if let user {
-                form(for: user)
+                ScrollViewReader { proxy in
+                    form(for: user)
+                        .onAppear { if showSyncs { proxy.scrollTo(Self.connectedAccounts, anchor: .top) } }
+                }
             } else if let loadError {
                 ErrorStateView(loadError) {
                     // Clearing the error shows the skeleton while it retries
@@ -248,6 +257,7 @@ struct AccountView: View {
                         Text(providerError).foregroundStyle(Theme.destructive)
                     }
                 }
+                .id(Self.connectedAccounts)
 
                 Section {
                     Toggle("Share how I use Trophy Rooms", isOn: $sharingUsage)
@@ -271,6 +281,8 @@ struct AccountView: View {
         .listStyle(.insetGrouped)
         .themedGroupedList()
     }
+
+    private static let connectedAccounts = "connected-accounts"
 
     private var trimmedEmail: String {
         newEmail.trimmingCharacters(in: .whitespacesAndNewlines)
