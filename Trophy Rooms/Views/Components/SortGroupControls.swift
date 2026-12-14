@@ -83,7 +83,7 @@ struct SortMenu<T: SortOptionProtocol>: View {
                 }
             }
         } label: {
-            Image(systemName: "arrow.up.arrow.down")
+            Image(systemName: "arrow.up.arrow.down").barIcon()
         }
         .accessibilityLabel("Sort")
         .accessibilityValue(sort.title)

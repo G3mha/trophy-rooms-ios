@@ -35,26 +35,25 @@ struct LibraryView: View {
             }
         }
         .background(Theme.bg)
-        .navigationBar(title: "Library")
+        .navigationBar(title: "Library") {
+            if model.runs?.isEmpty == false {
+                SortMenu(sort: $sort)
+            }
+        }
         .navigationDestination(isPresented: $showSyncs) { AccountView(showSyncs: true) }
         .toolbar {
             if authManager.isSignedIn {
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink(destination: PlayJournalView()) {
-                        Image(systemName: "calendar.badge.clock")
+                    BarButtons {
+                        NavigationLink(destination: PlayJournalView()) {
+                            Image(systemName: "calendar.badge.clock").barIcon()
+                        }
+                        .accessibilityLabel("Play journal")
+                        NavigationLink(destination: AccountView(showSyncs: true)) {
+                            Image(systemName: "arrow.triangle.2.circlepath").barIcon()
+                        }
+                        .accessibilityLabel("Sync games")
                     }
-                    .accessibilityLabel("Play journal")
-                }
-                ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink(destination: AccountView(showSyncs: true)) {
-                        Image(systemName: "arrow.triangle.2.circlepath")
-                    }
-                    .accessibilityLabel("Sync games")
-                }
-            }
-            if model.runs?.isEmpty == false {
-                ToolbarItem(placement: .topBarTrailing) {
-                    SortMenu(sort: $sort)
                 }
             }
         }

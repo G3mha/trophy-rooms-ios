@@ -98,31 +98,28 @@ struct CollectionView: View {
             }
         }
         .background(Theme.bg)
-        .navigationBar(title: "Collection")
+        .navigationBar(title: "Collection") {
+            // Sorting and grouping for the shown tab, once it has something to sort
+            if hasItems(selectedTab) {
+                switch selectedTab {
+                case .collection: SortMenu(sort: $collectionSort, groupByPlatform: $collectionGrouped)
+                case .buylist: SortMenu(sort: $buylistSort, groupByPlatform: $buylistGrouped)
+                case .sellList: SortMenu(sort: $sellListSort, groupByPlatform: $sellListGrouped)
+                }
+            }
+            if selectedTab == .collection, collection.copies?.isEmpty == false {
+                Button {
+                    sheet = .addCopy
+                } label: {
+                    Image(systemName: "plus").barIcon()
+                }
+                .accessibilityLabel("Add to collection")
+            }
+        }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 if authManager.isSignedIn {
                     InlineTabPicker(selectedTab: $selectedTab, tabs: collectionTabs)
-                }
-            }
-            // Sorting and grouping for the shown tab, once it has something to sort
-            if authManager.isSignedIn, hasItems(selectedTab) {
-                ToolbarItem(placement: .topBarTrailing) {
-                    switch selectedTab {
-                    case .collection: SortMenu(sort: $collectionSort, groupByPlatform: $collectionGrouped)
-                    case .buylist: SortMenu(sort: $buylistSort, groupByPlatform: $buylistGrouped)
-                    case .sellList: SortMenu(sort: $sellListSort, groupByPlatform: $sellListGrouped)
-                    }
-                }
-            }
-            if authManager.isSignedIn, selectedTab == .collection, collection.copies?.isEmpty == false {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        sheet = .addCopy
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Add to collection")
                 }
             }
         }
