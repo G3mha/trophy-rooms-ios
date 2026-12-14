@@ -97,7 +97,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - Buttons that sit side by side (the sign-in providers, the duration presets) go in one `GlassEffectContainer`, so their glass is rendered together.
 - `CapsuleButtonStyle(prominent:size:)` for another size or a choice that switches between the two, like the play journal's duration presets (`.small`).
 - `.buttonStyle(.ghost)`: a `text` label only. Pressed is opacity 0.85 and disabled is 0.4.
-- For a full-width button, put `.frame(maxWidth: .infinity)` on the label. A spinner inside a primary button uses `.tint(Theme.bg)`.
+- For a full-width button, put `.frame(maxWidth: .infinity)` on the label. For a spinner while it works, put `.loadingLabel(isLoading)` on the label instead of swapping the label for a `ProgressView`, so the button keeps its size; a primary button passes `tint: Theme.bg`. Nav bar Save buttons still swap to a `ProgressView`, as iOS does.
 - Sign-in provider buttons (`AuthView.swift`) tint the same `.glassProminent` capsule with each brand's color (`providerButtonStyle`), so they match the Continue button. The glass's edge is their outline.
 
 **Covers (`Views/Components/GameCoverGrid.swift`)**
