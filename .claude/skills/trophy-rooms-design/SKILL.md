@@ -81,6 +81,14 @@ Uppercase appears only in those last two rows.
 
 The tab bar, nav bars, toolbars, sheets, menus, alerts, confirmation dialogs, pickers and `ContentUnavailableView.search` are iOS's. Tint them with `text` (the `AccentColor` does that) and leave their glass alone. Buttons are Liquid Glass through Apple's button styles (see Buttons). Never put `glassEffect` on our own content, and never fake a glass button with `glassEffect` on a plain button: use `.buttonStyle(.glass)`, as the Games filter button does.
 
+Each nav bar rule lives in one place, so a screen only names itself and adds its own buttons:
+
+- **Title font:** `TrophyRoomsApp.swift` sets the display font on every bar.
+- **Top edge:** `RootView` asks every scroll view, sheets included, for the soft scroll edge effect. iOS picked the hard one (a frosted band with a dividing line) on some screens. Don't set `scrollEdgeEffectStyle` or `scrollEdgeEffectHidden` on a screen. Home's pager keeps the effect always on, and the soft style keeps that invisible over the empty background.
+- **Title:** every screen and sheet uses `.screenTitle(_:)` (`NavigationBarModifier.swift`), which shows it inline. Don't pair `navigationTitle` with `navigationBarTitleDisplayMode` by hand. A tab's root screen uses `.navigationBar(title:)`, which adds the account button (or Sign in) and Share. The admin list screens keep plain `navigationTitle` and their large titles.
+- **Pinned controls:** sort controls and filter pills that stay under the bar go in `.pinnedControls { … }` (`FilterComponents.swift`), as Library and Collection do. It's `safeAreaBar(edge: .top)`, so content scrolls under them and fades behind them like behind the bar. Never stack them in a `VStack` above the scroll view: that makes a fixed header block.
+- **Buttons:** each screen's own `.toolbar`, since they differ (Edit in admin, Share, Save).
+
 ## Components to reach for
 
 The catalog port builds on these, so existing inits don't change. A new parameter needs a default value, and a rename or init change gets a message to the port first.
