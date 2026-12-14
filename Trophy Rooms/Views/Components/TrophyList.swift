@@ -114,6 +114,18 @@ struct AchievementRow: View {
         achievement.tier ?? .BRONZE
     }
 
+    // "Mar 3, 2026 · 12% of players". No tier name: the icon's frame shows the tier in its color.
+    private var detailLine: String? {
+        var parts: [String] = []
+        if isCompleted, let earnedAt {
+            parts.append(earnedAt.formatted(.dateTime.day().month().year()))
+        }
+        if let earnedPercent = achievement.earnedPercent {
+            parts.append("\(earnedPercent.formatted(.number.precision(.fractionLength(0...1))))% of players")
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             if canToggle {
@@ -143,30 +155,11 @@ struct AchievementRow: View {
             TrophyIcon(url: achievement.iconUrl, tier: tier, isLocked: isLocked)
 
             VStack(alignment: .leading, spacing: 3) {
-                HStack(spacing: 4) {
-                    Text(achievement.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isLocked ? Theme.text2 : Theme.text)
-                        .accessibilityLabel("\(achievement.title), \(tier.accessibilityLabel)")
-
-                    if hasDescription && !revealsDescription {
-                        Button {
-                            Motion.animate(.easeInOut(duration: 0.15)) { showsDescription.toggle() }
-                        } label: {
-                            Image(systemName: showsDescription ? "eye.slash" : "eye")
-                                .font(.caption)
-                                .foregroundStyle(Theme.text2)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                                // A 44pt tap target that still lays out at 28pt,
-                                // so the title row doesn't grow
-                                .padding(-8)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(showsDescription ? "Hide description" : "Show description")
-                        .accessibilityValue(achievement.title)
-                    }
-                }
+                Text(achievement.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isLocked ? Theme.text2 : Theme.text)
+                    // The tier shows only as the frame's color, so VoiceOver hears it here
+                    .accessibilityLabel("\(achievement.title), \(tier.accessibilityLabel)")
 
                 if revealsDescription || showsDescription, let description = achievement.description, !description.isEmpty {
                     Text(description)
@@ -174,26 +167,32 @@ struct AchievementRow: View {
                         .foregroundStyle(Theme.text2)
                 }
 
-                HStack(spacing: 8) {
-                    // The title's label already names the tier for VoiceOver
-                    TierBadge(tier: tier)
-                        .accessibilityHidden(true)
-
-                    if isCompleted, let earnedAt {
-                        Text(earnedAt, format: .dateTime.day().month().year())
-                            .font(.caption2)
-                            .foregroundStyle(Theme.text3)
-                    }
-
-                    if let earnedPercent = achievement.earnedPercent {
-                        Text("\(earnedPercent.formatted(.number.precision(.fractionLength(0...1))))% of players")
-                            .font(.caption2)
-                            .foregroundStyle(Theme.text3)
-                    }
+                if let detailLine {
+                    Text(detailLine)
+                        .font(.caption)
+                        .foregroundStyle(Theme.text3)
                 }
             }
 
             Spacer(minLength: 0)
+
+            // At the row's edge, so the list's eyes line up in one column
+            if hasDescription && !revealsDescription {
+                Button {
+                    Motion.animate(.easeInOut(duration: 0.15)) { showsDescription.toggle() }
+                } label: {
+                    Image(systemName: showsDescription ? "eye.slash" : "eye")
+                        .font(.caption)
+                        .foregroundStyle(Theme.text2)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                // The glyph meets the hairline's end; the rest of the 44pt target sits in the page margin
+                .padding(.trailing, -14)
+                .accessibilityLabel(showsDescription ? "Hide description" : "Show description")
+                .accessibilityValue(achievement.title)
+            }
         }
         .padding(.vertical, 10)
         .frame(minHeight: 60)
