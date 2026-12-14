@@ -93,15 +93,9 @@ struct LogPlaySheet: View {
                     Button {
                         save()
                     } label: {
-                        Group {
-                            if isSaving {
-                                ProgressView()
-                                    .tint(Theme.bg)
-                            } else {
-                                Text("Log \(formatPlayMinutes(minutes))")
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
+                        Text("Log \(formatPlayMinutes(minutes))")
+                            .loadingLabel(isSaving, tint: Theme.bg)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.primary)
                     .disabled(!canSave)
@@ -386,14 +380,9 @@ struct EditPlaySessionSheet: View {
                     Button {
                         save()
                     } label: {
-                        Group {
-                            if isSaving {
-                                ProgressView().tint(Theme.bg)
-                            } else {
-                                Text("Save")
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
+                        Text("Save")
+                            .loadingLabel(isSaving, tint: Theme.bg)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.primary)
                     .disabled(isSaving)
