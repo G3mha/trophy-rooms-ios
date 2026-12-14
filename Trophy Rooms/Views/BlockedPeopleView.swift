@@ -23,13 +23,11 @@ struct BlockedPeopleView: View {
                                     Text(playerDisplayName(person.name, id: person.id))
                                         .foregroundStyle(Theme.text)
                                     Spacer()
-                                    if busyId == person.id {
-                                        ProgressView()
-                                    } else {
-                                        Button("Unblock") { Task { await unblock(person) } }
-                                            .buttonStyle(.secondary)
-                                            .disabled(busyId != nil)
+                                    Button { Task { await unblock(person) } } label: {
+                                        Text("Unblock").loadingLabel(busyId == person.id)
                                     }
+                                    .buttonStyle(.secondary)
+                                    .disabled(busyId != nil)
                                 }
                             }
                         }
