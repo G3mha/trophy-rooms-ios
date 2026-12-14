@@ -30,7 +30,7 @@ enum ShowcaseList: String, CaseIterable, Identifiable {
 
 /// Display order matches the web profile
 enum SocialNetwork: String, CaseIterable, Identifiable {
-    case psn = "PSN", xbox = "XBOX", nintendo = "NINTENDO", steam = "STEAM"
+    case psn = "PSN", xbox = "XBOX", nintendo = "NINTENDO", steam = "STEAM", retroAchievements = "RETROACHIEVEMENTS"
     case discord = "DISCORD", twitch = "TWITCH", youtube = "YOUTUBE", x = "X"
     case bluesky = "BLUESKY", instagram = "INSTAGRAM", tiktok = "TIKTOK"
 
@@ -42,6 +42,7 @@ enum SocialNetwork: String, CaseIterable, Identifiable {
         case .xbox: return "Xbox"
         case .nintendo: return "Nintendo"
         case .steam: return "Steam"
+        case .retroAchievements: return "RetroAchievements"
         case .discord: return "Discord"
         case .twitch: return "Twitch"
         case .youtube: return "YouTube"
@@ -58,7 +59,7 @@ enum SocialNetwork: String, CaseIterable, Identifiable {
         case .xbox: return "Gamertag"
         case .nintendo: return "SW-1234-5678-9012"
         case .steam: return "Custom URL name"
-        case .discord, .twitch: return "Username"
+        case .retroAchievements, .discord, .twitch: return "Username"
         case .bluesky: return "name.bsky.social"
         case .youtube, .x, .instagram, .tiktok: return "@handle"
         }
