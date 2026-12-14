@@ -111,10 +111,10 @@ struct HomeView: View {
                     .scrollIndicators(.hidden)
                     .scrollPosition(id: pagedTabSelection)
                 // Extend under the floating tab bar so page content can scroll beneath it.
+                // The pager's pages sit under the nav bar, so its top edge effect is always on.
+                // RootView's soft style keeps that invisible over the empty background and
+                // fades the content that scrolls under, as on every other screen.
                 .ignoresSafeArea(.container, edges: .bottom)
-                // The pager's pages sit under the nav bar, so iOS kept its top blur on for good,
-                // giving Home a header background the other tabs don't have
-                .scrollEdgeEffectHidden(true, for: .top)
         }
         .navigationBar(title: "Home", showAuth: $showAuth)
         .toolbar {

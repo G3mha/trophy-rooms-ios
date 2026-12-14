@@ -72,6 +72,10 @@ struct RootView: View {
         // Sidebar on iPad, floating tab bar on iPhone
         .tabViewStyle(.sidebarAdaptable)
         .tabBarMinimizeBehavior(.onScrollDown)
+        // iOS picked the hard top edge (a frosted band with a dividing line) on some screens,
+        // the Game page and Home among them. Every scroll view below, sheets included, asks
+        // for the native soft one instead: content fades out under the clear bar.
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .task {
             await adminViewModel.checkAdminStatus()
         }
