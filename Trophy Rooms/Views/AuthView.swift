@@ -213,15 +213,9 @@ struct AuthView: View {
             Button {
                 submitCredentials()
             } label: {
-                Group {
-                    if loadingAction == .credentials {
-                        ProgressView()
-                            .tint(Theme.bg)
-                    } else {
-                        Text(mode == .signIn ? "Sign in" : "Create account")
-                    }
-                }
-                .frame(maxWidth: .infinity)
+                Text(mode == .signIn ? "Sign in" : "Create account")
+                    .loadingLabel(loadingAction == .credentials, tint: Theme.bg)
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
             .disabled(isLoading || email.isEmpty || password.isEmpty)
@@ -323,15 +317,9 @@ struct AuthView: View {
                     await handleVerification()
                 }
             } label: {
-                Group {
-                    if loadingAction == .credentials {
-                        ProgressView()
-                            .tint(Theme.bg)
-                    } else {
-                        Text("Verify email")
-                    }
-                }
-                .frame(maxWidth: .infinity)
+                Text("Verify email")
+                    .loadingLabel(loadingAction == .credentials, tint: Theme.bg)
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
             .disabled(isLoading || verificationCode.count < AuthManager.emailCodeLength)
@@ -583,16 +571,12 @@ struct AppleSignInButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 10) {
-                if isLoading {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: textColor))
-                } else {
-                    Image(systemName: "applelogo")
-                        .font(.system(size: 16, weight: .medium))
+                Image(systemName: "applelogo")
+                    .font(.system(size: 16, weight: .medium))
 
-                    Text("Sign in with Apple")
-                }
+                Text("Sign in with Apple")
             }
+            .loadingLabel(isLoading, tint: textColor)
             .foregroundColor(textColor)
             .frame(maxWidth: .infinity)
         }
@@ -626,17 +610,13 @@ struct GoogleSignInButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if isLoading {
-                    ProgressView()
-                        .tint(textColor)
-                } else {
-                    GoogleLogo()
-                        .frame(width: 20, height: 20)
+                GoogleLogo()
+                    .frame(width: 20, height: 20)
 
-                    Text("Continue with Google")
-                        .foregroundColor(textColor)
-                }
+                Text("Continue with Google")
+                    .foregroundColor(textColor)
             }
+            .loadingLabel(isLoading, tint: textColor)
             .frame(maxWidth: .infinity)
         }
         .providerButtonStyle(fill: fillColor)
@@ -656,17 +636,13 @@ struct SteamSignInButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if isLoading {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Image("SteamLogo")
-                        .resizable()
-                        .frame(width: 20, height: 20)
+                Image("SteamLogo")
+                    .resizable()
+                    .frame(width: 20, height: 20)
 
-                    Text("Continue with Steam")
-                }
+                Text("Continue with Steam")
             }
+            .loadingLabel(isLoading, tint: .white)
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
         }
@@ -687,17 +663,13 @@ struct XboxSignInButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if isLoading {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Image("XboxLogo")
-                        .resizable()
-                        .frame(width: 20, height: 20)
+                Image("XboxLogo")
+                    .resizable()
+                    .frame(width: 20, height: 20)
 
-                    Text("Continue with Xbox")
-                }
+                Text("Continue with Xbox")
             }
+            .loadingLabel(isLoading, tint: .white)
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
         }
@@ -719,17 +691,13 @@ struct DiscordSignInButton: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                if isLoading {
-                    ProgressView()
-                        .tint(.white)
-                } else {
-                    Image("DiscordLogo")
-                        .resizable()
-                        .frame(width: 20, height: 20)
+                Image("DiscordLogo")
+                    .resizable()
+                    .frame(width: 20, height: 20)
 
-                    Text("Continue with Discord")
-                }
+                Text("Continue with Discord")
             }
+            .loadingLabel(isLoading, tint: .white)
             .foregroundColor(.white)
             .frame(maxWidth: .infinity)
         }
