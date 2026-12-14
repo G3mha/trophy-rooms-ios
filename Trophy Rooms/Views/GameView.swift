@@ -184,6 +184,9 @@ struct GameView: View {
             }
             .padding()
         }
+        // iOS picked the hard edge here (a frosted band with a dividing line), so ask for the
+        // native soft one: content fades out under the clear bar
+        .scrollEdgeEffectStyle(.soft, for: .top)
         .refreshable { await refresh() }
         .task(id: model.releaseId) {
             if model.lists == nil {
