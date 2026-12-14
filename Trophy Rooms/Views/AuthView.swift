@@ -48,16 +48,13 @@ struct AuthView: View {
 
     var body: some View {
         NavigationStack {
+            // No Cancel: the sheet closes with a swipe down, which its drag indicator shows. An empty
+            // nav bar collapses, so keep it shown: its height is the title's space from the top
+            // edge, the same as on the email page, where the bar holds Back
             page(title: mode == .signIn ? "Sign in" : "Create account") {
                 providersView
             }
-            .toolbar {
-                ToolbarItem(placement: .navigationBarLeading) {
-                    Button("Cancel") {
-                        dismiss()
-                    }
-                }
-            }
+            .toolbar(.visible, for: .navigationBar)
             .navigationDestination(isPresented: $showsEmailForm) {
                 page(
                     title: emailTitle,
