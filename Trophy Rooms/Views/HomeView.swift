@@ -255,12 +255,10 @@ private struct GamesGridTab: View {
                                             .background(Circle().fill(Color.accentColor))
                                     }
                                 }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .glassEffect(.regular, in: .capsule)
+                                .foregroundStyle(activeFilterCount > 0 ? Color.accentColor : .secondary)
                             }
-                            .buttonStyle(.plain)
-                            .foregroundStyle(activeFilterCount > 0 ? Color.accentColor : .secondary)
+                            .buttonStyle(.glass)
+                            .controlSize(.small)
                         }
                         .padding(.horizontal)
                         .padding(.top, 8)
