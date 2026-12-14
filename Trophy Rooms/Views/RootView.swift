@@ -62,7 +62,7 @@ struct RootView: View {
                 .id(authManager.userId)
             }
 
-            Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
+            Tab("Search", systemImage: "magnifyingglass", value: .search, role: searchTabRole) {
                 GlobalSearchSheet()
                     .postHogScreenView("Search")
                     .background(Theme.bg.ignoresSafeArea())
@@ -97,6 +97,13 @@ struct RootView: View {
         // Last, so the dashboard sheet (and the Game screens it pushes) has it too
         .environmentObject(adminViewModel)
     }
+}
+
+/// The role that sets Search apart as the round button at the tab bar's trailing end, like Apple
+/// Music's. iOS 26 does that for a `.search` tab; iOS 27 keeps `.search` tabs in the bar and gives
+/// the round button to the one `.prominent` tab instead
+private var searchTabRole: TabRole {
+    if #available(iOS 27, *) { .prominent } else { .search }
 }
 
 // MARK: - Global Search View
