@@ -101,44 +101,47 @@ struct AuthView: View {
 
     private var formView: some View {
         VStack(spacing: 16) {
-            VStack(spacing: 12) {
-                // Apple Sign In (required alongside third-party login, guideline 4.8)
-                AppleSignInButton(isLoading: loadingAction == .apple) {
-                    Task {
-                        await handleAppleSignIn()
+            // One container, so the five buttons' glass is rendered together
+            GlassEffectContainer {
+                VStack(spacing: 12) {
+                    // Apple Sign In (required alongside third-party login, guideline 4.8)
+                    AppleSignInButton(isLoading: loadingAction == .apple) {
+                        Task {
+                            await handleAppleSignIn()
+                        }
                     }
-                }
-                .disabled(isLoading)
+                    .disabled(isLoading)
 
-                // Google Sign In
-                GoogleSignInButton(isLoading: loadingAction == .google) {
-                    Task {
-                        await handleOAuthSignIn(.google) { try await authManager.signInWithGoogle() }
+                    // Google Sign In
+                    GoogleSignInButton(isLoading: loadingAction == .google) {
+                        Task {
+                            await handleOAuthSignIn(.google) { try await authManager.signInWithGoogle() }
+                        }
                     }
-                }
-                .disabled(isLoading)
+                    .disabled(isLoading)
 
-                // Steam Sign In
-                SteamSignInButton(isLoading: loadingAction == .steam) {
-                    Task {
-                        await handleSteamSignIn()
+                    // Steam Sign In
+                    SteamSignInButton(isLoading: loadingAction == .steam) {
+                        Task {
+                            await handleSteamSignIn()
+                        }
                     }
-                }
-                .disabled(isLoading)
+                    .disabled(isLoading)
 
-                XboxSignInButton(isLoading: loadingAction == .xbox) {
-                    Task {
-                        await handleXboxSignIn()
+                    XboxSignInButton(isLoading: loadingAction == .xbox) {
+                        Task {
+                            await handleXboxSignIn()
+                        }
                     }
-                }
-                .disabled(isLoading)
+                    .disabled(isLoading)
 
-                DiscordSignInButton(isLoading: loadingAction == .discord) {
-                    Task {
-                        await handleOAuthSignIn(.discord) { try await authManager.signInWithDiscord() }
+                    DiscordSignInButton(isLoading: loadingAction == .discord) {
+                        Task {
+                            await handleOAuthSignIn(.discord) { try await authManager.signInWithDiscord() }
+                        }
                     }
+                    .disabled(isLoading)
                 }
-                .disabled(isLoading)
             }
 
             // "or" between two hairlines
@@ -567,7 +570,7 @@ private struct AuthErrorBanner: View {
 
 // MARK: - Apple Sign In Button
 // Follows Apple's HIG for custom Sign in with Apple buttons: system logo,
-// black style with an outline (as on web), same size and prominence as Google.
+// black glass with the glass's own edge as its outline, same size and prominence as Google.
 // A white button would be the brightest thing on the screen.
 
 struct AppleSignInButton: View {
@@ -588,20 +591,12 @@ struct AppleSignInButton: View {
                         .font(.system(size: 16, weight: .medium))
 
                     Text("Sign in with Apple")
-                        .font(.system(size: 14, weight: .medium))
                 }
             }
             .foregroundColor(textColor)
-            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(fillColor)
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Theme.lineStrong, lineWidth: 1)
-            )
         }
+        .providerButtonStyle(fill: fillColor)
         .disabled(isLoading)
     }
 }
@@ -609,7 +604,7 @@ struct AppleSignInButton: View {
 // MARK: - Google Sign In Button
 // Follows Google's branding guidelines (developers.google.com/identity/branding-guidelines):
 // light theme #FFFFFF fill / #747775 stroke / #1F1F1F text, dark theme #131314 fill /
-// #8E918F stroke / #E3E3E3 text, 40pt height, 20pt logo, 16pt side padding, 12pt gap.
+// #E3E3E3 text, 20pt logo, 12pt gap, in the pill shape the guidelines allow; the glass's edge stands in for the stroke.
 
 struct GoogleSignInButton: View {
     @Environment(\.colorScheme) private var colorScheme
@@ -620,12 +615,6 @@ struct GoogleSignInButton: View {
         colorScheme == .dark
             ? Color(red: 19 / 255, green: 19 / 255, blue: 20 / 255)
             : .white
-    }
-
-    private var strokeColor: Color {
-        colorScheme == .dark
-            ? Color(red: 142 / 255, green: 145 / 255, blue: 143 / 255)
-            : Color(red: 116 / 255, green: 119 / 255, blue: 117 / 255)
     }
 
     private var textColor: Color {
@@ -645,20 +634,12 @@ struct GoogleSignInButton: View {
                         .frame(width: 20, height: 20)
 
                     Text("Continue with Google")
-                        .font(.system(size: 14, weight: .medium))
                         .foregroundColor(textColor)
                 }
             }
-            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(fillColor)
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(strokeColor, lineWidth: 1)
-            )
         }
+        .providerButtonStyle(fill: fillColor)
         .disabled(isLoading)
     }
 }
@@ -684,20 +665,12 @@ struct SteamSignInButton: View {
                         .frame(width: 20, height: 20)
 
                     Text("Continue with Steam")
-                        .font(.system(size: 14, weight: .medium))
                 }
             }
             .foregroundColor(.white)
-            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(fillColor)
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Theme.lineStrong, lineWidth: 1)
-            )
         }
+        .providerButtonStyle(fill: fillColor)
         .disabled(isLoading)
     }
 }
@@ -723,20 +696,12 @@ struct XboxSignInButton: View {
                         .frame(width: 20, height: 20)
 
                     Text("Continue with Xbox")
-                        .font(.system(size: 14, weight: .medium))
                 }
             }
             .foregroundColor(.white)
-            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(fillColor)
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Theme.lineStrong, lineWidth: 1)
-            )
         }
+        .providerButtonStyle(fill: fillColor)
         .disabled(isLoading)
     }
 }
@@ -763,21 +728,23 @@ struct DiscordSignInButton: View {
                         .frame(width: 20, height: 20)
 
                     Text("Continue with Discord")
-                        .font(.system(size: 14, weight: .medium))
                 }
             }
             .foregroundColor(.white)
-            .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(fillColor)
-            .cornerRadius(6)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6)
-                    .stroke(Theme.lineStrong, lineWidth: 1)
-            )
         }
+        .providerButtonStyle(fill: fillColor)
         .disabled(isLoading)
+    }
+}
+
+private extension View {
+    /// A provider's brand color tinting Apple's glass button, at the size of the other buttons on the screen
+    func providerButtonStyle(fill: Color) -> some View {
+        buttonStyle(.glassProminent)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(fill)
     }
 }
 
