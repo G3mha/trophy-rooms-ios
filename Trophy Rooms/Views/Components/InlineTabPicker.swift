@@ -64,14 +64,7 @@ struct InlineTabButton: View {
             Image(systemName: icon)
                 .foregroundStyle(isSelected ? Theme.text : Theme.text2)
                 .barIcon()
-                // The selected tab sits on a lighter circle, like the tab bar's selection: a plain
-                // fill on the bar's glass, inset in the 44pt slot. It fades between tabs.
-                .background {
-                    Circle()
-                        .fill(Theme.lineStrong)
-                        .frame(width: 36, height: 36)
-                        .opacity(isSelected ? 1 : 0)
-                }
+                .barSelection(isSelected)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

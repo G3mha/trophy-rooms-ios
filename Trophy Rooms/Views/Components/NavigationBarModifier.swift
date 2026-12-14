@@ -27,6 +27,20 @@ extension View {
     }
 }
 
+extension View {
+    /// The lighter circle behind a selected bar icon, like the tab bar's selection: the tab
+    /// picker's selected tab, or the filter button while a filter is on. A plain fill on the bar's
+    /// glass, inset in the slot, that fades in and out.
+    func barSelection(_ isSelected: Bool) -> some View {
+        background {
+            Circle()
+                .fill(Theme.lineStrong)
+                .frame(width: 36, height: 36)
+                .opacity(isSelected ? 1 : 0)
+        }
+    }
+}
+
 /// Several nav bar buttons in one toolbar item, so they share one glass capsule with nothing
 /// between their 44pt slots, as the tab picker's icons do. iOS's own spacing between separate
 /// items doesn't match it.
