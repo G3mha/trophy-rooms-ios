@@ -90,7 +90,8 @@ enum ConsoleSyncPlatform {
         self == .playStation ? ("PlayStation trophy", "PlayStation trophies") : ("achievement", "achievements")
     }
 
-    static let batchSize = 10
+    /// One title per call (the API takes up to 10), so the counter moves after every game, about every 2 seconds
+    static let batchSize = 1
 
     /// The ids in calls of at most `batchSize`, in order
     static func batches(_ ids: [String]) -> [[String]] {
