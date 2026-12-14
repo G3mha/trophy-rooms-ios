@@ -20,8 +20,8 @@ Physical collectors get first-class treatment. Record region, condition, and whe
 A PLAY JOURNAL THAT KEEPS YOU HONEST
 Log what you played and for how long in a single tap. Daily entries build a streak worth protecting, and weekly and all-time totals show where your hours really went.
 
-TROPHY LISTS
-Some games have a trophy list you can work through. You tick each trophy off yourself as you earn it, and nothing syncs from your consoles or PC stores. Finish a list and the game's Platinum lands in your room. Only a small set of games has lists so far.
+TROPHY LISTS AND SYNC
+Bring in your games from Steam, Xbox, PlayStation and RetroAchievements, with the achievements you've already unlocked ticked for you. Or tick trophies off yourself as you earn them. Finish a game's trophy list and its Platinum lands in your room.
 
 BUILT ON A REAL CATALOG
 Search more than 28,000 games across 38 platforms. Cover art and release dates are already filled in, so you can add a game without typing anything.
@@ -29,7 +29,7 @@ Search more than 28,000 games across 38 platforms. Cover art and release dates a
 SEE WHERE YOU STAND
 Leaderboards and a community activity feed show what everyone else is finishing.
 
-Free to use. Sign in with Apple, Google, or email — and delete your account and data from inside the app whenever you want.
+Free to use. Sign in with Apple, Google, Steam, Xbox, Discord or email, and delete your account and data from inside the app whenever you want.
 
 ## Keywords (100 max)
 backlog,achievements,completionist,retro,gaming,tracker,collector,shelf,videogame,library,cib
