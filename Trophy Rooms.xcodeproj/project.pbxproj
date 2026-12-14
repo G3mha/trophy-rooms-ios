@@ -10,6 +10,7 @@
 		EB454BB72F6735F10033B7C6 /* TrophyRoomsIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = EB454BB62F6735F00033B7C6 /* TrophyRoomsIcon.icon */; };
 		EB454BBE2F6737270033B7C6 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = EB454BBF2F6737270033B7C6 /* Kingfisher */; };
 		EB78D08E3029957900A0D76D /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = EB78D08D3029957900A0D76D /* Supabase */; };
+		EB9F00012FA0000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = EB9F00022FA0000000000001 /* PostHog */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -62,6 +63,7 @@
 			files = (
 				EB454BBE2F6737270033B7C6 /* Kingfisher in Frameworks */,
 				EB78D08E3029957900A0D76D /* Supabase in Frameworks */,
+				EB9F00012FA0000000000001 /* PostHog in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -134,6 +136,7 @@
 			packageProductDependencies = (
 				EB454BBF2F6737270033B7C6 /* Kingfisher */,
 				EB78D08D3029957900A0D76D /* Supabase */,
+				EB9F00022FA0000000000001 /* PostHog */,
 			);
 			productName = "Trophy Rooms";
 			productReference = EB7016802F549F3B0099D8C5 /* Trophy Rooms.app */;
@@ -220,6 +223,7 @@
 			packageReferences = (
 				EB454BC02F6737280033B7C6 /* XCRemoteSwiftPackageReference "Kingfisher" */,
 				EB78D0823029957900A0D76D /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				EB9F00032FA0000000000001 /* XCRemoteSwiftPackageReference "posthog-ios" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EB7016812F549F3B0099D8C5 /* Products */;
@@ -648,6 +652,14 @@
 				minimumVersion = 2.5.1;
 			};
 		};
+		EB9F00032FA0000000000001 /* XCRemoteSwiftPackageReference "posthog-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/PostHog/posthog-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.5.5;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -660,6 +672,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EB78D0823029957900A0D76D /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
+		};
+		EB9F00022FA0000000000001 /* PostHog */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EB9F00032FA0000000000001 /* XCRemoteSwiftPackageReference "posthog-ios" */;
+			productName = PostHog;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
