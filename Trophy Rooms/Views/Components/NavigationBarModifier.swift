@@ -1,5 +1,20 @@
 import SwiftUI
 
+extension View {
+    /// A screen's title: inline on every screen, in the display font `TrophyRoomsApp` sets on
+    /// every bar. Apple draws the bar, and `RootView` asks every scroll view for the soft top edge.
+    func screenTitle(_ titleKey: LocalizedStringKey) -> some View {
+        navigationTitle(titleKey).navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// A title from data, like a game's name, shown as it is
+    @_disfavoredOverload
+    func screenTitle<S: StringProtocol>(_ title: S) -> some View {
+        navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// A tab's root screen: its title, plus the account button (or Sign in) and Share
 struct NavigationBarModifier: ViewModifier {
     @EnvironmentObject private var authManager: AuthManager
     let title: String
@@ -10,8 +25,7 @@ struct NavigationBarModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle(title)
             .toolbar {
                 if authManager.isSignedIn {
                     if shareURL != nil {
@@ -194,8 +208,7 @@ struct UserMenuSheet: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(Theme.bg)
-            .navigationTitle("Account")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Account")
             // A link on a screen pushed from here (View profile, a game) opens like it does on a tab
             .routeDestinations()
         }
