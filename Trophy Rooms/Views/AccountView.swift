@@ -524,7 +524,7 @@ private struct ProviderLogo: View {
             case Provider.discord.rawValue:
                 Image("DiscordLogo").resizable()
             case "retroachievements":
-                Image(systemName: "arcade.stick").resizable().scaledToFit()
+                Image("RetroAchievementsLogo").resizable()
             default:
                 Image("PlayStationLogo").resizable()
             }
