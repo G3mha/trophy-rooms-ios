@@ -22,8 +22,8 @@ Let the art do it. Game covers and trophy icons bring the color. The screen arou
 | `bg` | `#0b0b0c` | Screen background |
 | `surface` | `#121214` | Text field fills, grouped Form/List rows, cover and avatar placeholders, our own overlays. Never a content section |
 | `line` | white at 0.08 | Hairlines between sections and rows, list separators |
-| `lineStrong` | white at 0.14 | Text field and secondary button borders |
-| `text` | `#edebe7` | Main text, primary button fill, the app tint (`AccentColor`) |
+| `lineStrong` | white at 0.14 | Text field borders |
+| `text` | `#edebe7` | Main text, the app tint (`AccentColor`), so the primary button's glass tint |
 | `text2` | `#a19f9a` | Secondary text, icons, categories |
 | `text3` | `#858380` | Faint text: dates, counts, "Not earned", section labels |
 | `bronze` | `#c08552` | Bronze tier |
@@ -35,7 +35,7 @@ Let the art do it. Game covers and trophy icons bring the color. The screen arou
 - Every text color passes 4.5:1 on `bg`. The lowest is `text3` at 5.2:1.
 - The tier colors are the only accents. They show on trophies and on the top three leaderboard ranks, nowhere else. `AchievementTier.tierColor` and `accentColor` both return them.
 - White at low alpha is fine for tracks and rings.
-- The app tint is off-white, so anything drawn on a tint or `Color.accentColor` fill needs a `Theme.bg` label. A white or `Cabinet.bone` glyph on it is unreadable. That's why `.borderedProminent` and `.glassProminent` with the accent tint are gone from main.
+- The app tint is off-white, so anything drawn on a tint or `Color.accentColor` fill needs a `Theme.bg` label. A white or `Cabinet.bone` glyph on it is unreadable. That's why `.primary` draws its `.glassProminent` label in `bg`.
 - The app is dark-only (`INFOPLIST_KEY_UIUserInterfaceStyle = Dark` in the target), so don't add `.preferredColorScheme(.dark)`.
 
 ### The `Cabinet` shim
@@ -61,7 +61,7 @@ Uppercase appears only in those last two rows.
 
 ## Shape and depth
 
-- **Radius:** 4pt on covers and icons, 6pt on buttons and text fields, 8pt on our own overlays. Avatars and small round markers are circles. Nothing in our content goes above 8pt. System sheets, menus and alerts keep Apple's shapes.
+- **Radius:** 4pt on covers and icons, 6pt on text fields, 8pt on our own overlays. Buttons are Apple's Liquid Glass capsules (see Buttons). Avatars and small round markers are circles. Nothing in our content goes above 8pt. System sheets, menus and alerts keep Apple's shapes.
 - **Covers** get a 1pt white ring at 0.06 (`GameCoverCell` draws it), so dark art doesn't melt into the background.
 - **Shadows:** none in our own content.
 - **Pressed states** change opacity only. Nothing moves or scales.
@@ -79,7 +79,7 @@ Uppercase appears only in those last two rows.
 
 ## System chrome
 
-The tab bar, nav bars, toolbars, sheets, menus, alerts, confirmation dialogs, pickers and `ContentUnavailableView.search` are iOS's. Tint them with `text` (the `AccentColor` does that) and leave their glass alone. `glassEffect` stays only where it decorates a system-style floating control, like the Games filter button. Never use it on our own content.
+The tab bar, nav bars, toolbars, sheets, menus, alerts, confirmation dialogs, pickers and `ContentUnavailableView.search` are iOS's. Tint them with `text` (the `AccentColor` does that) and leave their glass alone. Buttons are Liquid Glass through Apple's button styles (see Buttons). Never put `glassEffect` on our own content, and never fake a glass button with `glassEffect` on a plain button: use `.buttonStyle(.glass)`, as the Games filter button does.
 
 ## Components to reach for
 
@@ -91,10 +91,14 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - `.themedGroupedList()` and `.themedGroupedRows()`: see Layout.
 
 **Buttons (`Views/Components/ButtonStyles.swift`)**
-- `.buttonStyle(.primary)`: `text` fill, `bg` label, 6pt radius, 44pt minimum height, `.subheadline.weight(.semibold)`. A `Button(role: .destructive)` fills `destructive` instead.
-- `.buttonStyle(.secondary)`: clear with a `lineStrong` border and a `text` label (`destructive` for the destructive role).
-- `.buttonStyle(.ghost)`: a `text` label only.
-- Pressed is opacity 0.85 and disabled is 0.4. For a full-width button, put `.frame(maxWidth: .infinity)` on the label. A spinner inside a primary button uses `.tint(Theme.bg)`.
+- Buttons are Apple's Liquid Glass: never draw a rectangle or capsule behind a button label by hand. Both styles below are `CapsuleButtonStyle`, Apple's glass capsule at `.large` size with its own font, press response and disabled state.
+- `.buttonStyle(.primary)`: `.glassProminent`, glass tinted `text` with the label drawn in `bg`. A `Button(role: .destructive)` tints `destructive` instead.
+- `.buttonStyle(.secondary)`: `.glass`, clear glass with a `text` label (`destructive` for the destructive role).
+- Buttons that sit side by side (the sign-in providers, the duration presets) go in one `GlassEffectContainer`, so their glass is rendered together.
+- `CapsuleButtonStyle(prominent:size:)` for another size or a choice that switches between the two, like the play journal's duration presets (`.small`).
+- `.buttonStyle(.ghost)`: a `text` label only. Pressed is opacity 0.85 and disabled is 0.4.
+- For a full-width button, put `.frame(maxWidth: .infinity)` on the label. A spinner inside a primary button uses `.tint(Theme.bg)`.
+- Sign-in provider buttons (`AuthView.swift`) tint the same `.glassProminent` capsule with each brand's color (`providerButtonStyle`), so they match the Continue button. The glass's edge is their outline.
 
 **Covers (`Views/Components/GameCoverGrid.swift`)**
 - `GameCoverCell(coverUrl:title:aspectRatio:cornerRadius:overlay:)`, 3:4 and 4pt corners by default: the cover with its ring. A nil or failed URL shows `GameCoverPlaceholder`, the title's first letter in display 28 on `surface`. Use it for every cover, including small ones in rows (`.frame(width: 48)`).
@@ -128,11 +132,11 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 
 **States**
 - `CabinetLoadingView(_ message:, layout: .rows | .grid | .detail)`: the pulsing skeleton (bones in `tertiarySystemFill`, because `surface` is invisible on `bg`). It respects Reduce Motion.
-- `EmptyStateView(icon:title:subtitle:actionTitle:action:)`: a 32pt SF Symbol in `text3`, the title in `text`, the subtitle in `text2`, and a secondary button.
+- `EmptyStateView(icon:title:subtitle:actionTitle:action:)`: a 32pt SF Symbol in `text3`, the title in `text`, the subtitle in `text2`, and a secondary button. `icon` is an `EmptyStateView.Icon`, named after the Lucide icon the web shows for the same state; the copy matches the web's `EmptyState`. It sits at the exact middle of the screen (`centeredOnScreen()`); in a scroll view under a header, give the content room with `fillsScrollView(when:)`.
 - `ErrorStateView(_ message:, retryAction:)`: the same, titled "Something went wrong", with a secondary "Try again".
 - `CabinetEmptyState(title:message:)`: title and message only, for the collection-style tabs.
 - `LoadingStateView(_:)` and `AsyncContentView`.
-- `SignInPrompt(message:onSignIn:)`: the message in `text2` and a primary "Sign in".
+- `SignInPrompt(icon:message:onSignIn:)`: the tab's `EmptyStateView` with a primary "Sign in" under it, centered the same way.
 
 ## State patterns
 
@@ -233,5 +237,5 @@ Each commit is small and conventional (`style:`, `fix:`, `refactor:`, `feat:`, `
 - The spec says today's alert categories (high priority, fair condition, "no game", `Cabinet.Tint.alert`) turn `destructive`. The owner overruled that on 2026-12-11: they're `text2` like every category.
 - Leaderboard rows always show initials, because `LeaderboardEntry` has no avatar URL.
 - Nav bar titles don't scale with Dynamic Type: `UINavigationBarAppearance` takes a fixed `UIFont`, where the spec says "relative to .headline".
-- `.glassProminent` buttons tinted with the accent color became `.primary`, for the same reason as `.borderedProminent`.
+- The spec's 6pt rectangular buttons are gone: on 2026-12-14 the owner asked for Apple's Liquid Glass buttons, so `.primary` and `.secondary` are `.glassProminent` (label in `bg`, because the tint is off-white) and `.glass`.
 - `SectionLabel`, `themedGroupedList()`, `themedGroupedRows()`, `PlatformHeaderLabel` and `activeUnderline(_:)` were added while building. The spec doesn't name them.
