@@ -506,7 +506,8 @@ struct AccountView: View {
 }
 
 /// A connected account's mark: Google's own logo, Apple's SF Symbol, and the
-/// game platforms' and Discord's logos
+/// game platforms' and Discord's logos, in their brand colors. Apple's and
+/// Steam's are black, so they stay the text color.
 private struct ProviderLogo: View {
     let provider: String
 
@@ -530,7 +531,17 @@ private struct ProviderLogo: View {
             }
         }
         .frame(width: 20, height: 20)
-        .foregroundStyle(Theme.text)
+        .foregroundStyle(color)
         .accessibilityHidden(true)
+    }
+
+    private var color: Color {
+        switch provider {
+        case AuthManager.xboxProvider: Color(red: 0x10 / 255, green: 0x7c / 255, blue: 0x10 / 255) // #107c10
+        case Provider.discord.rawValue: Color(red: 0x58 / 255, green: 0x65 / 255, blue: 0xf2 / 255) // #5865f2
+        case "playstation": Color(red: 0x00 / 255, green: 0x70 / 255, blue: 0xd1 / 255) // #0070d1
+        case "retroachievements": Color(red: 0x10 / 255, green: 0x65 / 255, blue: 0xdf / 255) // #1065df
+        default: Theme.text
+        }
     }
 }
