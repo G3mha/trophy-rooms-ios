@@ -161,7 +161,7 @@ private struct SearchResultsView: View {
                     Task { await viewModel.search(query: query) }
                 }
             } else if !viewModel.hasResults && !viewModel.isLoading {
-                ContentUnavailableView.search(text: query)
+                EmptyStateView(icon: .search, title: "No results found for “\(query)”")
             } else {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 32) {
