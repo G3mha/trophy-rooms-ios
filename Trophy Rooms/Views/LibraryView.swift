@@ -54,17 +54,7 @@ struct LibraryView: View {
             }
             if model.runs?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Picker("Sort by", selection: $sort) {
-                            ForEach(LibraryViewModel.Sort.allCases) { option in
-                                Text(option.title).tag(option)
-                            }
-                        }
-                    } label: {
-                        Image(systemName: "arrow.up.arrow.down")
-                    }
-                    .accessibilityLabel("Sort")
-                    .accessibilityValue(sort.title)
+                    SortMenu(sort: $sort)
                 }
             }
         }

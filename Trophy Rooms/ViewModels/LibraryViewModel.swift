@@ -5,7 +5,7 @@ import Observation
 /// one playthrough.
 @Observable
 final class LibraryViewModel {
-    enum Sort: String, CaseIterable, Identifiable {
+    enum Sort: String, CaseIterable, Identifiable, SortOptionProtocol {
         case updated, newest, oldest, title
 
         var id: String { rawValue }

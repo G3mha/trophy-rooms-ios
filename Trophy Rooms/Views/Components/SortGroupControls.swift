@@ -5,7 +5,6 @@ import Combine
 
 protocol SortOptionProtocol: CaseIterable, Identifiable, Hashable where AllCases: RandomAccessCollection {
     var title: String { get }
-    var shortTitle: String { get }
 }
 
 /// The platform heading row: the small uppercase label style, with the count
@@ -61,58 +60,32 @@ class ExpandedSectionsState: ObservableObject {
     }
 }
 
-// MARK: - Sort Group Controls
+// MARK: - Sort Menu
 
-struct SortGroupControls<T: SortOptionProtocol>: View {
-    @Binding var selectedSortOption: T
-    @Binding var groupByPlatform: Bool
-    let onSortChanged: () -> Void
+/// The nav bar's sort button, shared by Library and Collection: a system menu with the sort
+/// choices and, where a list can be grouped, Group by platform. iOS draws the checkmarks.
+struct SortMenu<T: SortOptionProtocol>: View {
+    @Binding var sort: T
+    var groupByPlatform: Binding<Bool>? = nil
 
     var body: some View {
-        HStack {
-            // Sort menu (Picker gives native checkmarks)
-            Menu {
-                Picker("Sort by", selection: $selectedSortOption) {
+        Menu {
+            Section("Sort by") {
+                Picker("Sort by", selection: $sort) {
                     ForEach(Array(T.allCases), id: \.self) { option in
                         Text(option.title).tag(option)
                     }
                 }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "arrow.up.arrow.down")
-                        .font(.caption.weight(.semibold))
-                    Text(selectedSortOption.shortTitle)
-                        .font(.subheadline)
+            }
+            if let groupByPlatform {
+                Section {
+                    Toggle("Group by platform", isOn: groupByPlatform)
                 }
-                .foregroundStyle(Theme.text2)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
             }
-            .onChange(of: selectedSortOption) {
-                onSortChanged()
-            }
-
-            Spacer()
-
-            // Group by platform toggle
-            Button {
-                groupByPlatform.toggle()
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: groupByPlatform ? "rectangle.3.group.fill" : "rectangle.3.group")
-                        .font(.caption.weight(.semibold))
-                    Text("Group")
-                        .font(.subheadline.weight(groupByPlatform ? .semibold : .regular))
-                }
-                .foregroundStyle(groupByPlatform ? Theme.text : Theme.text2)
-                .padding(.vertical, 6)
-                .activeUnderline(groupByPlatform)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .accessibilityAddTraits(groupByPlatform ? .isSelected : [])
-            .buttonStyle(.plain)
+        } label: {
+            Image(systemName: "arrow.up.arrow.down")
         }
-        .padding(.horizontal)
+        .accessibilityLabel("Sort")
+        .accessibilityValue(sort.title)
     }
 }

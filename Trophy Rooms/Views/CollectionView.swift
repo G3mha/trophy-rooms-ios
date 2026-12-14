@@ -105,6 +105,16 @@ struct CollectionView: View {
                     InlineTabPicker(selectedTab: $selectedTab, tabs: collectionTabs)
                 }
             }
+            // Sorting and grouping for the shown tab, once it has something to sort
+            if authManager.isSignedIn, hasItems(selectedTab) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    switch selectedTab {
+                    case .collection: SortMenu(sort: $collectionSort, groupByPlatform: $collectionGrouped)
+                    case .buylist: SortMenu(sort: $buylistSort, groupByPlatform: $buylistGrouped)
+                    case .sellList: SortMenu(sort: $sellListSort, groupByPlatform: $sellListGrouped)
+                    }
+                }
+            }
             if authManager.isSignedIn, selectedTab == .collection, collection.copies?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -215,6 +225,14 @@ struct CollectionView: View {
 
     // MARK: - Collection
 
+    private func hasItems(_ tab: CollectionTab) -> Bool {
+        switch tab {
+        case .collection: collection.copies?.isEmpty == false
+        case .buylist: buylist.items?.isEmpty == false
+        case .sellList: sellList.items?.isEmpty == false
+        }
+    }
+
     @ViewBuilder
     private var collectionContent: some View {
         if let copies = collection.copies {
@@ -246,7 +264,6 @@ struct CollectionView: View {
                     }
                 }
                 .pinnedControls {
-                    SortGroupControls(selectedSortOption: $collectionSort, groupByPlatform: $collectionGrouped, onSortChanged: {})
                     collectionFilters
                 }
             }
@@ -370,7 +387,6 @@ struct CollectionView: View {
                     }
                 }
                 .pinnedControls {
-                    SortGroupControls(selectedSortOption: $buylistSort, groupByPlatform: $buylistGrouped, onSortChanged: {})
                     buylistFilters
                     if let total = buylist.stats?.totalTargetCost, total > 0 {
                         Text("\(dollars(total)) in target prices")
@@ -477,7 +493,6 @@ struct CollectionView: View {
                     }
                 }
                 .pinnedControls {
-                    SortGroupControls(selectedSortOption: $sellListSort, groupByPlatform: $sellListGrouped, onSortChanged: {})
                     sellListFilters
                     if let line = sellListTotals {
                         Text(line)

@@ -87,7 +87,7 @@ struct FilterBarContainer<Content: View>: View {
 }
 
 extension View {
-    /// Controls pinned under the nav bar, like a page's sort controls and filter pills. Unlike a
+    /// Controls pinned under the nav bar, like a page's filter pills. Unlike a
     /// VStack above the scroll view, content scrolls under them and the soft scroll edge effect
     /// fades it behind them, as behind the bar itself, so the page has no fixed header block.
     /// The page takes the full height, so its empty states stay centered.

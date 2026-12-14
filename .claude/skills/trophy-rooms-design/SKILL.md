@@ -86,7 +86,8 @@ Each nav bar rule lives in one place, so a screen only names itself and adds its
 - **Title font:** `TrophyRoomsApp.swift` sets the display font on every bar.
 - **Top edge:** `RootView` asks every scroll view, sheets included, for the soft scroll edge effect. iOS picked the hard one (a frosted band with a dividing line) on some screens. Don't set `scrollEdgeEffectStyle` or `scrollEdgeEffectHidden` on a screen. Home's pager keeps the effect always on, and the soft style keeps that invisible over the empty background.
 - **Title:** every screen and sheet uses `.screenTitle(_:)` (`NavigationBarModifier.swift`), which shows it inline. Don't pair `navigationTitle` with `navigationBarTitleDisplayMode` by hand. A tab's root screen uses `.navigationBar(title:)`, which adds the account button (or Sign in) and Share. The admin list screens keep plain `navigationTitle` and their large titles.
-- **Pinned controls:** sort controls and filter pills that stay under the bar go in `.pinnedControls { … }` (`FilterComponents.swift`), as Library and Collection do. It's `safeAreaBar(edge: .top)`, so content scrolls under them and fades behind them like behind the bar. Never stack them in a `VStack` above the scroll view: that makes a fixed header block.
+- **Pinned controls:** filter pills (and a list's totals line) that stay under the bar go in `.pinnedControls { … }` (`FilterComponents.swift`), as Library and Collection do. It's `safeAreaBar(edge: .top)`, so content scrolls under them and fades behind them like behind the bar. Never stack them in a `VStack` above the scroll view: that makes a fixed header block.
+- **Sorting:** a list's sort (and Group by platform, where it groups) is `SortMenu` in the nav bar (`SortGroupControls.swift`), a system menu behind the ⇅ button. Library and every Collection tab use it. Never a row of sort and group buttons above the list.
 - **Buttons:** each screen's own `.toolbar`, since they differ (Edit in admin, Share, Save).
 
 ## Components to reach for
@@ -127,7 +128,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot. The active one is `text` with a 1pt underline, the rest `text2`. `title` is the VoiceOver label.
 - `FilterPill(title:count:isSelected:color:action:)` and `FilterChip(title:isActive:activeColor:)`: text segments, the count in `text3`, the active one `text` with the underline. `color` and `activeColor` are ignored. Wrap a `FilterChip` in a `Button` with `.buttonStyle(.plain)` for text tabs, as Home's leaderboard and activity tabs do. `FilterBarContainer` scrolls a row of them.
 - `View.activeUnderline(_ isActive: Bool)` (`FilterComponents.swift`) draws that 1pt underline on anything.
-- `SortGroupControls`: `text2` sort menu and an underlined "Group" toggle.
+- `SortMenu(sort:groupByPlatform:)`: the nav bar's ⇅ menu with the sort choices and, given a binding, Group by platform. VoiceOver hears "Sort" and the current choice.
 - `PaginationBar(currentPage:totalPages:totalCount:itemNoun:isLoading:showsEndJumps:onGoToPage:)`: secondary buttons and a page indicator that opens the jump sheet.
 - `CollapsibleStatsBar(stats:collapsedSummary:isExpanded:)` with `StatItem(title:value:icon:color:)` and `StatCard`: display 28 numbers over `text3` labels, split by thin vertical rules. `color` is ignored.
 - `ProgressBar(progress:height:backgroundColor:foregroundColor:label:)`: 4pt tall by default, a `text` fill with square ends on a white 0.08 track.

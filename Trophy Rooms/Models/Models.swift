@@ -133,17 +133,6 @@ enum BuylistSortOption: String, CaseIterable, Identifiable, SortOptionProtocol {
         case .priceAsc: return "Price (low to high)"
         }
     }
-
-    var shortTitle: String {
-        switch self {
-        case .priorityDesc: return "Priority"
-        case .priorityAsc: return "Priority"
-        case .dateAddedDesc: return "Newest"
-        case .dateAddedAsc: return "Oldest"
-        case .priceDesc: return "Price"
-        case .priceAsc: return "Price"
-        }
-    }
 }
 
 // MARK: - Collection Sort Option
@@ -163,15 +152,6 @@ enum CollectionSortOption: String, CaseIterable, Identifiable, SortOptionProtoco
         case .titleDesc: return "Title (Z-A)"
         case .dateAddedDesc: return "Date added (newest)"
         case .dateAddedAsc: return "Date added (oldest)"
-        case .regionAsc: return "Region"
-        }
-    }
-
-    var shortTitle: String {
-        switch self {
-        case .titleAsc, .titleDesc: return "Title"
-        case .dateAddedDesc: return "Newest"
-        case .dateAddedAsc: return "Oldest"
         case .regionAsc: return "Region"
         }
     }
@@ -562,15 +542,6 @@ enum SellListSortOption: String, CaseIterable, Identifiable, SortOptionProtocol 
         case .priceAsc: return "Price (low to high)"
         case .conditionDesc: return "Condition (best)"
         case .conditionAsc: return "Condition (worst)"
-        }
-    }
-
-    var shortTitle: String {
-        switch self {
-        case .dateAddedDesc: return "Newest"
-        case .dateAddedAsc: return "Oldest"
-        case .priceDesc, .priceAsc: return "Price"
-        case .conditionDesc, .conditionAsc: return "Condition"
         }
     }
 }
