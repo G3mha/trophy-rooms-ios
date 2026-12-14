@@ -7,7 +7,8 @@ import SwiftUI
 ///
 /// Deliberately has no glass background of its own: the navigation bar already
 /// provides one. The selected icon is `text` on a lighter circle; the rest are
-/// `text2`.
+/// `text2`. Like the tab bar, a finger dragged across the icons moves the
+/// selection to the one under it.
 struct InlineTabPicker<Tab: Hashable>: View {
     @Binding var selectedTab: Tab
     let tabs: [InlineTab<Tab>]
@@ -20,11 +21,24 @@ struct InlineTabPicker<Tab: Hashable>: View {
                     icon: tab.icon,
                     isSelected: selectedTab == tab.value
                 ) {
-                    Motion.animate(.snappy(duration: 0.25)) {
-                        selectedTab = tab.value
-                    }
+                    select(tab.value)
                 }
             }
+        }
+        // Alongside the buttons' taps: a tap doesn't move far enough to count as a drag
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8)
+                .onChanged { drag in
+                    let slot = min(max(Int(drag.location.x / barSlot), 0), tabs.count - 1)
+                    select(tabs[slot].value)
+                }
+        )
+    }
+
+    private func select(_ tab: Tab) {
+        guard tab != selectedTab else { return }
+        Motion.animate(.snappy(duration: 0.25)) {
+            selectedTab = tab
         }
     }
 }

@@ -14,12 +14,15 @@ extension View {
     }
 }
 
-/// A nav bar icon in the tab picker's style, the model for every bar button: one size, in a 44pt
-/// slot. A group of them goes in `BarButtons`, so any number of buttons spaces evenly.
+/// The width of one bar button's slot, and its height: a 44pt tap target
+let barSlot: CGFloat = 44
+
+/// A nav bar icon in the tab picker's style, the model for every bar button: one size, in a
+/// `barSlot`-wide slot. A group of them goes in `BarButtons`, so any number spaces evenly.
 extension View {
     func barIcon() -> some View {
         font(.system(size: 15, weight: .semibold))
-            .frame(width: 44, height: 44)
+            .frame(width: barSlot, height: barSlot)
             .contentShape(Rectangle())
     }
 }

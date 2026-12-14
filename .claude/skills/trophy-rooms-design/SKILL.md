@@ -125,7 +125,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - `TierBadge(tier:)`: the uppercase tier name in the tier color. It never truncates.
 
 **Controls**
-- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot, built from `BarButtons` and `barIcon()`. The active one is `text` on a 36pt `lineStrong` circle, like the tab bar's selection, and the rest are `text2`. The circle fades between tabs rather than sliding. `title` is the VoiceOver label.
+- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot, built from `BarButtons` and `barIcon()`. The active one is `text` on a 36pt `lineStrong` circle, like the tab bar's selection, and the rest are `text2`. The circle fades between tabs rather than sliding. Dragging a finger across the icons moves the selection to the one under it, as on the tab bar. `title` is the VoiceOver label.
 - `FilterPill(title:count:isSelected:color:action:)` and `FilterChip(title:isActive:activeColor:)`: text segments, the count in `text3`, the active one `text` with the underline. `color` and `activeColor` are ignored. Wrap a `FilterChip` in a `Button` with `.buttonStyle(.plain)` for text tabs, as Home's leaderboard and activity tabs do. `FilterBarContainer` scrolls a row of them.
 - `View.activeUnderline(_ isActive: Bool)` (`FilterComponents.swift`) draws the 1pt `text` underline under the active filter pill.
 - `SortMenu(sort:groupByPlatform:)`: the nav bar's ⇅ menu with the sort choices and, given a binding, Group by platform. VoiceOver hears "Sort" and the current choice.
