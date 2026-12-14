@@ -42,10 +42,10 @@ struct LibraryView: View {
                     .accessibilityLabel("Play journal")
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    NavigationLink(destination: SteamSyncView()) {
+                    NavigationLink(destination: AccountView(showSyncs: true)) {
                         Image(systemName: "arrow.triangle.2.circlepath")
                     }
-                    .accessibilityLabel("Sync Steam")
+                    .accessibilityLabel("Sync games")
                 }
             }
             if model.runs?.isEmpty == false {
