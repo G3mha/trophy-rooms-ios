@@ -205,10 +205,11 @@ final class AuthManager: ObservableObject {
         try await client.auth.reauthenticate()
     }
 
-    /// `launch` runs the provider's web page and returns the callback URL
-    func linkGoogle(launch: (URL) async throws -> URL) async throws {
+    /// Google or Discord. `launch` runs the provider's web page and returns
+    /// the callback URL
+    func link(_ provider: Provider, launch: (URL) async throws -> URL) async throws {
         let response = try await client.auth.getLinkIdentityURL(
-            provider: .google,
+            provider: provider,
             redirectTo: Self.callbackURL
         )
         try await client.auth.session(from: launch(response.url))

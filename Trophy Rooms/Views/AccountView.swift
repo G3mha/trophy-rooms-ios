@@ -12,6 +12,7 @@ struct AccountView: View {
         (Provider.apple.rawValue, "Apple"),
         (AuthManager.steamProvider, "Steam"),
         (AuthManager.xboxProvider, "Xbox"),
+        (Provider.discord.rawValue, "Discord"),
     ]
     private static let minPasswordLength = 8
 
@@ -419,7 +420,8 @@ struct AccountView: View {
             case Provider.apple.rawValue: try await authManager.linkApple()
             case AuthManager.steamProvider: try await authManager.linkSteam(launch: launch)
             case AuthManager.xboxProvider: try await authManager.linkXbox(launch: launch)
-            default: try await authManager.linkGoogle(launch: launch)
+            case Provider.discord.rawValue: try await authManager.link(.discord, launch: launch)
+            default: try await authManager.link(.google, launch: launch)
             }
             Haptics.success()
         } catch let error as ASAuthorizationError where error.code == .canceled {
@@ -448,7 +450,7 @@ struct AccountView: View {
 }
 
 /// A connected account's mark: Google's own logo, Apple's SF Symbol, and the
-/// game platforms' logos
+/// game platforms' and Discord's logos
 private struct ProviderLogo: View {
     let provider: String
 
@@ -463,6 +465,8 @@ private struct ProviderLogo: View {
                 Image("SteamLogo").resizable()
             case AuthManager.xboxProvider:
                 Image("XboxLogo").resizable()
+            case Provider.discord.rawValue:
+                Image("DiscordLogo").resizable()
             default:
                 Image("PlayStationLogo").resizable()
             }
