@@ -86,6 +86,19 @@ struct FilterBarContainer<Content: View>: View {
     }
 }
 
+extension View {
+    /// Controls pinned under the nav bar, like a page's sort controls and filter pills. Unlike a
+    /// VStack above the scroll view, content scrolls under them and the soft scroll edge effect
+    /// fades it behind them, as behind the bar itself, so the page has no fixed header block.
+    /// The page takes the full height, so its empty states stay centered.
+    func pinnedControls(@ViewBuilder _ controls: () -> some View) -> some View {
+        frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaBar(edge: .top, spacing: 0) {
+                VStack(spacing: 0) { controls() }
+            }
+    }
+}
+
 // MARK: - Common Filter Colors
 
 /// Standard color for the "All" filter pill when selected.

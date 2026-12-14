@@ -228,10 +228,8 @@ struct CollectionView: View {
                     sheet = .addCopy
                 }
             } else {
-                VStack(spacing: 0) {
-                    SortGroupControls(selectedSortOption: $collectionSort, groupByPlatform: $collectionGrouped, onSortChanged: {})
-                    collectionFilters
-                    let shown = collection.shown(collectionSort)
+                let shown = collection.shown(collectionSort)
+                Group {
                     if shown.isEmpty {
                         filteredEmpty(.package, "No copies match your filters") { collection.clearFilters() }
                     } else {
@@ -246,6 +244,10 @@ struct CollectionView: View {
                             collectionCell(copy)
                         }
                     }
+                }
+                .pinnedControls {
+                    SortGroupControls(selectedSortOption: $collectionSort, groupByPlatform: $collectionGrouped, onSortChanged: {})
+                    collectionFilters
                 }
             }
         } else if let error = collection.loadError {
@@ -350,18 +352,8 @@ struct CollectionView: View {
                     subtitle: "Add a game to it from the game’s page."
                 )
             } else {
-                VStack(spacing: 0) {
-                    SortGroupControls(selectedSortOption: $buylistSort, groupByPlatform: $buylistGrouped, onSortChanged: {})
-                    buylistFilters
-                    if let total = buylist.stats?.totalTargetCost, total > 0 {
-                        Text("\(dollars(total)) in target prices")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.text3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal)
-                            .padding(.bottom, 4)
-                    }
-                    let shown = buylist.shown(buylistSort)
+                let shown = buylist.shown(buylistSort)
+                Group {
                     if shown.isEmpty {
                         filteredEmpty(.shoppingCart, "No items match your filters") { buylist.clearFilters() }
                     } else {
@@ -375,6 +367,18 @@ struct CollectionView: View {
                         ) { item in
                             buylistCell(item)
                         }
+                    }
+                }
+                .pinnedControls {
+                    SortGroupControls(selectedSortOption: $buylistSort, groupByPlatform: $buylistGrouped, onSortChanged: {})
+                    buylistFilters
+                    if let total = buylist.stats?.totalTargetCost, total > 0 {
+                        Text("\(dollars(total)) in target prices")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.text3)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal)
+                            .padding(.bottom, 4)
                     }
                 }
             }
@@ -452,18 +456,8 @@ struct CollectionView: View {
                     subtitle: "Long-press a copy in your collection to sell it."
                 )
             } else {
-                VStack(spacing: 0) {
-                    SortGroupControls(selectedSortOption: $sellListSort, groupByPlatform: $sellListGrouped, onSortChanged: {})
-                    sellListFilters
-                    if let line = sellListTotals {
-                        Text(line)
-                            .font(.footnote)
-                            .foregroundStyle(Theme.text3)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal)
-                            .padding(.bottom, 4)
-                    }
-                    let shown = sellList.shown(sellListSort)
+                let shown = sellList.shown(sellListSort)
+                Group {
                     if shown.isEmpty, sellList.condition != nil {
                         filteredEmpty(.tag, "No items match your filters") { sellList.condition = nil }
                     } else if shown.isEmpty {
@@ -480,6 +474,18 @@ struct CollectionView: View {
                         ) { item in
                             sellListCell(item)
                         }
+                    }
+                }
+                .pinnedControls {
+                    SortGroupControls(selectedSortOption: $sellListSort, groupByPlatform: $sellListGrouped, onSortChanged: {})
+                    sellListFilters
+                    if let line = sellListTotals {
+                        Text(line)
+                            .font(.footnote)
+                            .foregroundStyle(Theme.text3)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal)
+                            .padding(.bottom, 4)
                     }
                 }
             }

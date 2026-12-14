@@ -85,23 +85,9 @@ struct LibraryView: View {
     private func library(_ runs: [Run]) -> some View {
         let shown = model.shown(sort)
 
-        return VStack(spacing: 0) {
-            FilterBarContainer {
-                ForEach(LibraryViewModel.statuses, id: \.self) { status in
-                    FilterPill(
-                        title: status.label,
-                        count: model.count(status),
-                        isSelected: model.status == status,
-                        color: Theme.text
-                    ) {
-                        model.status = status
-                    }
-                }
-            }
-
+        return Group {
             if shown.isEmpty {
                 EmptyStateView(icon: model.status.emptyStateIcon, title: "No \(model.status.label.lowercased()) runs")
-                    .frame(maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 0) {
@@ -117,6 +103,20 @@ struct LibraryView: View {
                 .contentMargins(.bottom, 100, for: .scrollContent)
                 .refreshable {
                     await model.load()
+                }
+            }
+        }
+        .pinnedControls {
+            FilterBarContainer {
+                ForEach(LibraryViewModel.statuses, id: \.self) { status in
+                    FilterPill(
+                        title: status.label,
+                        count: model.count(status),
+                        isSelected: model.status == status,
+                        color: Theme.text
+                    ) {
+                        model.status = status
+                    }
                 }
             }
         }
