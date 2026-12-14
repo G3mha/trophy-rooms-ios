@@ -1,4 +1,5 @@
 import SwiftUI
+import PostHog
 
 enum AppTab: Hashable {
     case home
@@ -24,6 +25,7 @@ struct RootView: View {
             Tab("Home", systemImage: "house.fill", value: .home) {
                 NavigationStack {
                     HomeView()
+                        .postHogScreenView("Home")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
@@ -33,6 +35,7 @@ struct RootView: View {
             Tab("Trophy Room", systemImage: "trophy.fill", value: .trophies) {
                 NavigationStack {
                     TrophyRoomView()
+                        .postHogScreenView("Trophy Room")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
@@ -42,6 +45,7 @@ struct RootView: View {
             Tab("Library", systemImage: "books.vertical.fill", value: .library) {
                 NavigationStack {
                     LibraryView()
+                        .postHogScreenView("Library")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
@@ -51,6 +55,7 @@ struct RootView: View {
             Tab("Collection", systemImage: "square.grid.2x2.fill", value: .collection) {
                 NavigationStack {
                     CollectionView()
+                        .postHogScreenView("Collection")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
                 }
@@ -59,6 +64,7 @@ struct RootView: View {
 
             Tab("Search", systemImage: "magnifyingglass", value: .search, role: .search) {
                 GlobalSearchSheet()
+                    .postHogScreenView("Search")
                     .background(Theme.bg.ignoresSafeArea())
                     .id(authManager.userId)
             }

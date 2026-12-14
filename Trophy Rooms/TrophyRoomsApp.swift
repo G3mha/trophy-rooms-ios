@@ -1,4 +1,5 @@
 import SwiftUI
+import PostHog
 
 @main
 struct TrophyRoomsApp: App {
@@ -7,6 +8,12 @@ struct TrophyRoomsApp: App {
 
     init() {
         assert(UIFont(name: Theme.displayFontName, size: 17) != nil, "ArchivoExpandedDisplay.ttf isn't registered in UIAppFonts")
+
+        // Usage events only (no session replay). The project token is public, like the web's
+        let posthog = PostHogConfig(projectToken: "phc_CmWf7dmrKwS3mkNCtkm6XPGFWABm6pdFgJjV6uCndJVB")
+        // SwiftUI screens would all be named after their hosting controller, so tabs name themselves
+        posthog.captureScreenViews = false
+        PostHogSDK.shared.setup(posthog)
 
         // Display font on every nav bar title (Apple still draws the bar)
         UINavigationBar.appearance().titleTextAttributes = [
