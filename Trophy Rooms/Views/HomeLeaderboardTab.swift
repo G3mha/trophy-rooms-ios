@@ -11,8 +11,14 @@ struct LeaderboardTab: View {
                 LeaderboardSectionContent(viewModel: viewModel)
             }
             .padding()
+            .fillsScrollView(when: !showsRows)
         }
         .contentMargins(.bottom, 100, for: .scrollContent)
+    }
+
+    private var showsRows: Bool {
+        guard !viewModel.isLoading, viewModel.errorMessage == nil else { return false }
+        return viewModel.selectedType == .fastest ? !viewModel.fastestEntries.isEmpty : !viewModel.entries.isEmpty
     }
 }
 
@@ -66,7 +72,6 @@ private struct LeaderboardSectionContent: View {
 
     private var noEntries: some View {
         EmptyStateView(icon: viewModel.selectedType.emptyStateIcon, title: "No entries yet")
-            .padding(.vertical, 40)
     }
 }
 

@@ -271,7 +271,6 @@ private struct GamesGridTab: View {
                             actionTitle: activeFilterCount > 0 ? "Clear filters" : nil,
                             action: activeFilterCount > 0 ? onClearFilters : nil
                         )
-                        .padding(.vertical, 40)
                     } else {
                         LazyVGrid(columns: columns, spacing: 12) {
                             ForEach(games) { game in
@@ -297,6 +296,7 @@ private struct GamesGridTab: View {
                     }
 
                 }
+                .fillsScrollView(when: games.isEmpty)
             }
             .contentMargins(.bottom, 100, for: .scrollContent)
         }

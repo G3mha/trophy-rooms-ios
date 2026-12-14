@@ -11,6 +11,7 @@ struct ActivityTab: View {
                 ActivitySectionContent(viewModel: viewModel)
             }
             .padding()
+            .fillsScrollView(when: viewModel.isLoading || viewModel.errorMessage != nil || viewModel.activities.isEmpty)
         }
         .contentMargins(.bottom, 100, for: .scrollContent)
     }
@@ -52,7 +53,6 @@ private struct ActivitySectionContent: View {
                     title: "No activity yet",
                     subtitle: viewModel.selectedFilter == .runs ? "Be the first to start playing a game." : "Be the first to earn a trophy."
                 )
-                    .padding(.vertical, 40)
             } else {
                 ActivityPreview(activities: Array(viewModel.activities.prefix(10)))
             }

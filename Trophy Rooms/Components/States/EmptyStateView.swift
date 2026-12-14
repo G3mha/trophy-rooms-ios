@@ -55,6 +55,15 @@ struct EmptyStateView: View {
     }
 }
 
+extension View {
+    /// For scroll content that is a header over a zero state: take the scroll view's visible height
+    /// (less safe area and content margins), so the zero state fills what's left under the header and
+    /// centers there. Leave it off while the content is rows, which must scroll.
+    @ViewBuilder func fillsScrollView(when fill: Bool) -> some View {
+        if fill { containerRelativeFrame(.vertical, alignment: .top) } else { self }
+    }
+}
+
 extension EmptyStateView {
     /// Named after the Lucide icon the web shows for the same state; the raw value is its SF Symbol.
     enum Icon: String {
