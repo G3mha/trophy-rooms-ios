@@ -70,6 +70,26 @@ struct SectionLabel: View {
     }
 }
 
+/// A block's label with a control on the same row, such as the trophies' Show all
+struct SectionLabelRow<Accessory: View>: View {
+    let text: String
+    @ViewBuilder let accessory: Accessory
+
+    init(_ text: String, @ViewBuilder accessory: () -> Accessory) {
+        self.text = text
+        self.accessory = accessory()
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            SectionLabel(text)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            accessory
+        }
+    }
+}
+
 extension View {
     /// A grouped Form or List on `Theme.bg` instead of the system background
     func themedGroupedList() -> some View {
