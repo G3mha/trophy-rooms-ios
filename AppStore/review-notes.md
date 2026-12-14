@@ -23,9 +23,15 @@ This account is pre-populated with a game library, a physical collection, play
 journal entries, and earned trophies, so no screen appears empty during review.
 
 SIGN-IN OPTIONS
-Sign in with Apple, Continue with Google, and email + password are all
-supported. Sign in with Apple is offered alongside the third-party option in
-accordance with guideline 4.8.
+Sign in with Apple, Continue with Google, Steam, Xbox and Discord, and email +
+password are all supported. Sign in with Apple is offered alongside the
+third-party options in accordance with guideline 4.8.
+
+GAME SYNC
+Library > the sync button (or Account > Connected accounts) imports games and
+unlocked achievements from Steam, Xbox, PlayStation and RetroAchievements. Each
+needs the reviewer's own account on that service, so the demo account isn't
+linked to any. Nothing syncs until the person picks the games to import.
 
 ACCOUNT DELETION (guideline 5.1.1(v))
 1. Tap the profile icon in the top-right corner of any main tab
