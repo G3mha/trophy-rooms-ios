@@ -26,6 +26,7 @@ struct AuthView: View {
         case google
         case steam
         case xbox
+        case discord
         case credentials
     }
 
@@ -112,7 +113,7 @@ struct AuthView: View {
                 // Google Sign In
                 GoogleSignInButton(isLoading: loadingAction == .google) {
                     Task {
-                        await handleGoogleSignIn()
+                        await handleOAuthSignIn(.google) { try await authManager.signInWithGoogle() }
                     }
                 }
                 .disabled(isLoading)
@@ -128,6 +129,13 @@ struct AuthView: View {
                 XboxSignInButton(isLoading: loadingAction == .xbox) {
                     Task {
                         await handleXboxSignIn()
+                    }
+                }
+                .disabled(isLoading)
+
+                DiscordSignInButton(isLoading: loadingAction == .discord) {
+                    Task {
+                        await handleOAuthSignIn(.discord) { try await authManager.signInWithDiscord() }
                     }
                 }
                 .disabled(isLoading)
@@ -446,12 +454,13 @@ struct AuthView: View {
         loadingAction = nil
     }
 
-    private func handleGoogleSignIn() async {
-        loadingAction = .google
+    /// Google and Discord, whose browser sheet the Supabase SDK runs itself
+    private func handleOAuthSignIn(_ action: LoadingAction, _ signIn: () async throws -> Void) async {
+        loadingAction = action
         errorMessage = nil
 
         do {
-            try await authManager.signInWithGoogle()
+            try await signIn()
             dismiss()
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             // User closed the browser sheet - not an error
@@ -714,6 +723,46 @@ struct XboxSignInButton: View {
                         .frame(width: 20, height: 20)
 
                     Text("Continue with Xbox")
+                        .font(.system(size: 14, weight: .medium))
+                }
+            }
+            .foregroundColor(.white)
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .frame(height: 40)
+            .background(fillColor)
+            .cornerRadius(6)
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Theme.lineStrong, lineWidth: 1)
+            )
+        }
+        .disabled(isLoading)
+    }
+}
+
+// MARK: - Discord Sign In Button
+// Discord blurple with the white logo (discord.com/branding), same height and
+// radius as the others.
+
+struct DiscordSignInButton: View {
+    let isLoading: Bool
+    let action: () -> Void
+
+    private let fillColor = Color(red: 88 / 255, green: 101 / 255, blue: 242 / 255)
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                if isLoading {
+                    ProgressView()
+                        .tint(.white)
+                } else {
+                    Image("DiscordLogo")
+                        .resizable()
+                        .frame(width: 20, height: 20)
+
+                    Text("Continue with Discord")
                         .font(.system(size: 14, weight: .medium))
                 }
             }

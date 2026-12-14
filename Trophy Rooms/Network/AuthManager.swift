@@ -99,6 +99,11 @@ final class AuthManager: ObservableObject {
         try await client.auth.signInWithOAuth(provider: .google, redirectTo: Self.callbackURL)
     }
 
+    /// Same as `signInWithGoogle`, for Discord
+    func signInWithDiscord() async throws {
+        try await client.auth.signInWithOAuth(provider: .discord, redirectTo: Self.callbackURL)
+    }
+
     /// The app's deep link back from Supabase-hosted pages (OAuth, email links)
     static let callbackURL = URL(string: "trophyrooms://auth-callback")!
 
