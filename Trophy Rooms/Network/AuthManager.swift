@@ -3,6 +3,7 @@ import Combine
 import Supabase
 import AuthenticationServices
 import CryptoKit
+import PostHog
 
 /// Central Supabase auth state and flows. Replaces the Clerk SDK: views
 /// observe `isSignedIn`, NetworkService pulls `accessToken()`, and the auth
@@ -54,8 +55,12 @@ final class AuthManager: ObservableObject {
             // owner's cache stays until a different user actually signs in.
             if event == .signedOut {
                 await CacheManager.shared.setOwner(nil)
+                PostHogSDK.shared.reset()
             } else if let session {
-                await CacheManager.shared.setOwner(session.user.id.uuidString.lowercased())
+                let id = session.user.id.uuidString.lowercased()
+                await CacheManager.shared.setOwner(id)
+                // The Supabase id, same as the web sends, so one person spans both apps
+                PostHogSDK.shared.identify(id)
             }
 
             self.session = session
