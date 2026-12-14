@@ -7,6 +7,7 @@ struct LibraryView: View {
     @State private var model = LibraryViewModel()
     @State private var showAuth = false
     @State private var editing: Run?
+    @State private var showSyncs = false
     @AppStorage("library_runSort") private var sort = LibraryViewModel.Sort.updated
 
     var body: some View {
@@ -20,7 +21,9 @@ struct LibraryView: View {
                     EmptyStateView(
                         icon: .library,
                         title: "Your library is empty",
-                        subtitle: "Browse games and add them to your library to track your gaming journey."
+                        subtitle: "Add games from the catalog, or sync them from Steam, Xbox, PlayStation or RetroAchievements.",
+                        actionTitle: "Sync games",
+                        action: { showSyncs = true }
                     )
                 } else {
                     library(runs)
@@ -33,6 +36,7 @@ struct LibraryView: View {
         }
         .background(Theme.bg)
         .navigationBar(title: "Library")
+        .navigationDestination(isPresented: $showSyncs) { AccountView(showSyncs: true) }
         .toolbar {
             if authManager.isSignedIn {
                 ToolbarItem(placement: .topBarLeading) {
