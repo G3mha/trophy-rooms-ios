@@ -18,7 +18,7 @@ struct AccountView: View {
 
     private static let syncTimesQuery = """
     query MySyncTimes {
-      me { id steamSyncedAt xboxSyncedAt playStationSyncedAt playStationOnlineId }
+      me { id steamSyncedAt xboxSyncedAt playStationSyncedAt playStationOnlineId retroAchievementsSyncedAt retroAchievementsUsername }
     }
     """
     private struct SyncTimes: Decodable {
@@ -26,11 +26,13 @@ struct AccountView: View {
         let xboxSyncedAt: String?
         let playStationSyncedAt: String?
         let playStationOnlineId: String?
+        let retroAchievementsSyncedAt: String?
+        let retroAchievementsUsername: String?
     }
 
     /// The sync screen a row's Sync button opens
     private enum SyncTarget: String, Identifiable {
-        case steam, xbox, playStation
+        case steam, xbox, playStation, retroAchievements
         var id: String { rawValue }
     }
 
@@ -61,6 +63,7 @@ struct AccountView: View {
     @State private var syncTimes: SyncTimes?
     @State private var syncing: SyncTarget?
     @State private var unlinking = false
+    @State private var unlinkingRetroAchievements = false
 
     var body: some View {
         Group {
@@ -87,6 +90,7 @@ struct AccountView: View {
             case .steam: SteamSyncView()
             case .xbox: XboxSyncView()
             case .playStation: PlayStationSyncView()
+            case .retroAchievements: RetroAchievementsSyncView()
             }
         }
         // Linking, email changes, and confirmation deep links all end in an
@@ -234,6 +238,7 @@ struct AccountView: View {
                         .buttonStyle(.secondary)
                     }
                     playStationRow
+                    retroAchievementsRow
                 } header: {
                     SectionLabel("Connected accounts")
                 } footer: {
@@ -294,6 +299,40 @@ struct AccountView: View {
         .buttonStyle(.secondary)
     }
 
+    /// Not a way to sign in either: RetroAchievements has no sign-in for other
+    /// apps, so the account is linked with a Motto code on its sync screen
+    private var retroAchievementsRow: some View {
+        let username = syncTimes?.retroAchievementsUsername
+        return HStack(spacing: 12) {
+            ProviderLogo(provider: "retroachievements")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("RetroAchievements")
+                if let username {
+                    Text(username)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text2)
+                    if let lastSync = lastSync(for: .retroAchievements) {
+                        Text("Last synced \(lastSync)")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.text3)
+                    }
+                }
+            }
+            Spacer()
+            if username != nil {
+                Button("Sync") { syncing = .retroAchievements }
+                if unlinkingRetroAchievements {
+                    ProgressView()
+                } else {
+                    Button("Unlink") { Task { await unlinkRetroAchievements() } }
+                }
+            } else {
+                Button("Link") { syncing = .retroAchievements }
+            }
+        }
+        .buttonStyle(.secondary)
+    }
+
     private static func syncTarget(for provider: String) -> SyncTarget? {
         switch provider {
         case AuthManager.steamProvider: .steam
@@ -307,6 +346,7 @@ struct AccountView: View {
         case .steam: syncTimes?.steamSyncedAt
         case .xbox: syncTimes?.xboxSyncedAt
         case .playStation: syncTimes?.playStationSyncedAt
+        case .retroAchievements: syncTimes?.retroAchievementsSyncedAt
         case nil: nil
         }
         return date.flatMap { DateFormatting.relative($0) }
@@ -331,6 +371,22 @@ struct AccountView: View {
         }
         await loadSyncTimes()
         unlinking = false
+    }
+
+    /// Imported runs and ticks stay
+    private func unlinkRetroAchievements() async {
+        unlinkingRetroAchievements = true
+        providerError = nil
+        do {
+            let response: [String: PlayStationLinkAPI.Result] = try await NetworkService.shared.fetch(query: RetroAchievementsLinkAPI.unlink)
+            if response["unlinkRetroAchievements"]?.success != true {
+                providerError = response["unlinkRetroAchievements"]?.error?.message ?? "Couldn’t unlink RetroAchievements. Try again in a moment."
+            }
+        } catch {
+            providerError = error.localizedDescription
+        }
+        await loadSyncTimes()
+        unlinkingRetroAchievements = false
     }
 
     private func loadUser() async {
@@ -467,6 +523,8 @@ private struct ProviderLogo: View {
                 Image("XboxLogo").resizable()
             case Provider.discord.rawValue:
                 Image("DiscordLogo").resizable()
+            case "retroachievements":
+                Image(systemName: "arcade.stick").resizable().scaledToFit()
             default:
                 Image("PlayStationLogo").resizable()
             }
