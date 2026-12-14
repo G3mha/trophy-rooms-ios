@@ -9,7 +9,7 @@ struct TrophyRoomView: View {
     var body: some View {
         Group {
             if !authManager.isSignedIn {
-                SignInPrompt(message: "Sign in to view your Trophy Room") {
+                SignInPrompt(icon: .trophy, message: "Sign in to view your Trophy Room") {
                     showAuth = true
                 }
             } else {

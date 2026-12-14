@@ -12,7 +12,7 @@ struct LibraryView: View {
     var body: some View {
         Group {
             if !authManager.isSignedIn {
-                SignInPrompt(message: "Sign in to see your library") {
+                SignInPrompt(icon: .library, message: "Sign in to see your library") {
                     showAuth = true
                 }
             } else if let runs = model.runs {

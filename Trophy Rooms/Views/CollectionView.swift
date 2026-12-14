@@ -67,7 +67,7 @@ struct CollectionView: View {
     var body: some View {
         Group {
             if !authManager.isSignedIn {
-                SignInPrompt(message: "Sign in to see your collection") {
+                SignInPrompt(icon: .package, message: "Sign in to see your collection") {
                     showAuth = true
                 }
             } else {

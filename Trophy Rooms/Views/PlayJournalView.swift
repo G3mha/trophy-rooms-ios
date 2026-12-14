@@ -12,7 +12,7 @@ struct PlayJournalView: View {
     var body: some View {
         Group {
             if !authManager.isSignedIn {
-                SignInPrompt(message: "Sign in to keep a play journal") { showAuth = true }
+                SignInPrompt(icon: .calendarClock, message: "Sign in to keep a play journal") { showAuth = true }
             } else if let sessions = model.sessions {
                 if sessions.isEmpty {
                     EmptyStateView(
