@@ -305,28 +305,20 @@ struct DurationPicker: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(presets, id: \.self) { preset in
-                        Button {
-                            Motion.animate(.snappy) {
-                                minutes = preset
-                            }
-                        } label: {
-                            // The primary and secondary buttons at a small size, as on the web journal
-                            Text(formatPlayMinutes(preset))
-                                .font(.subheadline.weight(.semibold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 7)
-                                .foregroundStyle(minutes == preset ? Theme.bg : Theme.text)
-                                .background(minutes == preset ? Theme.text : Color.clear, in: .rect(cornerRadius: 6))
-                                .overlay {
-                                    if minutes != preset {
-                                        RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.lineStrong, lineWidth: 1)
-                                    }
+                GlassEffectContainer {
+                    HStack(spacing: 8) {
+                        ForEach(presets, id: \.self) { preset in
+                            Button {
+                                Motion.animate(.snappy) {
+                                    minutes = preset
                                 }
+                            } label: {
+                                Text(formatPlayMinutes(preset))
+                            }
+                            // The primary and secondary buttons at a small size, as on the web journal
+                            .buttonStyle(CapsuleButtonStyle(prominent: minutes == preset, size: .small))
+                            .accessibilityAddTraits(minutes == preset ? .isSelected : [])
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityAddTraits(minutes == preset ? .isSelected : [])
                     }
                 }
             }
