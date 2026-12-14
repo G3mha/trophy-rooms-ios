@@ -83,6 +83,13 @@ struct HomeView: View {
                                 filters: filters,
                                 activeFilterCount: activeFilterCount,
                                 onOpenFilters: { showFilters = true },
+                                onClearFilters: {
+                                    selectedPlatformSlug = ""
+                                    achievementFilter = .all
+                                    sortOption = .mostAchievements
+                                    minAchievementCount = 0
+                                    gameTypeFilter = .all
+                                },
                                 onRetry: { Task { await browseViewModel.reload(filters) } }
                             )
                             .containerRelativeFrame(.horizontal)
@@ -149,6 +156,7 @@ private struct GamesGridTab: View {
     let filters: BrowseFilters
     let activeFilterCount: Int
     let onOpenFilters: () -> Void
+    let onClearFilters: () -> Void
     let onRetry: () -> Void
 
     @State private var isNearEnd = false
@@ -258,10 +266,10 @@ private struct GamesGridTab: View {
                     if games.isEmpty {
                         EmptyStateView(
                             icon: .gamepad,
-                            title: "No games found",
-                            subtitle: activeFilterCount > 0 ? "Try different filters." : nil,
-                            actionTitle: activeFilterCount > 0 ? "Change filters" : nil,
-                            action: activeFilterCount > 0 ? onOpenFilters : nil
+                            title: showsShelves ? "No games yet" : "No games match your filters",
+                            subtitle: showsShelves ? "Be the first to add a game to the library." : nil,
+                            actionTitle: activeFilterCount > 0 ? "Clear filters" : nil,
+                            action: activeFilterCount > 0 ? onClearFilters : nil
                         )
                         .padding(.vertical, 40)
                     } else {
