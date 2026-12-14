@@ -6,8 +6,8 @@ import SwiftUI
 /// switching sections costs no vertical space at all.
 ///
 /// Deliberately has no glass background of its own: the navigation bar already
-/// provides one. The selected icon is `text` with a 1pt underline; the rest
-/// are `text2`.
+/// provides one. The selected icon is `text` on a lighter circle; the rest are
+/// `text2`.
 struct InlineTabPicker<Tab: Hashable>: View {
     @Binding var selectedTab: Tab
     let tabs: [InlineTab<Tab>]
@@ -49,9 +49,15 @@ struct InlineTabButton: View {
         Button(action: action) {
             Image(systemName: icon)
                 .foregroundStyle(isSelected ? Theme.text : Theme.text2)
-                .padding(.vertical, 4)
-                .activeUnderline(isSelected)
                 .barIcon()
+                // The selected tab sits on a lighter circle, like the tab bar's selection: a plain
+                // fill on the bar's glass, inset in the 44pt slot. It fades between tabs.
+                .background {
+                    Circle()
+                        .fill(Theme.lineStrong)
+                        .frame(width: 36, height: 36)
+                        .opacity(isSelected ? 1 : 0)
+                }
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)

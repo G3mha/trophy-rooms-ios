@@ -125,9 +125,9 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - `TierBadge(tier:)`: the uppercase tier name in the tier color. It never truncates.
 
 **Controls**
-- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot, built from `BarButtons` and `barIcon()`. The active one is `text` with a 1pt underline, the rest `text2`. `title` is the VoiceOver label.
+- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot, built from `BarButtons` and `barIcon()`. The active one is `text` on a 36pt `lineStrong` circle, like the tab bar's selection, and the rest are `text2`. The circle fades between tabs rather than sliding. `title` is the VoiceOver label.
 - `FilterPill(title:count:isSelected:color:action:)` and `FilterChip(title:isActive:activeColor:)`: text segments, the count in `text3`, the active one `text` with the underline. `color` and `activeColor` are ignored. Wrap a `FilterChip` in a `Button` with `.buttonStyle(.plain)` for text tabs, as Home's leaderboard and activity tabs do. `FilterBarContainer` scrolls a row of them.
-- `View.activeUnderline(_ isActive: Bool)` (`FilterComponents.swift`) draws that 1pt underline on anything.
+- `View.activeUnderline(_ isActive: Bool)` (`FilterComponents.swift`) draws the 1pt `text` underline under the active filter pill.
 - `SortMenu(sort:groupByPlatform:)`: the nav bar's ⇅ menu with the sort choices and, given a binding, Group by platform. VoiceOver hears "Sort" and the current choice.
 - `PaginationBar(currentPage:totalPages:totalCount:itemNoun:isLoading:showsEndJumps:onGoToPage:)`: secondary buttons and a page indicator that opens the jump sheet.
 - `CollapsibleStatsBar(stats:collapsedSummary:isExpanded:)` with `StatItem(title:value:icon:color:)` and `StatCard`: display 28 numbers over `text3` labels, split by thin vertical rules. `color` is ignored.
@@ -240,7 +240,7 @@ Each commit is small and conventional (`style:`, `fix:`, `refactor:`, `feat:`, `
 
 - `TierProgress` takes `[TierProgress.Tier]`, a small struct, not tuples.
 - `CoverShelf` isn't generic, so `CoverShelf.Entry` can be named on its own.
-- `InlineTabPicker` stays icon-only in the nav bar, with the underline under the active icon.
+- `InlineTabPicker` stays icon-only in the nav bar, with a circle behind the active icon.
 - The profile's stats wrap with `FlowLayout` under one hairline, like the web's, and its tier totals are `TierBadge` plus a count, with no bar.
 - `ErrorStateView` has a fixed title, "Something went wrong", like the web's.
 - The spec says today's alert categories (high priority, fair condition, "no game", `Cabinet.Tint.alert`) turn `destructive`. The owner overruled that on 2026-12-11: they're `text2` like every category.
