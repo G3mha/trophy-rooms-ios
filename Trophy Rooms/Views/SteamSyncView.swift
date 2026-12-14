@@ -38,8 +38,7 @@ struct SteamSyncView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
-        .navigationTitle("Steam sync")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Steam sync")
         .navigationDestination(isPresented: $showSync) { AccountView() }
         .alert("Something went wrong", isPresented: Binding(
             get: { model.syncError != nil },

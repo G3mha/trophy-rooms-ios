@@ -75,8 +75,7 @@ struct PlayStationSyncView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
-        .navigationTitle(onlineId?.isEmpty == false ? "PlayStation sync" : "Link PlayStation")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(onlineId?.isEmpty == false ? "PlayStation sync" : "Link PlayStation")
         .task { await load() }
     }
 

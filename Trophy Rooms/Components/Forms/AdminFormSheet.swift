@@ -27,8 +27,7 @@ struct AdminFormSheet<Content: View>: View {
                 .themedGroupedRows()
             }
             .themedGroupedList()
-            .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle(title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel", action: onCancel)

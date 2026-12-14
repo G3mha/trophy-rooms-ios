@@ -113,8 +113,7 @@ struct AdminGameView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle(game?.title ?? "Game")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(game?.title ?? "Game")
         .task { await load() }
         .sheet(item: $sheet) { sheet in
             if let game {

@@ -121,8 +121,7 @@ struct BarcodeScannerScreen: View {
                 dismiss()
             }
             .ignoresSafeArea()
-            .navigationTitle("Scan a barcode")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Scan a barcode")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

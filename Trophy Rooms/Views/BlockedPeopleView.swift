@@ -46,8 +46,7 @@ struct BlockedPeopleView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle("Blocked people")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Blocked people")
         .adminAlert($actionError)
         .task { await load() }
     }

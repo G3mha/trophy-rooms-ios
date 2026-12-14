@@ -182,8 +182,7 @@ private struct PageJumpSheet: View {
             }
             .padding(20)
             .background(Theme.bg)
-            .navigationTitle("Jump to page")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Jump to page")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

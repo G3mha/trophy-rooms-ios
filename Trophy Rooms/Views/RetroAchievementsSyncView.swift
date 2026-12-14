@@ -64,8 +64,7 @@ struct RetroAchievementsSyncView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
-        .navigationTitle(username?.isEmpty == false ? "RetroAchievements sync" : "Link RetroAchievements")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(username?.isEmpty == false ? "RetroAchievements sync" : "Link RetroAchievements")
         .task { await load() }
     }
 

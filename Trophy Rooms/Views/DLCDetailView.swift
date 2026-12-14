@@ -30,8 +30,7 @@ struct DLCDetailView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle(model.dlc?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(model.dlc?.name ?? "")
         .task {
             if case .loading = model.phase {
                 await model.load(signedIn: authManager.isSignedIn)

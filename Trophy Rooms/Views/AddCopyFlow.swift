@@ -369,14 +369,13 @@ struct AddCopyFlow: View {
                         ProductFormView(model: form, cancelTitle: "Back", onCancel: { model.steps.back() }) {
                             model.productSaved()
                         }
-                        .navigationTitle(form.isNew ? "Add a product" : "Edit product")
+                        .screenTitle(form.isNew ? "Add a product" : "Edit product")
                     }
                 case .details:
                     details
                 }
             }
             .background(Theme.bg)
-            .navigationBarTitleDisplayMode(.inline)
             .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -423,7 +422,7 @@ struct AddCopyFlow: View {
             .themedGroupedRows()
         }
         .themedGroupedList()
-        .navigationTitle("Add to collection")
+        .screenTitle("Add to collection")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Cancel") { dismiss() }
@@ -633,7 +632,7 @@ struct AddCopyFlow: View {
         }
         .themedGroupedList()
         .disabled(model.busy)
-        .navigationTitle(model.copy == nil ? "Add to collection" : "Edit copy")
+        .screenTitle(model.copy == nil ? "Add to collection" : "Edit copy")
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button(model.steps.canGoBack ? "Back" : "Cancel") {

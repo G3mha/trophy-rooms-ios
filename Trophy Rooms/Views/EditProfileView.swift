@@ -23,8 +23,7 @@ struct EditProfileView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle("Edit profile")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Edit profile")
         // Unsaved edits swap the back button for one that asks first
         .navigationBarBackButtonHidden(viewModel.hasChanges)
         .toolbar {
@@ -270,8 +269,7 @@ private struct ShowcaseGamePicker: View {
                 }
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
-            .navigationTitle(list.title)
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle(list.title)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

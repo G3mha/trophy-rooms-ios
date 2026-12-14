@@ -53,8 +53,7 @@ struct MarkAsSoldSheet: View {
             }
             .themedGroupedList()
             .disabled(busy)
-            .navigationTitle("Mark as sold")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Mark as sold")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

@@ -308,8 +308,7 @@ struct AdminGamePickerSheet: View {
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Game title")
             .textInputAutocapitalization(.never)
-            .navigationTitle("Pick a game")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Pick a game")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }

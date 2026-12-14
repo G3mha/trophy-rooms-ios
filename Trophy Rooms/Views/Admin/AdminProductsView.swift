@@ -118,8 +118,7 @@ private struct AdminMergeProductSheet: View {
             }
             .themedGroupedList()
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Product to keep")
-            .navigationTitle("Merge \(product.name)")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Merge \(product.name)")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
             }

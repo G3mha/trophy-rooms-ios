@@ -91,8 +91,7 @@ struct AccountView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle("Account settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Account settings")
         .task { await loadUser() }
         // Again on return from a sync screen, which may have just synced or linked
         .onAppear { Task { await loadSyncTimes() } }

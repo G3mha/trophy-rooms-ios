@@ -619,8 +619,7 @@ private struct ReleaseSearch: View {
             .themedGroupedRows()
         }
         .themedGroupedList()
-        .navigationTitle("Add a release")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Add a release")
         .task(id: search) { await find() }
     }
 

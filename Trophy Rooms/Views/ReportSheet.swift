@@ -21,8 +21,7 @@ struct ReportSheet: View {
                 }
             }
             .background(Theme.bg)
-            .navigationTitle("Report")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Report")
             .toolbar {
                 if !sent {
                     ToolbarItem(placement: .cancellationAction) {

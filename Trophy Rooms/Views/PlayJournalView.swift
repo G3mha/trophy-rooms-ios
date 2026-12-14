@@ -33,8 +33,7 @@ struct PlayJournalView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle("Play journal")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Play journal")
         .toolbar {
             if authManager.isSignedIn, model.sessions?.isEmpty == false {
                 ToolbarItem(placement: .topBarTrailing) {

@@ -39,8 +39,7 @@ struct AdminReportsView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle("Reports")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Reports")
         .task { await load() }
     }
 
@@ -170,8 +169,7 @@ struct AdminReportDetailView: View {
         }
         .listStyle(.insetGrouped)
         .themedGroupedList()
-        .navigationTitle("Report")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle("Report")
         .adminAlert($error)
         .alert("Suspend?", isPresented: $suspending) {
             TextField("Reason (optional)", text: $reason)

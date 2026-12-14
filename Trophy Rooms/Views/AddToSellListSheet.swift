@@ -75,8 +75,7 @@ struct AddToSellListSheet: View {
             }
             .themedGroupedList()
             .disabled(busy)
-            .navigationTitle(listing == nil ? "Sell this copy" : "Edit listing")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle(listing == nil ? "Sell this copy" : "Edit listing")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

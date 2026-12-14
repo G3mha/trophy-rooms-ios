@@ -103,8 +103,7 @@ struct LogPlaySheet: View {
                 .padding()
             }
             .background(Theme.bg)
-            .navigationTitle("Log a session")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Log a session")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
@@ -390,8 +389,7 @@ struct EditPlaySessionSheet: View {
                 .padding()
             }
             .background(Theme.bg)
-            .navigationTitle("Edit session")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Edit session")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

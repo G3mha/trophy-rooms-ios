@@ -418,8 +418,7 @@ private struct GameFiltersSheet: View {
                 .themedGroupedRows()
             }
             .themedGroupedList()
-            .navigationTitle("Filters")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Filters")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {

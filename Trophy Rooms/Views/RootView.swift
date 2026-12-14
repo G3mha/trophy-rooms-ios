@@ -130,8 +130,7 @@ private struct GlobalSearchSheet: View {
                 }
             }
             .background(Theme.bg)
-            .navigationTitle("Search")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Search")
             .searchable(text: $searchText, prompt: "Search games, products, DLC")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()

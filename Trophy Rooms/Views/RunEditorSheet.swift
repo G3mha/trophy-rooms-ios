@@ -417,8 +417,7 @@ struct RunEditorSheet: View {
                 }
             }
             .background(Theme.bg)
-            .navigationTitle(model.run == nil ? "Start a run" : "Edit run")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle(model.run == nil ? "Start a run" : "Edit run")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }

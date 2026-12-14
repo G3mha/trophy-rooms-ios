@@ -34,8 +34,7 @@ struct ProductView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle(model.product?.name ?? "")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(model.product?.name ?? "")
         .toolbar {
             if model.signedIn, model.product != nil {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -349,8 +348,7 @@ private struct ProductEditSheet: View {
                 dismiss()
             }
             .background(Theme.bg)
-            .navigationTitle("Edit product")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Edit product")
         }
         .interactiveDismissDisabled(model.isSaving)
     }

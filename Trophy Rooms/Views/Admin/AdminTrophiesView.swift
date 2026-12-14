@@ -287,8 +287,7 @@ struct AdminCSVImportSheet: View {
                 .themedGroupedRows()
             }
             .themedGroupedList()
-            .navigationTitle("Import CSV")
-            .navigationBarTitleDisplayMode(.inline)
+            .screenTitle("Import CSV")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Done") { dismiss() } }
             }

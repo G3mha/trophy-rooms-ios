@@ -44,8 +44,7 @@ struct ConsoleSyncView<NotReady: View>: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(title)
         .alert("Something went wrong", isPresented: Binding(
             get: { model.syncError != nil },
             set: { if !$0 { model.syncError = nil } }

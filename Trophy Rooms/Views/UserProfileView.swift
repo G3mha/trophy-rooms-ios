@@ -44,8 +44,7 @@ struct UserProfileView: View {
             }
         }
         .background(Theme.bg)
-        .navigationTitle(userName ?? "Profile")
-        .navigationBarTitleDisplayMode(.inline)
+        .screenTitle(userName ?? "Profile")
         .toolbar {
             if authManager.isSignedIn, viewModel.user != nil, userId != authManager.userId, viewModel.user?.isBlockedByMe != true {
                 ToolbarItem(placement: .topBarTrailing) {
