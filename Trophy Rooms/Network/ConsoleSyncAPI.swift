@@ -187,16 +187,11 @@ enum PlayStationLinkAPI {
     }
 }
 
-/// Linking RetroAchievements: a code for the profile's Motto, then a check that it's there
+/// Linking RetroAchievements: the username and the person's own web API key, checked with RA in one step
 enum RetroAchievementsLinkAPI {
-    static let start = """
-    mutation StartRetroAchievementsLink($username: String!) {
-      startRetroAchievementsLink(username: $username) { success code username error { message } }
-    }
-    """
-    static let verify = """
-    mutation VerifyRetroAchievementsLink {
-      verifyRetroAchievementsLink { success error { message } }
+    static let link = """
+    mutation LinkRetroAchievements($username: String!, $apiKey: String!) {
+      linkRetroAchievements(username: $username, apiKey: $apiKey) { success username error { message field } }
     }
     """
     static let unlink = """
@@ -205,10 +200,13 @@ enum RetroAchievementsLinkAPI {
     }
     """
 
-    struct Start: Decodable {
+    struct Link: Decodable {
+        struct Refusal: Decodable {
+            let message: String?
+            let field: String?
+        }
         let success: Bool
-        let code: String?
         let username: String?
-        let error: PlayStationLinkAPI.Start.Refusal?
+        let error: Refusal?
     }
 }
