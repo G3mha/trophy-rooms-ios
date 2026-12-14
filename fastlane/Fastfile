@@ -68,6 +68,14 @@ def stage_cards(locale)
   FileUtils.cp(cards, target)
 end
 
+# The product page's Description from AppStore/listing.md, so a release ships the copy in the repo
+def listing_description
+  text = File.read(File.expand_path("../AppStore/listing.md", __dir__), encoding: "UTF-8")
+  section = text[/^## Description[^\n]*\n(.*?)(?=^## )/m, 1]
+  UI.user_error!("AppStore/listing.md has no Description section") unless section
+  section.strip
+end
+
 def find_app
   bundle_id = CredentialsManager::AppfileConfig.try_fetch_value(:app_identifier)
   app = Spaceship::ConnectAPI::App.find(bundle_id)
@@ -141,8 +149,8 @@ platform :ios do
     )
   end
 
-  desc "Make the project's version ready to submit: release notes, the cards in " \
-       "AppStore/generator/upload and the uploaded build. Submits nothing."
+  desc "Make the project's version ready to submit: release notes, the description in " \
+       "AppStore/listing.md, the cards in AppStore/generator/upload and the uploaded build. Submits nothing."
   lane :store do |options|
     api_key = asc_api_key
     notes = options[:notes].to_s.strip
@@ -163,9 +171,10 @@ platform :ios do
       # Replace rather than add, so the old cards don't sit next to the new ones
       screenshots_path: SCREENSHOTS_DIR,
       overwrite_screenshots: true,
-      # Only the release notes change; every other field stays as it is
+      # Only the release notes and the description change; every other field stays as it is
       metadata_path: empty_metadata,
       release_notes: { locale => notes },
+      description: { locale => listing_description },
       submit_for_review: false,
       automatic_release: true,
       force: true,
