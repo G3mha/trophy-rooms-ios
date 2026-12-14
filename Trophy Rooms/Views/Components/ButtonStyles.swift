@@ -1,41 +1,29 @@
 import SwiftUI
 
-/// Off-white fill with a dark label. A `role: .destructive` button fills
-/// with `Theme.destructive` instead, still with the dark label (5.3:1).
-struct PrimaryButtonStyle: ButtonStyle {
+/// Apple's Liquid Glass buttons: `.primary` is the tinted one (`.glassProminent`), `.secondary` the
+/// clear one (`.glass`). The app tint is off-white, so a tinted button draws its label in `bg`.
+/// A `role: .destructive` button turns `Theme.destructive`. Put buttons that sit side by side
+/// in a `GlassEffectContainer`, so their glass is rendered together.
+struct CapsuleButtonStyle: PrimitiveButtonStyle {
+    var prominent: Bool
+    var size: ControlSize = .large
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(Theme.bg)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 44)
-            .background(
-                configuration.role == .destructive ? Theme.destructive : Theme.text,
-                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
-    }
-}
-
-/// Clear, with a hairline border
-struct SecondaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(configuration.role == .destructive ? Theme.destructive : Theme.text)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 44)
-            .overlay(
-                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                    .strokeBorder(Theme.lineStrong, lineWidth: 1)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
-            .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
+        Group {
+            if prominent {
+                Button(role: configuration.role, action: configuration.trigger) {
+                    configuration.label.foregroundStyle(isEnabled ? Theme.bg : Theme.text3)
+                }
+                .buttonStyle(.glassProminent)
+            } else {
+                Button(configuration)
+                    .buttonStyle(.glass)
+            }
+        }
+        .buttonBorderShape(.capsule)
+        .controlSize(size)
+        .tint(configuration.role == .destructive ? Theme.destructive : nil)
     }
 }
 
@@ -52,12 +40,9 @@ struct GhostButtonStyle: ButtonStyle {
     }
 }
 
-extension ButtonStyle where Self == PrimaryButtonStyle {
-    static var primary: PrimaryButtonStyle { PrimaryButtonStyle() }
-}
-
-extension ButtonStyle where Self == SecondaryButtonStyle {
-    static var secondary: SecondaryButtonStyle { SecondaryButtonStyle() }
+extension PrimitiveButtonStyle where Self == CapsuleButtonStyle {
+    static var primary: CapsuleButtonStyle { CapsuleButtonStyle(prominent: true) }
+    static var secondary: CapsuleButtonStyle { CapsuleButtonStyle(prominent: false) }
 }
 
 extension ButtonStyle where Self == GhostButtonStyle {
