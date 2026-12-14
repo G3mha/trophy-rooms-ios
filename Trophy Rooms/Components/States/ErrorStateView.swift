@@ -35,7 +35,7 @@ struct ErrorStateView: View {
             }
         }
         .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .centeredOnScreen()
     }
 }
 

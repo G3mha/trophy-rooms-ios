@@ -38,9 +38,12 @@ struct PlayStationSyncView: View {
                                 actionTitle: "Try again",
                                 action: retry
                             )
+                            // Its own height, so the link sits under it instead of at the bottom of the screen
+                            .fixedSize(horizontal: false, vertical: true)
                             Link("Learn more", destination: Self.guideURL)
                                 .font(.subheadline)
                         }
+                        .centeredOnScreen()
                     case "UNAVAILABLE":
                         EmptyStateView(
                             icon: .gamepad,

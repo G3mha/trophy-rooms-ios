@@ -51,7 +51,7 @@ struct EmptyStateView: View {
             }
         }
         .padding()
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .centeredOnScreen()
     }
 }
 
@@ -61,6 +61,40 @@ extension View {
     /// centers there. Leave it off while the content is rows, which must scroll.
     @ViewBuilder func fillsScrollView(when fill: Bool) -> some View {
         if fill { containerRelativeFrame(.vertical, alignment: .top) } else { self }
+    }
+
+    /// Fills the space it's given and moves this view's content to the exact middle of the screen,
+    /// as far as that space allows, so a zero state sits at the same height on every screen whatever
+    /// bars, search fields or headers surround it.
+    func centeredOnScreen() -> some View { modifier(ScreenCentered()) }
+}
+
+struct ScreenCentered: ViewModifier {
+    @State private var contentHeight: CGFloat = 0
+    @State private var frame: CGRect = .zero
+
+    func body(content: Content) -> some View {
+        content
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { contentHeight = $0 }
+            // An offset moves the drawing only, so neither measurement feeds back into the other
+            .offset(y: Self.shift(frame: frame, contentHeight: contentHeight, windowHeight: windowHeight))
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame = $0 }
+    }
+
+    /// `.global` is the window's space. shortcut: the key window's height, so with two of the app's
+    /// windows side by side on iPad the other one may be measured; pass the scene's window down if that matters
+    private var windowHeight: CGFloat {
+        UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.bounds.height ?? 0
+    }
+
+    /// How far to move content of `contentHeight`, laid out centered in `frame`, so its middle sits at
+    /// the window's middle without leaving `frame`
+    static func shift(frame: CGRect, contentHeight: CGFloat, windowHeight: CGFloat) -> CGFloat {
+        guard windowHeight > 0, contentHeight > 0, contentHeight < frame.height else { return 0 }
+        let half = contentHeight / 2
+        let middle = min(max(windowHeight / 2, frame.minY + half), frame.maxY - half)
+        return middle - frame.midY
     }
 }
 
