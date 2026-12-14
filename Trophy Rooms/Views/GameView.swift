@@ -347,7 +347,7 @@ private struct Board {
         extra = sets.filter { !gatingIds.contains($0.id) }.map { set in
             ExtraList(list: set, achievements: (set.achievements ?? []).map { shown($0, in: set) })
         }
-        hasDescriptions = sets.contains { set in (set.achievements ?? []).contains { !($0.description ?? "").isEmpty } }
+        hasDescriptions = sets.contains { set in (set.achievements ?? []).contains(where: \.hasDescription) }
     }
 
     var total: Int { trophies.count }
@@ -544,8 +544,6 @@ private struct PlatinumBlock: View {
     let model: GameViewModel
     let board: Board
     let game: CatalogGame
-    // Hidden like every trophy description, so it can't spoil anything
-    @State private var showsDescription = false
 
     /// The trophy shows as the selected run's only when that run holds it
     private var holds: Bool { Runs.holdsTrophy(model.run, model.myTrophy) }
@@ -565,7 +563,6 @@ private struct PlatinumBlock: View {
     var body: some View {
         // The frame stays dark until the player has earned something toward it
         let dim = model.ticking && board.completed == 0 && !holds
-        let description = board.platinum?.description ?? ""
 
         Block(label: "Platinum") {
             HStack(spacing: 16) {
@@ -586,29 +583,10 @@ private struct PlatinumBlock: View {
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 4) {
-                        Text(board.platinum?.title ?? "Platinum")
-                            .font(Theme.display(22, relativeTo: .title2))
-                            .foregroundStyle(Theme.text)
-                        if !description.isEmpty {
-                            Button {
-                                Motion.animate(.easeInOut(duration: 0.15)) { showsDescription.toggle() }
-                            } label: {
-                                Image(systemName: showsDescription ? "eye.slash" : "eye")
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.text2)
-                                    .frame(width: 44, height: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(showsDescription ? "Hide description" : "Show description")
-                        }
-                    }
-                    if showsDescription {
-                        Text(description)
-                            .font(.caption)
-                            .foregroundStyle(Theme.text2)
-                    }
+                    // No description: the line under it says what the Platinum takes
+                    Text(board.platinum?.title ?? "Platinum")
+                        .font(Theme.display(22, relativeTo: .title2))
+                        .foregroundStyle(Theme.text)
                     if let line {
                         Text(line)
                             .font(.subheadline)

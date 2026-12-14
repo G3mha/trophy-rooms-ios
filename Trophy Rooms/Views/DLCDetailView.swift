@@ -80,7 +80,7 @@ struct DLCDetailView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Hairline()
                     SectionLabelRow("Trophies") {
-                        if model.sets.contains(where: { ($0.achievements ?? []).contains { !($0.description ?? "").isEmpty } }) {
+                        if model.sets.contains(where: { ($0.achievements ?? []).contains(where: \.hasDescription) }) {
                             RevealAllButton(reveals: $revealsDescriptions)
                         }
                     }

@@ -3,6 +3,22 @@ import SwiftUI
 // The trophy list pieces the game and DLC screens share: the filter, the
 // controls above a list, one folding list, and the trophy row itself.
 
+/// A trophy as either model holds it, the list's or the row's
+protocol DescribedTrophy {
+    var description: String? { get }
+    var tier: AchievementTier? { get }
+}
+
+extension DescribedTrophy {
+    /// Whether it shows a description. The Platinum never does: its one line is "Earn every trophy".
+    var hasDescription: Bool {
+        tier != .PLATINUM && !(description ?? "").isEmpty
+    }
+}
+
+extension Achievement: DescribedTrophy {}
+extension CatalogAchievement: DescribedTrophy {}
+
 extension Array where Element == Achievement {
     // The backend awards the Platinum, so progress counts never include it
     var withoutPlatinum: [Achievement] {
@@ -98,9 +114,6 @@ struct AchievementRow: View {
     // Descriptions can spoil the game, so each one stays hidden until asked for
     @State private var showsDescription = false
 
-    private var hasDescription: Bool {
-        !(achievement.description ?? "").isEmpty
-    }
 
     private var isCompleted: Bool {
         achievement.isCompleted == true
@@ -161,7 +174,7 @@ struct AchievementRow: View {
                     // The tier shows only as the frame's color, so VoiceOver hears it here
                     .accessibilityLabel("\(achievement.title), \(tier.accessibilityLabel)")
 
-                if revealsDescription || showsDescription, let description = achievement.description, !description.isEmpty {
+                if revealsDescription || showsDescription, achievement.hasDescription, let description = achievement.description {
                     Text(description)
                         .font(.caption)
                         .foregroundStyle(Theme.text2)
@@ -177,7 +190,7 @@ struct AchievementRow: View {
             Spacer(minLength: 0)
 
             // At the row's edge, so the list's eyes line up in one column
-            if hasDescription && !revealsDescription {
+            if achievement.hasDescription && !revealsDescription {
                 Button {
                     Motion.animate(.easeInOut(duration: 0.15)) { showsDescription.toggle() }
                 } label: {
