@@ -1,6 +1,7 @@
 import SwiftUI
 import AuthenticationServices
 import Supabase
+import PostHog
 
 /// Email, password, connected accounts (sign-in methods, and the game
 /// platforms that sync) and blocked people; the iOS side of the web /account
@@ -64,6 +65,7 @@ struct AccountView: View {
     @State private var syncing: SyncTarget?
     @State private var unlinking = false
     @State private var unlinkingRetroAchievements = false
+    @State private var sharingUsage = !PostHogSDK.shared.isOptOut()
 
     var body: some View {
         Group {
@@ -245,6 +247,17 @@ struct AccountView: View {
                     if let providerError {
                         Text(providerError).foregroundStyle(Theme.destructive)
                     }
+                }
+
+                Section {
+                    Toggle("Share how I use Trophy Rooms", isOn: $sharingUsage)
+                        .onChange(of: sharingUsage) { _, sharing in
+                            if sharing { PostHogSDK.shared.optIn() } else { PostHogSDK.shared.optOut() }
+                        }
+                } header: {
+                    SectionLabel("Usage data")
+                } footer: {
+                    Text("The screens and features you use go to PostHog so we can see what to improve. This setting applies to this device.")
                 }
 
                 Section {
