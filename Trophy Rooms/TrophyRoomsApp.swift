@@ -24,6 +24,13 @@ struct TrophyRoomsApp: App {
             .font: Theme.displayUIFont(32),
             .foregroundColor: UIColor(Theme.text),
         ]
+
+        // A search field sits next to the system's full-size X while you type, which clears it too, so
+        // the field's own small clear button goes. Setting `clearButtonMode` through appearance doesn't
+        // stick; an empty clear icon (an appearance setting Apple supports) leaves no button to show
+        for state in [UIControl.State.normal, .highlighted] {
+            UISearchBar.appearance().setImage(UIImage(), for: .clear, state: state)
+        }
     }
 
     var body: some Scene {
