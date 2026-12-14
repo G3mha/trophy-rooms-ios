@@ -174,7 +174,7 @@ struct UserMenuSheet: View {
                             Text(deleteErrorMessage)
                                 .foregroundStyle(Theme.destructive)
                         } else {
-                            Text("Deletes your sign-in and everything you’ve tracked: library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you’ve filed stay, without your name.")
+                            Text("Deletes everything you’ve tracked: library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you’ve filed stay, without your name. Your sign-in is deleted too, unless you also use Shiny Radar. Then it stays so you can keep using it.")
                         }
                     }
                 }
@@ -189,7 +189,7 @@ struct UserMenuSheet: View {
                     }
                 }
             } message: {
-                Text("This permanently deletes your account, library, collection, trophies, play journal, buylist, sell list, blocks, profile and picture, and any achievement sets you made. Products you added stay in the catalog without your name, and their box photos are deleted. Reports you’ve filed stay, without your name. This can’t be undone.")
+                Text("This deletes your Trophy Rooms data for good, and you’ll be signed out. If you also use Shiny Radar, your sign-in stays so you can keep using it.")
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
