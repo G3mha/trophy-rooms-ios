@@ -14,12 +14,35 @@ extension View {
     }
 }
 
-/// A tab's root screen: its title, plus the account button (or Sign in) and Share
-struct NavigationBarModifier: ViewModifier {
+/// A nav bar icon in the tab picker's style, the model for every bar button: one size, in a 44pt
+/// slot. A group of them goes in `BarButtons`, so any number of buttons spaces evenly.
+extension View {
+    func barIcon() -> some View {
+        font(.system(size: 15, weight: .semibold))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Several nav bar buttons in one toolbar item, so they share one glass capsule with nothing
+/// between their 44pt slots, as the tab picker's icons do. iOS's own spacing between separate
+/// items doesn't match it.
+struct BarButtons<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 0) { content }
+    }
+}
+
+/// A tab's root screen: its title, then one trailing group with the screen's own buttons, Share
+/// and the account button (or Sign in when signed out)
+struct NavigationBarModifier<Trailing: View>: ViewModifier {
     @EnvironmentObject private var authManager: AuthManager
     let title: String
     var showAuthBinding: Binding<Bool>?
     var shareURL: URL?
+    let trailing: Trailing
     @State private var showShareSheet = false
     @State private var showUserMenu = false
 
@@ -28,29 +51,30 @@ struct NavigationBarModifier: ViewModifier {
             .screenTitle(title)
             .toolbar {
                 if authManager.isSignedIn {
-                    if shareURL != nil {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            Button {
-                                showShareSheet = true
-                            } label: {
-                                Image(systemName: "square.and.arrow.up")
-                            }
-                            .accessibilityLabel("Share")
-                        }
-                    }
-
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button {
-                            showUserMenu = true
-                        } label: {
-                            ProfileAvatar(
-                                url: authManager.avatarURL,
-                                name: authManager.displayName,
-                                userId: authManager.userId ?? "",
-                                size: 30
-                            )
+                        BarButtons {
+                            trailing
+                            if shareURL != nil {
+                                Button {
+                                    showShareSheet = true
+                                } label: {
+                                    Image(systemName: "square.and.arrow.up").barIcon()
+                                }
+                                .accessibilityLabel("Share")
+                            }
+                            Button {
+                                showUserMenu = true
+                            } label: {
+                                ProfileAvatar(
+                                    url: authManager.avatarURL,
+                                    name: authManager.displayName,
+                                    userId: authManager.userId ?? "",
+                                    size: 30
+                                )
+                                .barIcon()
+                            }
+                            .accessibilityLabel("Account")
                         }
-                        .accessibilityLabel("Account")
                     }
                 } else if let binding = showAuthBinding {
                     ToolbarItem(placement: .topBarTrailing) {
@@ -270,19 +294,18 @@ private struct DeleteMyAccountResponse: Decodable {
 }
 
 extension View {
-    func navigationBar(title: String) -> some View {
-        modifier(NavigationBarModifier(title: title, showAuthBinding: nil, shareURL: nil))
+    func navigationBar(title: String, showAuth: Binding<Bool>? = nil, shareURL: URL? = nil) -> some View {
+        modifier(NavigationBarModifier(title: title, showAuthBinding: showAuth, shareURL: shareURL, trailing: EmptyView()))
     }
 
-    func navigationBar(title: String, showAuth: Binding<Bool>) -> some View {
-        modifier(NavigationBarModifier(title: title, showAuthBinding: showAuth, shareURL: nil))
-    }
-
-    func navigationBar(title: String, shareURL: URL?) -> some View {
-        modifier(NavigationBarModifier(title: title, showAuthBinding: nil, shareURL: shareURL))
-    }
-
-    func navigationBar(title: String, showAuth: Binding<Bool>, shareURL: URL?) -> some View {
-        modifier(NavigationBarModifier(title: title, showAuthBinding: showAuth, shareURL: shareURL))
+    /// `trailing` is the screen's own bar buttons (labels with `barIcon()`), shown before Share
+    /// and the account button in the same group. They only show when signed in.
+    func navigationBar<Trailing: View>(
+        title: String,
+        showAuth: Binding<Bool>? = nil,
+        shareURL: URL? = nil,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        modifier(NavigationBarModifier(title: title, showAuthBinding: showAuth, shareURL: shareURL, trailing: trailing()))
     }
 }

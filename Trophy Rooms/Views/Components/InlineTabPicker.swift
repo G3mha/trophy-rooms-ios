@@ -13,7 +13,7 @@ struct InlineTabPicker<Tab: Hashable>: View {
     let tabs: [InlineTab<Tab>]
 
     var body: some View {
-        HStack(spacing: 0) {
+        BarButtons {
             ForEach(tabs, id: \.value) { tab in
                 InlineTabButton(
                     title: tab.title,
@@ -48,13 +48,10 @@ struct InlineTabButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(isSelected ? Theme.text : Theme.text2)
                 .padding(.vertical, 4)
                 .activeUnderline(isSelected)
-                // 44pt tap target; the icon and its underline look the same
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+                .barIcon()
         }
         .buttonStyle(.plain)
         .accessibilityLabel(title)
