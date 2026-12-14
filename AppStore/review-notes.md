@@ -58,8 +58,10 @@ ADDITIONAL NOTES
   Users add their own ownership and progress records on top of that catalog.
 - A network connection is required. The app talks to our API at
   api.trophyrooms.org.
-- There are no in-app purchases, no advertising, and no third-party analytics
-  or tracking SDKs.
+- There are no in-app purchases and no advertising. The app sends usage
+  analytics (app opens and the screens used) to PostHog, linked to the
+  signed-in account and never used for tracking. People can turn it off under
+  Account > Usage data > "Share how I use Trophy Rooms".
 - The app supports iPhone and iPad.
 
 ## Contact Information
