@@ -102,9 +102,27 @@ struct CollectionView: View {
             // Sorting and grouping for the shown tab, once it has something to sort
             if hasItems(selectedTab) {
                 switch selectedTab {
-                case .collection: SortMenu(sort: $collectionSort, groupByPlatform: $collectionGrouped)
-                case .buylist: SortMenu(sort: $buylistSort, groupByPlatform: $buylistGrouped)
-                case .sellList: SortMenu(sort: $sellListSort, groupByPlatform: $sellListGrouped)
+                case .collection:
+                    SortMenu(
+                        sort: $collectionSort,
+                        groupByPlatform: $collectionGrouped,
+                        offersFilters: collection.platforms.count > 1 || collection.regions.count > 1,
+                        isFiltered: collection.platformId != nil || collection.region != nil
+                    ) { collectionMenuFilters }
+                case .buylist:
+                    SortMenu(
+                        sort: $buylistSort,
+                        groupByPlatform: $buylistGrouped,
+                        offersFilters: buylistHasBothKinds,
+                        isFiltered: buylist.kind != nil
+                    ) { buylistMenuFilters }
+                case .sellList:
+                    SortMenu(
+                        sort: $sellListSort,
+                        groupByPlatform: $sellListGrouped,
+                        offersFilters: sellList.conditions.count > 1,
+                        isFiltered: sellList.condition != nil
+                    ) { sellListMenuFilters }
                 }
             }
             if selectedTab == .collection, collection.copies?.isEmpty == false {
@@ -274,37 +292,34 @@ struct CollectionView: View {
     private var collectionFilters: some View {
         FilterBarContainer {
             ForEach(CollectionViewModel.Kind.allCases, id: \.self) { kind in
-                FilterPill(title: kind.title, count: collection.count(kind), isSelected: collection.kind == kind, color: Theme.text) {
-                    collection.kind = kind
-                }
-            }
-
-            let platforms = collection.platforms
-            if platforms.count > 1 {
-                Menu {
-                    Picker("Platform", selection: $collection.platformId) {
-                        Text("All platforms").tag(String?.none)
-                        ForEach(platforms) { Text($0.name).tag(Optional($0.id)) }
+                let count = collection.count(kind)
+                if kind == .all || count > 0 || collection.kind == kind {
+                    FilterPill(title: kind.title, count: count, isSelected: collection.kind == kind, color: Theme.text) {
+                        collection.kind = kind
                     }
-                } label: {
-                    FilterChip(
-                        title: platforms.first { $0.id == collection.platformId }?.name ?? "Platform",
-                        isActive: collection.platformId != nil
-                    )
                 }
             }
+        }
+    }
 
-            let regions = collection.regions
-            if regions.count > 1 {
-                Menu {
-                    Picker("Region", selection: $collection.region) {
-                        Text("All regions").tag(Region?.none)
-                        ForEach(regions, id: \.self) { Text($0.label).tag(Optional($0)) }
-                    }
-                } label: {
-                    FilterChip(title: collection.region?.label ?? "Region", isActive: collection.region != nil)
-                }
+    /// Platform and region, in the nav bar menu, each once the collection spans more than one
+    @ViewBuilder
+    private var collectionMenuFilters: some View {
+        let platforms = collection.platforms
+        if platforms.count > 1 {
+            Picker("Platform", selection: $collection.platformId) {
+                Text("All platforms").tag(String?.none)
+                ForEach(platforms) { Text($0.name).tag(Optional($0.id)) }
             }
+            .pickerStyle(.menu)
+        }
+        let regions = collection.regions
+        if regions.count > 1 {
+            Picker("Region", selection: $collection.region) {
+                Text("All regions").tag(Region?.none)
+                ForEach(regions, id: \.self) { Text($0.label).tag(Optional($0)) }
+            }
+            .pickerStyle(.menu)
         }
     }
 
@@ -404,25 +419,34 @@ struct CollectionView: View {
 
     private var buylistFilters: some View {
         FilterBarContainer {
-            FilterPill(title: "All", count: buylist.items?.count ?? 0, isSelected: !buylist.hasFilters, color: Theme.text) {
-                buylist.clearFilters()
+            FilterPill(title: "All", count: buylist.items?.count ?? 0, isSelected: buylist.priority == nil, color: Theme.text) {
+                buylist.priority = nil
             }
             ForEach(BuylistPriority.allCases, id: \.self) { priority in
                 let count = buylist.count(priority)
-                if count > 0 {
+                if count > 0 || buylist.priority == priority {
                     FilterPill(title: priority.displayName, count: count, isSelected: buylist.priority == priority, color: Theme.text) {
                         buylist.priority = buylist.priority == priority ? nil : priority
                     }
                 }
             }
-            // Only worth a filter when the list has both kinds
-            if buylist.count(.RELEASE) > 0, buylist.count(.PRODUCT) > 0 {
-                ForEach(BuylistKind.allCases, id: \.self) { kind in
-                    FilterPill(title: kind.label, count: buylist.count(kind), isSelected: buylist.kind == kind, color: Theme.text) {
-                        buylist.kind = buylist.kind == kind ? nil : kind
-                    }
-                }
+        }
+    }
+
+    /// Only worth a filter when the list has both kinds
+    private var buylistHasBothKinds: Bool {
+        buylist.count(.RELEASE) > 0 && buylist.count(.PRODUCT) > 0
+    }
+
+    /// Games or products, in the nav bar menu
+    @ViewBuilder
+    private var buylistMenuFilters: some View {
+        if buylistHasBothKinds {
+            Picker("Type", selection: $buylist.kind) {
+                Text("Games and products").tag(BuylistKind?.none)
+                ForEach(BuylistKind.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
             }
+            .pickerStyle(.menu)
         }
     }
 
@@ -519,23 +543,27 @@ struct CollectionView: View {
     private var sellListFilters: some View {
         FilterBarContainer {
             ForEach([SellListItemStatus.ACTIVE, .SOLD], id: \.self) { status in
-                FilterPill(title: status == .SOLD ? "Sold" : "For sale", count: sellList.count(status), isSelected: sellList.status == status, color: Theme.text) {
-                    sellList.status = status
-                    sellList.condition = nil
-                }
-            }
-
-            let conditions = sellList.conditions
-            if conditions.count > 1 {
-                Menu {
-                    Picker("Condition", selection: $sellList.condition) {
-                        Text("Any condition").tag(ItemCondition?.none)
-                        ForEach(conditions, id: \.self) { Text($0.label).tag(Optional($0)) }
+                let count = sellList.count(status)
+                if count > 0 || sellList.status == status {
+                    FilterPill(title: status == .SOLD ? "Sold" : "For sale", count: count, isSelected: sellList.status == status, color: Theme.text) {
+                        sellList.status = status
+                        sellList.condition = nil
                     }
-                } label: {
-                    FilterChip(title: sellList.condition?.label ?? "Condition", isActive: sellList.condition != nil)
                 }
             }
+        }
+    }
+
+    /// Condition, in the nav bar menu, once the shown items come in more than one
+    @ViewBuilder
+    private var sellListMenuFilters: some View {
+        let conditions = sellList.conditions
+        if conditions.count > 1 {
+            Picker("Condition", selection: $sellList.condition) {
+                Text("Any condition").tag(ItemCondition?.none)
+                ForEach(conditions, id: \.self) { Text($0.label).tag(Optional($0)) }
+            }
+            .pickerStyle(.menu)
         }
     }
 

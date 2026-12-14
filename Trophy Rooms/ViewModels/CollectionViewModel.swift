@@ -11,7 +11,7 @@ final class CollectionViewModel {
 
         var title: String {
             switch self {
-            case .all: return "All copies"
+            case .all: return "All"
             case .sealed: return "Sealed"
             case .complete: return "Complete"
             }
@@ -54,7 +54,6 @@ final class CollectionViewModel {
     }
 
     func count(_ kind: Kind) -> Int { copies?.filter { Self.matches($0, kind) }.count ?? 0 }
-    var hasFilters: Bool { platformId != nil || region != nil || kind != .all }
 
     private static func matches(_ copy: Copy, _ kind: Kind) -> Bool {
         switch kind {

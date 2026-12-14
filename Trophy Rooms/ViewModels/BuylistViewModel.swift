@@ -41,7 +41,6 @@ final class BuylistViewModel {
 
     func count(_ priority: BuylistPriority) -> Int { items?.filter { $0.priority == priority }.count ?? 0 }
     func count(_ kind: BuylistKind) -> Int { items?.filter { $0.kind == kind }.count ?? 0 }
-    var hasFilters: Bool { priority != nil || kind != nil }
 
     func clearFilters() {
         priority = nil
