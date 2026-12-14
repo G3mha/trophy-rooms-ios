@@ -36,6 +36,7 @@ struct AuthView: View {
     private var isLoading: Bool { loadingAction != nil }
     @State private var errorMessage: String?
     @State private var showPassword = false
+    @State private var showsEmailForm = false
 
     private enum Field: Hashable {
         case email
@@ -47,35 +48,9 @@ struct AuthView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(headerTitle)
-                            .font(Theme.display(32, relativeTo: .largeTitle))
-                            .foregroundStyle(Theme.text)
-                            .accessibilityAddTraits(.isHeader)
-                            .contentTransition(.opacity)
-
-                        if step == .verification {
-                            Text("We sent a verification code to \(email).")
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.text2)
-                        }
-                    }
-                    .padding(.bottom, 8)
-
-                    if step == .verification {
-                        verificationView
-                    } else {
-                        formView
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 40)
+            page(title: mode == .signIn ? "Sign in" : "Create account") {
+                providersView
             }
-            .background(Theme.bg)
-            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarLeading) {
                     Button("Cancel") {
@@ -83,25 +58,74 @@ struct AuthView: View {
                     }
                 }
             }
+            .navigationDestination(isPresented: $showsEmailForm) {
+                page(
+                    title: emailTitle,
+                    subtitle: step == .verification ? "We sent a verification code to \(email)." : nil
+                ) {
+                    if step == .verification {
+                        verificationView
+                    } else {
+                        emailForm
+                    }
+                }
+            }
+            // Each page shows its own errors, so one doesn't follow you to the other
+            .onChange(of: showsEmailForm) {
+                errorMessage = nil
+            }
         }
         .presentationDragIndicator(.visible)
     }
 
+    /// A sign-in page: the display title (and a line under it) over its content
+    private func page<Content: View>(
+        title: String,
+        subtitle: String? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(title)
+                        .font(Theme.display(32, relativeTo: .largeTitle))
+                        .foregroundStyle(Theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                        .contentTransition(.opacity)
+
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.text2)
+                    }
+                }
+                .padding(.bottom, 8)
+
+                content()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
+            .padding(.bottom, 40)
+        }
+        .background(Theme.bg)
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
     // MARK: - Header
 
-    private var headerTitle: String {
+    private var emailTitle: String {
         switch (mode, step) {
-        case (.signIn, _): return "Sign in"
-        case (.signUp, .form): return "Create account"
+        case (.signIn, _): return "Sign in with email"
+        case (.signUp, .form): return "Sign up with email"
         case (.signUp, .verification): return "Verify your email"
         }
     }
 
-    // MARK: - Form View
+    // MARK: - Providers
 
-    private var formView: some View {
+    private var providersView: some View {
         VStack(spacing: 16) {
-            // One container, so the five buttons' glass is rendered together
+            // One container, so the six buttons' glass is rendered together
             GlassEffectContainer {
                 VStack(spacing: 12) {
                     // Apple Sign In (required alongside third-party login, guideline 4.8)
@@ -141,19 +165,36 @@ struct AuthView: View {
                         }
                     }
                     .disabled(isLoading)
+
+                    // Email is one more way in: its form gets a page of its own
+                    Button {
+                        showsEmailForm = true
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "envelope.fill")
+                                .font(.system(size: 16, weight: .medium))
+                            Text("Continue with email")
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.secondary)
+                    .disabled(isLoading)
                 }
             }
 
-            // "or" between two hairlines
-            HStack(spacing: 14) {
-                Hairline()
-                Text("or")
-                    .font(.footnote)
-                    .foregroundStyle(Theme.text3)
-                Hairline()
+            if let error = errorMessage {
+                AuthErrorBanner(message: error)
             }
-            .padding(.vertical, 4)
 
+            modeSwitch
+            termsNotice
+        }
+    }
+
+    // MARK: - Email Form
+
+    private var emailForm: some View {
+        VStack(spacing: 16) {
             AuthField(label: "Email", isFocused: focusedField == .email) {
                 TextField("you@example.com", text: $email)
                     .textContentType(.emailAddress)
@@ -221,31 +262,37 @@ struct AuthView: View {
             .disabled(isLoading || email.isEmpty || password.isEmpty)
             .padding(.top, 4)
 
-            // Switch mode
-            HStack(spacing: 4) {
-                Text(mode == .signIn ? "Don’t have an account?" : "Already have an account?")
-                    .foregroundStyle(Theme.text2)
-
-                Button(mode == .signIn ? "Sign up" : "Sign in") {
-                    Motion.animate {
-                        mode = mode == .signIn ? .signUp : .signIn
-                        errorMessage = nil
-                    }
-                }
-                .foregroundStyle(Theme.text)
-                .fontWeight(.semibold)
-            }
-            .font(.subheadline)
-            .frame(maxWidth: .infinity)
-            .padding(.top, 6)
-
-            Text("By continuing, you agree to the [terms of service](https://trophyrooms.org/terms) and [privacy policy](https://trophyrooms.org/privacy).")
-                .font(.footnote)
-                .foregroundStyle(Theme.text3)
-                .tint(Theme.text2)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
+            modeSwitch
+            termsNotice
         }
+    }
+
+    private var modeSwitch: some View {
+        HStack(spacing: 4) {
+            Text(mode == .signIn ? "Don’t have an account?" : "Already have an account?")
+                .foregroundStyle(Theme.text2)
+
+            Button(mode == .signIn ? "Sign up" : "Sign in") {
+                Motion.animate {
+                    mode = mode == .signIn ? .signUp : .signIn
+                    errorMessage = nil
+                }
+            }
+            .foregroundStyle(Theme.text)
+            .fontWeight(.semibold)
+        }
+        .font(.subheadline)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+    }
+
+    private var termsNotice: some View {
+        Text("By continuing, you agree to the [terms of service](https://trophyrooms.org/terms) and [privacy policy](https://trophyrooms.org/privacy).")
+            .font(.footnote)
+            .foregroundStyle(Theme.text3)
+            .tint(Theme.text2)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
     }
 
     // MARK: - Verification View
