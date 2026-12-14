@@ -1,6 +1,6 @@
 import Foundation
 
-/// Xbox and PlayStation sync: the viewer's played titles matched to releases,
+/// Xbox, PlayStation and RetroAchievements sync: the viewer's played titles matched to releases,
 /// and the import. Each server caches its preview for 15 minutes and only
 /// takes ids from it, 1 to 10 per call. Steam has its own API, since it shows
 /// playtime and owns copies.
@@ -28,6 +28,12 @@ enum ConsoleSyncAPI {
     }
     """
 
+    static let retroAchievementsPreview = """
+    query RetroAchievementsSyncPreview {
+      retroAchievementsSyncPreview { status games { \(gameFields) } unmatched { id name } }
+    }
+    """
+
     static let xboxSync = """
     mutation SyncXboxGames($ids: [String!]!) {
       syncXboxGames(ids: $ids) { \(resultFields) }
@@ -39,19 +45,49 @@ enum ConsoleSyncAPI {
       syncPlayStationGames(ids: $ids) { \(resultFields) }
     }
     """
+
+    static let retroAchievementsSync = """
+    mutation SyncRetroAchievementsGames($ids: [String!]!) {
+      syncRetroAchievementsGames(ids: $ids) { \(resultFields) }
+    }
+    """
 }
 
 enum ConsoleSyncPlatform {
-    case xbox, playStation
+    case xbox, playStation, retroAchievements
 
-    var previewQuery: String { self == .xbox ? ConsoleSyncAPI.xboxPreview : ConsoleSyncAPI.playStationPreview }
-    var previewField: String { self == .xbox ? "xboxSyncPreview" : "playStationSyncPreview" }
-    var syncMutation: String { self == .xbox ? ConsoleSyncAPI.xboxSync : ConsoleSyncAPI.playStationSync }
-    var syncField: String { self == .xbox ? "syncXboxGames" : "syncPlayStationGames" }
+    var previewQuery: String {
+        switch self {
+        case .xbox: ConsoleSyncAPI.xboxPreview
+        case .playStation: ConsoleSyncAPI.playStationPreview
+        case .retroAchievements: ConsoleSyncAPI.retroAchievementsPreview
+        }
+    }
+    var previewField: String {
+        switch self {
+        case .xbox: "xboxSyncPreview"
+        case .playStation: "playStationSyncPreview"
+        case .retroAchievements: "retroAchievementsSyncPreview"
+        }
+    }
+    var syncMutation: String {
+        switch self {
+        case .xbox: ConsoleSyncAPI.xboxSync
+        case .playStation: ConsoleSyncAPI.playStationSync
+        case .retroAchievements: ConsoleSyncAPI.retroAchievementsSync
+        }
+    }
+    var syncField: String {
+        switch self {
+        case .xbox: "syncXboxGames"
+        case .playStation: "syncPlayStationGames"
+        case .retroAchievements: "syncRetroAchievementsGames"
+        }
+    }
 
     /// What a sync ticks, one and many
     var noun: (one: String, many: String) {
-        self == .xbox ? ("achievement", "achievements") : ("PlayStation trophy", "PlayStation trophies")
+        self == .playStation ? ("PlayStation trophy", "PlayStation trophies") : ("achievement", "achievements")
     }
 
     static let batchSize = 10
@@ -79,7 +115,7 @@ struct ConsoleSyncGame: Decodable, Identifiable {
         let edition: Edition?
     }
 
-    /// Xbox titleId or PlayStation npCommunicationId
+    /// Xbox titleId, PlayStation npCommunicationId or RetroAchievements game ID
     let id: String
     /// The platform's name for it
     let name: String
@@ -148,5 +184,31 @@ enum PlayStationLinkAPI {
         struct Refusal: Decodable { let message: String? }
         let success: Bool
         let error: Refusal?
+    }
+}
+
+/// Linking RetroAchievements: a code for the profile's Motto, then a check that it's there
+enum RetroAchievementsLinkAPI {
+    static let start = """
+    mutation StartRetroAchievementsLink($username: String!) {
+      startRetroAchievementsLink(username: $username) { success code username error { message } }
+    }
+    """
+    static let verify = """
+    mutation VerifyRetroAchievementsLink {
+      verifyRetroAchievementsLink { success error { message } }
+    }
+    """
+    static let unlink = """
+    mutation UnlinkRetroAchievements {
+      unlinkRetroAchievements { success error { message } }
+    }
+    """
+
+    struct Start: Decodable {
+        let success: Bool
+        let code: String?
+        let username: String?
+        let error: PlayStationLinkAPI.Start.Refusal?
     }
 }
