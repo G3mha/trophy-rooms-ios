@@ -38,8 +38,10 @@ ACCOUNT DELETION (guideline 5.1.1(v))
 2. The Account sheet opens
 3. Tap "Delete Account", then confirm with "Delete Everything"
 
-This permanently deletes the account, the sign-in identity, and all collection,
-library, trophy, and play journal data. It is not a deactivation.
+This permanently deletes the account and all collection, library, trophy, and
+play journal data. It is not a deactivation. The sign-in identity is deleted
+too, unless the same sign-in is also used for Shiny Radar, our other app. Then
+only the sign-in stays, so the person can keep using Shiny Radar.
 
 USER-GENERATED CONTENT (guideline 1.2)
 - Report: on another person's profile, a product page or a public custom
