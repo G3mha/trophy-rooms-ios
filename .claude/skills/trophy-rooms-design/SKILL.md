@@ -88,7 +88,7 @@ Each nav bar rule lives in one place, so a screen only names itself and adds its
 - **Title:** every screen and sheet uses `.screenTitle(_:)` (`NavigationBarModifier.swift`), which shows it inline. Don't pair `navigationTitle` with `navigationBarTitleDisplayMode` by hand. A tab's root screen uses `.navigationBar(title:)`, which adds the account button (or Sign in) and Share. The admin list screens keep plain `navigationTitle` and their large titles.
 - **Pinned controls:** filter pills (and a list's totals line) that stay under the bar go in `.pinnedControls { … }` (`FilterComponents.swift`), as Library and Collection do. It's `safeAreaBar(edge: .top)`, so content scrolls under them and fades behind them like behind the bar. Never stack them in a `VStack` above the scroll view: that makes a fixed header block.
 - **Sorting:** a list's sort (and Group by platform, where it groups) is `SortMenu` in the nav bar (`SortGroupControls.swift`), a system menu behind the ⇅ button. Library and every Collection tab use it. Never a row of sort and group buttons above the list.
-- **Buttons:** each screen's own `.toolbar`, since they differ (Edit in admin, Share, Save).
+- **Buttons:** each screen's own, since they differ (Edit in admin, Share, Save). Icon buttons follow the tab picker, the model for spacing: the label gets `.barIcon()` (15pt semibold in a 44pt slot), and two or more side by side go in one `ToolbarItem` as `BarButtons { … }`, so they share one capsule with nothing between the slots. Never several separate `ToolbarItem`s in one corner: iOS spaces those its own way, unlike the tab picker. A tab root passes its trailing icons to `.navigationBar(title:) { … }`, which puts them in the same group as Share and the account button.
 
 ## Components to reach for
 
@@ -125,7 +125,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - `TierBadge(tier:)`: the uppercase tier name in the tier color. It never truncates.
 
 **Controls**
-- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot. The active one is `text` with a 1pt underline, the rest `text2`. `title` is the VoiceOver label.
+- `InlineTabPicker(selectedTab:tabs:)` with `InlineTab(title:icon:value:)`: icons in the nav bar's leading slot, built from `BarButtons` and `barIcon()`. The active one is `text` with a 1pt underline, the rest `text2`. `title` is the VoiceOver label.
 - `FilterPill(title:count:isSelected:color:action:)` and `FilterChip(title:isActive:activeColor:)`: text segments, the count in `text3`, the active one `text` with the underline. `color` and `activeColor` are ignored. Wrap a `FilterChip` in a `Button` with `.buttonStyle(.plain)` for text tabs, as Home's leaderboard and activity tabs do. `FilterBarContainer` scrolls a row of them.
 - `View.activeUnderline(_ isActive: Bool)` (`FilterComponents.swift`) draws that 1pt underline on anything.
 - `SortMenu(sort:groupByPlatform:)`: the nav bar's ⇅ menu with the sort choices and, given a binding, Group by platform. VoiceOver hears "Sort" and the current choice.
