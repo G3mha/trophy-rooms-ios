@@ -12,7 +12,7 @@ struct AdminReportsView: View {
         Group {
             if let groups {
                 if groups.isEmpty {
-                    EmptyStateView(icon: "flag", title: "No open reports")
+                    EmptyStateView(icon: .flag, title: "No open reports")
                 } else {
                     List {
                         Group {

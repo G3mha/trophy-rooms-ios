@@ -14,7 +14,7 @@ struct AdminUsersView: View {
                 }
             } else if viewModel.users.isEmpty {
                 EmptyStateView(
-                    icon: "person.slash",
+                    icon: .users,
                     title: searchText.isEmpty ? "No users yet" : "No users match"
                 )
             } else {

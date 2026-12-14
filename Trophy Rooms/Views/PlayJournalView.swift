@@ -16,7 +16,7 @@ struct PlayJournalView: View {
             } else if let sessions = model.sessions {
                 if sessions.isEmpty {
                     EmptyStateView(
-                        icon: "calendar.badge.clock",
+                        icon: .calendarClock,
                         title: "No play sessions yet",
                         subtitle: "Log what you played and for how long.",
                         actionTitle: "Log a session"

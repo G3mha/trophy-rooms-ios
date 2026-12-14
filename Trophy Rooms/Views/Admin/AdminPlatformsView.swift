@@ -20,7 +20,7 @@ struct AdminPlatformsView: View {
     }
 
     var body: some View {
-        AdminPagedList(pager: pager, emptyTitle: "No platforms yet", onRetry: { Task { await load() } }) { platform in
+        AdminPagedList(pager: pager, emptyIcon: .gamepad, emptyTitle: "No platforms yet", onRetry: { Task { await load() } }) { platform in
             Button { editing = .edit(platform.id) } label: {
                 AdminRowText(title: platform.name, detail: detail(platform))
             }

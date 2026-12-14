@@ -15,14 +15,14 @@ struct SteamSyncView: View {
                 switch preview.status {
                 case "NOT_CONNECTED":
                     EmptyStateView(
-                        icon: "link",
+                        icon: .link,
                         title: "Connect Steam first",
                         subtitle: "Connect your Steam account in Connected accounts in Account settings, then come back here to bring in your games.",
                         actionTitle: "Open Account settings"
                     ) { showSync = true }
                 case "NO_GAMES":
                     EmptyStateView(
-                        icon: "gamecontroller",
+                        icon: .gamepad,
                         title: "Steam didn’t share any games",
                         subtitle: "In Steam, open your profile’s privacy settings and set Game details to Public. Then try again.",
                         actionTitle: "Try again"

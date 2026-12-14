@@ -26,7 +26,7 @@ struct ProductView: View {
             case .failed(let message):
                 ErrorStateView(message) { Task { await model.load(signedIn: authManager.isSignedIn) } }
             case .notFound:
-                EmptyStateView(icon: "shippingbox", title: "Product not found", subtitle: "It may have been merged into another.")
+                EmptyStateView(icon: .package, title: "Product not found", subtitle: "It may have been merged into another.")
             case .loaded:
                 if let product = model.product {
                     page(product)

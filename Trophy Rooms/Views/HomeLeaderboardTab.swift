@@ -50,24 +50,22 @@ private struct LeaderboardSectionContent: View {
                 .padding(.vertical, 40)
             } else if viewModel.selectedType == .fastest {
                 if viewModel.fastestEntries.isEmpty {
-                    LeaderboardEmptyState()
+                    noEntries
                 } else {
                     FastestCompletionsPreview(entries: Array(viewModel.fastestEntries.prefix(5)))
                 }
             } else {
                 if viewModel.entries.isEmpty {
-                    LeaderboardEmptyState()
+                    noEntries
                 } else {
                     LeaderboardPreview(entries: Array(viewModel.entries.prefix(5)))
                 }
             }
         }
     }
-}
 
-private struct LeaderboardEmptyState: View {
-    var body: some View {
-        EmptyStateView(icon: "chart.bar.xaxis", title: "No leaderboard data yet")
+    private var noEntries: some View {
+        EmptyStateView(icon: viewModel.selectedType.emptyStateIcon, title: "No leaderboard data yet")
             .padding(.vertical, 40)
     }
 }

@@ -27,21 +27,21 @@ struct XboxSyncView: View {
             switch status {
             case "NOT_CONNECTED":
                 EmptyStateView(
-                    icon: "link",
+                    icon: .link,
                     title: "Connect Xbox first",
                     subtitle: "Connect your Xbox account in Connected accounts in Account settings, then come back here to bring in your games.",
                     actionTitle: "Open Account settings"
                 ) { showSync = true }
             case "NEEDS_AUTHORIZATION":
                 EmptyStateView(
-                    icon: "gamecontroller",
+                    icon: .gamepad,
                     title: "Sign in with Xbox",
                     subtitle: "Xbox lets us read your games and achievements for an hour after you sign in.",
                     actionTitle: signingIn ? "Signing in…" : "Sign in with Xbox"
                 ) { Task { await signIn() } }
             default:
                 EmptyStateView(
-                    icon: "gamecontroller",
+                    icon: .gamepad,
                     title: "Xbox didn’t share any games",
                     subtitle: "Play a game on Xbox, or check that your Xbox privacy settings let others see your game history. Then try again.",
                     actionTitle: "Try again",

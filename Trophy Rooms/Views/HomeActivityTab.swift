@@ -47,7 +47,7 @@ private struct ActivitySectionContent: View {
                 }
                 .padding(.vertical, 40)
             } else if viewModel.activities.isEmpty {
-                EmptyStateView(icon: "clock.badge.questionmark", title: "No activity yet")
+                EmptyStateView(icon: .inbox, title: "No activity yet")
                     .padding(.vertical, 40)
             } else {
                 ActivityPreview(activities: Array(viewModel.activities.prefix(10)))

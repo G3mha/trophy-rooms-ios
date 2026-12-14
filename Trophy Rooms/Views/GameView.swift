@@ -22,7 +22,7 @@ struct GameView: View {
             case .failed(let message):
                 ErrorStateView(message) { Task { await model.load(signedIn: authManager.isSignedIn) } }
             case .notFound:
-                EmptyStateView(icon: "gamecontroller", title: "Game not found", subtitle: "It may have been removed.")
+                EmptyStateView(icon: .gamepad, title: "Game not found", subtitle: "It may have been removed.")
             case .loaded:
                 if let game = model.game {
                     page(game)

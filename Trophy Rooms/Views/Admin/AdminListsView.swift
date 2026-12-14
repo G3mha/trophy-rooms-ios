@@ -47,6 +47,7 @@ struct AdminListsView: View {
 
             AdminPagedList(
                 pager: pager,
+                emptyIcon: .trophy,
                 emptyTitle: search.isEmpty && game == nil ? "No trophy lists yet" : "No lists match",
                 onRetry: { Task { await load() } }
             ) { list in

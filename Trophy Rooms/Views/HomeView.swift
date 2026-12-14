@@ -257,7 +257,7 @@ private struct GamesGridTab: View {
 
                     if games.isEmpty {
                         EmptyStateView(
-                            icon: "gamecontroller",
+                            icon: .gamepad,
                             title: "No games found",
                             subtitle: activeFilterCount > 0 ? "Try different filters." : nil,
                             actionTitle: activeFilterCount > 0 ? "Change filters" : nil,

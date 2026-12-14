@@ -11,6 +11,7 @@ struct AdminGamesView: View {
     var body: some View {
         AdminPagedList(
             pager: pager,
+            emptyIcon: .layers,
             emptyTitle: search.isEmpty ? "No games yet" : "No games match",
             onRetry: { Task { await load() } }
         ) { game in
@@ -106,7 +107,7 @@ struct AdminGameView: View {
             case .failed(let message): ErrorStateView(message) { Task { await load() } }
             case .ready:
                 if let game { content(game) } else {
-                    EmptyStateView(icon: "gamecontroller", title: "Game not found", subtitle: "It may have been deleted.")
+                    EmptyStateView(icon: .gamepad, title: "Game not found", subtitle: "It may have been deleted.")
                 }
             }
         }

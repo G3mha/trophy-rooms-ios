@@ -40,7 +40,7 @@ struct UserProfileView: View {
                     }
                 }
             } else {
-                EmptyStateView(icon: "person.crop.circle.badge.questionmark", title: "User not found")
+                EmptyStateView(icon: .user, title: "User not found")
             }
         }
         .background(Theme.bg)

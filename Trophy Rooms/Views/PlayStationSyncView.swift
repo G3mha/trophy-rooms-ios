@@ -32,7 +32,7 @@ struct PlayStationSyncView: View {
                     case "PRIVATE":
                         VStack(spacing: 12) {
                             EmptyStateView(
-                                icon: "lock",
+                                icon: .lock,
                                 title: "Your trophies are private",
                                 subtitle: "In your PlayStation privacy settings, let anyone see your trophies. Then try again.",
                                 actionTitle: "Try again",
@@ -43,7 +43,7 @@ struct PlayStationSyncView: View {
                         }
                     case "UNAVAILABLE":
                         EmptyStateView(
-                            icon: "gamecontroller",
+                            icon: .gamepad,
                             title: "PlayStation sync isn’t available right now",
                             subtitle: "Try again in a few minutes.",
                             actionTitle: "Try again",
@@ -51,7 +51,7 @@ struct PlayStationSyncView: View {
                         )
                     default:
                         EmptyStateView(
-                            icon: "gamecontroller",
+                            icon: .gamepad,
                             title: "PlayStation didn’t share any games",
                             subtitle: "Sync brings in PS5, PS4, PS3 and PS Vita games with trophies.",
                             actionTitle: "Try again",

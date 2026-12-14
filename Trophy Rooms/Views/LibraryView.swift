@@ -18,7 +18,7 @@ struct LibraryView: View {
             } else if let runs = model.runs {
                 if runs.isEmpty {
                     EmptyStateView(
-                        icon: "books.vertical",
+                        icon: .library,
                         title: "Your library is empty",
                         subtitle: "Start a run from any game’s page to track it here."
                     )
@@ -96,7 +96,7 @@ struct LibraryView: View {
             }
 
             if shown.isEmpty {
-                EmptyStateView(icon: model.status.icon, title: "No \(model.status.label.lowercased()) runs")
+                EmptyStateView(icon: model.status.emptyStateIcon, title: "No \(model.status.label.lowercased()) runs")
                     .frame(maxHeight: .infinity)
             } else {
                 ScrollView {

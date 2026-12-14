@@ -16,6 +16,7 @@ struct AdminProductsView: View {
     var body: some View {
         AdminPagedList(
             pager: pager,
+            emptyIcon: .package,
             emptyTitle: search.isEmpty ? "No products yet" : "No products match",
             onRetry: { Task { await load() } }
         ) { product in

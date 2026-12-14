@@ -110,7 +110,7 @@ private struct GlobalSearchSheet: View {
                     SearchResultsView(viewModel: viewModel, query: trimmedQuery)
                 } else {
                     EmptyStateView(
-                        icon: "magnifyingglass",
+                        icon: .search,
                         title: "Search Trophy Rooms",
                         subtitle: "Find games, products, and DLC"
                     )

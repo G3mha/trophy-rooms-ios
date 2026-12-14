@@ -186,6 +186,7 @@ struct AdminLoadMore<Item: Identifiable>: View {
 /// The three states of a paged list around its rows
 struct AdminPagedList<Item: Identifiable, Row: View>: View {
     let pager: AdminPager<Item>
+    let emptyIcon: EmptyStateView.Icon
     let emptyTitle: String
     var emptySubtitle: String?
     let onRetry: () -> Void
@@ -199,7 +200,7 @@ struct AdminPagedList<Item: Identifiable, Row: View>: View {
             ErrorStateView(message, retryAction: onRetry)
         case .ready:
             if pager.items.isEmpty {
-                EmptyStateView(icon: "tray", title: emptyTitle, subtitle: emptySubtitle)
+                EmptyStateView(icon: emptyIcon, title: emptyTitle, subtitle: emptySubtitle)
             } else {
                 List {
                     Group {
@@ -302,7 +303,7 @@ struct AdminGamePickerSheet: View {
             .themedGroupedList()
             .overlay {
                 if results.isEmpty && error == nil {
-                    EmptyStateView(icon: "magnifyingglass", title: search.isEmpty ? "Search for a game" : "No games match")
+                    EmptyStateView(icon: .search, title: search.isEmpty ? "Search for a game" : "No games match")
                 }
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Game title")

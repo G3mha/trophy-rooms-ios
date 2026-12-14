@@ -263,9 +263,9 @@ private struct ShowcaseGamePicker: View {
                     ErrorStateView("Couldn’t load your games.") { Task { await viewModel.loadCandidates() } }
                 } else if shown.isEmpty {
                     if list == .allTime && search.trimmingCharacters(in: .whitespaces).isEmpty {
-                        EmptyStateView(icon: "magnifyingglass", title: "Search for a game")
+                        EmptyStateView(icon: .search, title: "Search for a game")
                     } else {
-                        EmptyStateView(icon: "gamecontroller", title: "Nothing to add", subtitle: list.emptyCandidatesText)
+                        EmptyStateView(icon: .gamepad, title: "Nothing to add", subtitle: list.emptyCandidatesText)
                     }
                 }
             }

@@ -220,7 +220,7 @@ struct CollectionView: View {
         if let copies = collection.copies {
             if copies.isEmpty {
                 EmptyStateView(
-                    icon: "archivebox",
+                    icon: .package,
                     title: "Your collection is empty",
                     subtitle: "Add the games you own, down to the box and manual.",
                     actionTitle: "Add to collection"
@@ -233,7 +233,7 @@ struct CollectionView: View {
                     collectionFilters
                     let shown = collection.shown(collectionSort)
                     if shown.isEmpty {
-                        filteredEmpty("No copies match your filters") { collection.clearFilters() }
+                        filteredEmpty(.package, "No copies match your filters") { collection.clearFilters() }
                     } else {
                         CoverGrid(
                             items: shown,
@@ -345,7 +345,7 @@ struct CollectionView: View {
         if let items = buylist.items {
             if items.isEmpty {
                 EmptyStateView(
-                    icon: "cart",
+                    icon: .shoppingCart,
                     title: "Your buylist is empty",
                     subtitle: "Add a game from its page, or a product from its own."
                 )
@@ -363,7 +363,7 @@ struct CollectionView: View {
                     }
                     let shown = buylist.shown(buylistSort)
                     if shown.isEmpty {
-                        filteredEmpty("No items match your filters") { buylist.clearFilters() }
+                        filteredEmpty(.shoppingCart, "No items match your filters") { buylist.clearFilters() }
                     } else {
                         CoverGrid(
                             items: shown,
@@ -447,7 +447,7 @@ struct CollectionView: View {
         if let items = sellList.items {
             if items.isEmpty {
                 EmptyStateView(
-                    icon: "tag",
+                    icon: .tag,
                     title: "Your sell list is empty",
                     subtitle: "Long-press a copy in your collection to sell it."
                 )
@@ -465,9 +465,9 @@ struct CollectionView: View {
                     }
                     let shown = sellList.shown(sellListSort)
                     if shown.isEmpty, sellList.condition != nil {
-                        filteredEmpty("No items match your filters") { sellList.condition = nil }
+                        filteredEmpty(.tag, "No items match your filters") { sellList.condition = nil }
                     } else if shown.isEmpty {
-                        EmptyStateView(icon: "tag", title: sellList.status == .SOLD ? "Nothing sold yet" : "Nothing for sale right now")
+                        EmptyStateView(icon: .tag, title: sellList.status == .SOLD ? "Nothing sold yet" : "Nothing for sale right now")
                             .frame(maxHeight: .infinity)
                     } else {
                         CoverGrid(
@@ -570,8 +570,8 @@ struct CollectionView: View {
 
     // MARK: - Shared
 
-    private func filteredEmpty(_ title: String, clear: @escaping () -> Void) -> some View {
-        EmptyStateView(icon: "line.3.horizontal.decrease", title: title, actionTitle: "Clear filters", action: clear)
+    private func filteredEmpty(_ icon: EmptyStateView.Icon, _ title: String, clear: @escaping () -> Void) -> some View {
+        EmptyStateView(icon: icon, title: title, actionTitle: "Clear filters", action: clear)
             .frame(maxHeight: .infinity)
     }
 }
