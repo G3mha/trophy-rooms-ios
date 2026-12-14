@@ -9,6 +9,8 @@ struct GameView: View {
     @State private var model: GameViewModel
     @State private var editor: EditorTarget?
     @State private var hasAppeared = false
+    // Up here, so Show all can sit on the Trophies label's row
+    @State private var revealsDescriptions = false
 
     init(slug: String, releaseId: String? = nil, runId: String? = nil) {
         _model = State(initialValue: GameViewModel(slug: slug, releaseId: releaseId, runId: runId))
@@ -146,6 +148,10 @@ struct GameView: View {
 
                 Block(label: "Trophies") {
                     trophies(board)
+                } accessory: {
+                    if board?.hasDescriptions == true {
+                        RevealAllButton(reveals: $revealsDescriptions)
+                    }
                 }
 
                 if let dlcs = game.dlcs, !dlcs.isEmpty {
@@ -246,7 +252,12 @@ struct GameView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.text3)
             } else {
-                TrophyLists(board: board, ticking: model.ticking, pending: model.runTick.pending) { id in
+                TrophyLists(
+                    board: board,
+                    ticking: model.ticking,
+                    pending: model.runTick.pending,
+                    revealsDescriptions: revealsDescriptions
+                ) { id in
                     Task { await model.toggle(id) }
                 }
             }
@@ -352,18 +363,31 @@ private struct Board {
 
 // MARK: - Sections
 
-/// A block of the page: a hairline, its small label, then its rows
-private struct Block<Content: View>: View {
+/// A block of the page: a hairline, its small label (with a control beside
+/// it, if any), then its rows
+private struct Block<Content: View, Accessory: View>: View {
     let label: String
-    @ViewBuilder let content: Content
+    let content: Content
+    let accessory: Accessory
+
+    init(label: String, @ViewBuilder content: () -> Content, @ViewBuilder accessory: () -> Accessory) {
+        self.label = label
+        self.content = content()
+        self.accessory = accessory()
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Hairline()
-            SectionLabel(label)
-                .accessibilityAddTraits(.isHeader)
+            SectionLabelRow(label) { accessory }
             content
         }
+    }
+}
+
+extension Block where Accessory == EmptyView {
+    init(label: String, @ViewBuilder content: () -> Content) {
+        self.init(label: label, content: content, accessory: { EmptyView() })
     }
 }
 
@@ -715,23 +739,20 @@ private struct TrophyLists: View {
     let board: Board
     let ticking: Bool
     let pending: Set<String>
+    let revealsDescriptions: Bool
     let onToggle: (String) -> Void
     @EnvironmentObject private var authManager: AuthManager
     @State private var reportingListId: String?
     @State private var chosenFilter = TrophyFilter.all
-    @State private var revealsDescriptions = false
 
     // Only a signed-in player has anything earned to filter by
     private var filter: TrophyFilter { ticking ? chosenFilter : .all }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            TrophyControls(
-                showsFilter: ticking,
-                filter: $chosenFilter,
-                showsReveal: board.hasDescriptions,
-                revealsDescriptions: $revealsDescriptions
-            )
+            if ticking {
+                TrophyFilterPicker(filter: $chosenFilter)
+            }
 
             if board.total > 0 {
                 rows(board.trophies)

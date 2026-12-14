@@ -79,8 +79,11 @@ struct DLCDetailView: View {
 
                 VStack(alignment: .leading, spacing: 12) {
                     Hairline()
-                    SectionLabel("Trophies")
-                        .accessibilityAddTraits(.isHeader)
+                    SectionLabelRow("Trophies") {
+                        if model.sets.contains(where: { ($0.achievements ?? []).contains { !($0.description ?? "").isEmpty } }) {
+                            RevealAllButton(reveals: $revealsDescriptions)
+                        }
+                    }
                     trophies
                 }
             }
@@ -232,12 +235,9 @@ struct DLCDetailView: View {
                 Totals(trophies: counted)
             }
 
-            TrophyControls(
-                showsFilter: ticking,
-                filter: $chosenFilter,
-                showsReveal: sets.contains { ($0.achievements ?? []).contains { !($0.description ?? "").isEmpty } },
-                revealsDescriptions: $revealsDescriptions
-            )
+            if ticking {
+                TrophyFilterPicker(filter: $chosenFilter)
+            }
 
             ForEach(rowsBySet, id: \.0.id) { set, rows in
                 VStack(alignment: .leading, spacing: 4) {

@@ -36,44 +36,51 @@ extension View {
     }
 }
 
-// The filter (only a signed-in player has anything earned to filter by) and
-// the switch that reveals every description at once
-struct TrophyControls: View {
-    let showsFilter: Bool
+// Only a signed-in player has anything earned to filter by
+struct TrophyFilterPicker: View {
     @Binding var filter: TrophyFilter
-    let showsReveal: Bool
-    @Binding var revealsDescriptions: Bool
 
     var body: some View {
-        if showsFilter || showsReveal {
-            VStack(alignment: .trailing, spacing: 6) {
-                if showsFilter {
-                    Picker("Show", selection: $filter) {
-                        ForEach(TrophyFilter.allCases, id: \.self) { filter in
-                            Text(filter.rawValue).tag(filter)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                }
+        Picker("Show", selection: $filter) {
+            ForEach(TrophyFilter.allCases, id: \.self) { filter in
+                Text(filter.rawValue).tag(filter)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+}
 
-                if showsReveal {
-                    Button {
-                        Motion.animate(.easeInOut(duration: 0.2)) { revealsDescriptions.toggle() }
-                    } label: {
-                        Label(
-                            revealsDescriptions ? "Hide descriptions" : "Show descriptions",
-                            systemImage: revealsDescriptions ? "eye.slash" : "eye"
-                        )
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Theme.text2)
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
+/// Reveals every description at once. It sits on the Trophies label's row, in the label's size.
+struct RevealAllButton: View {
+    @Binding var reveals: Bool
+    // eye.slash is wider than eye: a fixed box keeps the gap to the words the same
+    @ScaledMetric(relativeTo: .caption) private var iconWidth: CGFloat = 18
+
+    var body: some View {
+        Button {
+            Motion.animate(.easeInOut(duration: 0.2)) { reveals.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: reveals ? "eye.slash" : "eye")
+                    .frame(width: iconWidth)
+                // Both phrases lay out and the shown one sits on top, so the button keeps the
+                // longer one's width. Pinned to the row's end, its icon then never moves.
+                ZStack(alignment: .leading) {
+                    Text("Show all").hidden()
+                    Text("Hide all").hidden()
+                    Text(reveals ? "Hide all" : "Show all")
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .trailing)
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(Theme.text2)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+            // A 44pt tap target that lays out at the label's height, so the row doesn't grow
+            .padding(.vertical, -14)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(reveals ? "Hide all descriptions" : "Show all descriptions")
+        .accessibilityInputLabels([reveals ? "Hide all" : "Show all"])
     }
 }
 
