@@ -40,6 +40,18 @@ struct GhostButtonStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// For a button's label: while `isLoading`, a spinner sits over the label, which stays laid out but
+    /// hidden, so the button keeps its size. A primary button's spinner takes `tint: Theme.bg`.
+    func loadingLabel(_ isLoading: Bool, tint: Color? = nil) -> some View {
+        opacity(isLoading ? 0 : 1)
+            .overlay {
+                // Small, so it sits inside the label's text height instead of crowding the capsule
+                if isLoading { ProgressView().controlSize(.small).tint(tint) }
+            }
+    }
+}
+
 extension PrimitiveButtonStyle where Self == CapsuleButtonStyle {
     static var primary: CapsuleButtonStyle { CapsuleButtonStyle(prominent: true) }
     static var secondary: CapsuleButtonStyle { CapsuleButtonStyle(prominent: false) }
