@@ -411,6 +411,8 @@ private struct GameHeader: View {
                             .font(.subheadline)
                             .foregroundStyle(Theme.text2)
                     }
+                    // A line of their own: a game can be on many platforms
+                    PlatformIcons(platforms: model.releases.compactMap(\.platform))
                 }
             }
 
@@ -441,11 +443,9 @@ private struct GameHeader: View {
         }
     }
 
-    /// "Nintendo · 2017 · Nintendo Switch, Wii U"
+    /// "Nintendo · 2017"; the platforms show as logos under it
     private var meta: String {
-        var seen = Set<String>()
-        let platforms = model.releases.compactMap { $0.platform?.name }.filter { seen.insert($0).inserted }
-        return [game.developer, game.firstReleaseDate.map { String($0.prefix(4)) }, platforms.joined(separator: ", ")]
+        [game.developer, game.firstReleaseDate.map { String($0.prefix(4)) }]
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             .joined(separator: " · ")

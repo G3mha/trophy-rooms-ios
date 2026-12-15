@@ -330,7 +330,8 @@ struct CollectionView: View {
             CoverCard(
                 coverUrl: product?.coverUrl,
                 title: product?.name ?? "Copy",
-                lines: [product?.platform?.name, copy.summary.isEmpty ? nil : copy.summary]
+                platforms: [product?.platform].compactMap { $0 },
+                lines: [copy.summary.isEmpty ? nil : copy.summary]
             )
         }
         .buttonStyle(.plain)
@@ -457,7 +458,8 @@ struct CollectionView: View {
             CoverCard(
                 coverUrl: item.coverUrl,
                 title: item.title,
-                lines: [item.platform?.name, [priority, target].compactMap { $0 }.joined(separator: " · ")]
+                platforms: [item.platform].compactMap { $0 },
+                lines: [[priority, target].compactMap { $0 }.joined(separator: " · ")]
             )
         }
         .buttonStyle(.plain)
@@ -576,7 +578,8 @@ struct CollectionView: View {
             CoverCard(
                 coverUrl: product?.coverUrl,
                 title: product?.name ?? "Copy",
-                lines: [product?.platform?.name, [item.copy?.condition?.label, money].compactMap { $0 }.joined(separator: " · ")]
+                platforms: [product?.platform].compactMap { $0 },
+                lines: [[item.copy?.condition?.label, money].compactMap { $0 }.joined(separator: " · ")]
             )
         }
         .buttonStyle(.plain)
@@ -626,6 +629,7 @@ struct CollectionView: View {
 private struct CoverCard: View {
     let coverUrl: String?
     let title: String
+    var platforms: [Platform] = []
     let lines: [String?]
 
     var body: some View {
@@ -638,6 +642,7 @@ private struct CoverCard: View {
                 .foregroundStyle(Theme.text)
                 .lineLimit(2, reservesSpace: true)
                 .multilineTextAlignment(.leading)
+                .platformIcons(platforms, leading: true)
             ForEach(shown, id: \.self) { line in
                 Text(line)
                     .font(.caption)
@@ -647,7 +652,7 @@ private struct CoverCard: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([title] + shown).joined(separator: ", "))
+        .accessibilityLabel(([title] + platforms.map(\.name) + shown).joined(separator: ", "))
     }
 }
 

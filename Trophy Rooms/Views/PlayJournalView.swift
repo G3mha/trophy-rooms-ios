@@ -153,7 +153,7 @@ private struct PlaySessionRow: View {
     var body: some View {
         let release = session.run?.release
         let game = release?.edition?.game
-        let detail = [release?.platform?.name, session.notes].compactMap { $0 }.filter { !$0.isEmpty }
+        let notes = session.notes ?? ""
 
         HStack(spacing: 12) {
             GameCoverCell(coverUrl: release?.coverUrl ?? game?.coverUrl, title: game?.title ?? "")
@@ -165,8 +165,9 @@ private struct PlaySessionRow: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.text)
                     .lineLimit(1)
-                if !detail.isEmpty {
-                    Text(detail.joined(separator: " · "))
+                    .platformIcons([release?.platform].compactMap { $0 })
+                if !notes.isEmpty {
+                    Text(notes)
                         .font(.footnote)
                         .foregroundStyle(Theme.text2)
                         .lineLimit(2)

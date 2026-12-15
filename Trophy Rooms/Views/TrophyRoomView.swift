@@ -138,6 +138,7 @@ private struct TrophySection<Content: View>: View {
 private struct GameLine: View {
     let game: GameRef?
     let coverUrl: String?
+    var platforms: [Platform] = []
     let line: String
     let detail: String?
 
@@ -151,9 +152,12 @@ private struct GameLine: View {
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(Theme.text)
                     .lineLimit(2)
-                Text(line)
-                    .font(.footnote)
-                    .foregroundStyle(Theme.text2)
+                    .platformIcons(platforms)
+                if !line.isEmpty {
+                    Text(line)
+                        .font(.footnote)
+                        .foregroundStyle(Theme.text2)
+                }
                 if let detail {
                     Text(detail)
                         .font(.footnote.monospacedDigit())
@@ -172,21 +176,21 @@ private struct PlatinumRow: View {
 
     var body: some View {
         let game = trophy.release?.edition?.game
-        let line = [trophy.release?.platform?.name, trophy.earnedAt?.displayDate.map { "Earned \($0)" }]
-            .compactMap { $0 }
-            .joined(separator: " · ")
+        let line = trophy.earnedAt?.displayDate.map { "Earned \($0)" } ?? ""
         row(game: game, line: line)
     }
+
+    private var platforms: [Platform] { [trophy.release?.platform].compactMap { $0 } }
 
     @ViewBuilder
     private func row(game: GameRef?, line: String) -> some View {
         if let slug = game?.slug {
             NavigationLink(value: Route.game(slug: slug, releaseId: trophy.release?.id, runId: trophy.run?.id)) {
-                GameLine(game: game, coverUrl: nil, line: line, detail: nil)
+                GameLine(game: game, coverUrl: nil, platforms: platforms, line: line, detail: nil)
             }
             .buttonStyle(.plain)
         } else {
-            GameLine(game: game, coverUrl: nil, line: line, detail: nil)
+            GameLine(game: game, coverUrl: nil, platforms: platforms, line: line, detail: nil)
         }
     }
 }
@@ -201,14 +205,17 @@ struct RunRow: View {
 
     var body: some View {
         let game = run.release?.edition?.game
-        let name = [
-            run.release?.platform?.name,
-            runsOfRelease.count > 1 ? Runs.label(run, among: runsOfRelease) : nil,
-        ].compactMap { $0 }.joined(separator: " · ")
+        let name = runsOfRelease.count > 1 ? Runs.label(run, among: runsOfRelease) : ""
         let ticked = run.progress?.ticked ?? 0
         let total = run.progress?.total ?? 0
         let content = VStack(alignment: .leading, spacing: 0) {
-            GameLine(game: game, coverUrl: run.release?.coverUrl, line: name, detail: total > 0 ? "\(ticked) / \(total)" : nil)
+            GameLine(
+                game: game,
+                coverUrl: run.release?.coverUrl,
+                platforms: [run.release?.platform].compactMap { $0 },
+                line: name,
+                detail: total > 0 ? "\(ticked) / \(total)" : nil
+            )
             // Under the text, like the library's: full width it would read as a second line over the next row's
             ProgressBar(progress: Float(TrophyRoomRows.fraction(run)))
                 .frame(maxWidth: 160)

@@ -124,18 +124,18 @@ private struct LibraryRunRow: View {
         let game = release?.edition?.game
         let title = game?.title ?? ""
         let ofRelease = Runs.of(allRuns, releaseId: release?.id)
-        let place = [release?.platform?.name, ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil]
-            .compactMap { $0 }
-            .joined(separator: " · ")
+        let number = ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil
+        // The logo shows the platform; VoiceOver hears it here, on the edit button
+        let place = [release?.platform?.name, number].compactMap { $0 }.joined(separator: " · ")
 
         HStack(spacing: 8) {
             if let slug = game?.slug {
                 NavigationLink(value: Route.game(slug: slug, releaseId: release?.id, runId: run.id)) {
-                    content(title: title, place: place)
+                    content(title: title, number: number)
                 }
                 .buttonStyle(.plain)
             } else {
-                content(title: title, place: place)
+                content(title: title, number: number)
             }
 
             Button(action: onEdit) {
@@ -150,7 +150,7 @@ private struct LibraryRunRow: View {
         .padding(.vertical, 10)
     }
 
-    private func content(title: String, place: String) -> some View {
+    private func content(title: String, number: String?) -> some View {
         let ticked = run.progress?.ticked ?? 0
         let total = run.progress?.total ?? 0
 
@@ -164,15 +164,23 @@ private struct LibraryRunRow: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.leading)
-                if !place.isEmpty {
-                    Text(place)
+                    .platformIcons([run.release?.platform].compactMap { $0 })
+                if let number {
+                    Text(number)
                         .font(.footnote)
                         .foregroundStyle(Theme.text2)
                 }
-                if let playedOn = Runs.playedOn(run) {
-                    Text(playedOn)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.text2)
+                // "on [Switch 2], backward compatible"
+                if let elsewhere = Runs.playedElsewhere(run) {
+                    HStack(spacing: 0) {
+                        Text("on ")
+                        PlatformIcon(slug: elsewhere.device.slug ?? "", name: elsewhere.device.name, size: 14)
+                        if let method = elsewhere.method {
+                            Text(", \(method)")
+                        }
+                    }
+                    .font(.footnote)
+                    .foregroundStyle(Theme.text2)
                 }
                 if total > 0 {
                     ProgressBar(progress: Float(ticked) / Float(total), label: "Trophies earned")

@@ -231,8 +231,12 @@ struct ProductView: View {
     @ViewBuilder
     private func releaseRow(_ release: Release) -> some View {
         let game = release.edition?.game
-        let line = [release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: " · ")
-        let content = row(cover: release.coverUrl ?? game?.coverUrl, title: game?.title ?? "", line: line)
+        let content = row(
+            cover: release.coverUrl ?? game?.coverUrl,
+            title: game?.title ?? "",
+            platforms: [release.platform].compactMap { $0 },
+            line: release.edition?.name
+        )
         if let slug = game?.slug {
             NavigationLink(value: Route.game(slug: slug, releaseId: release.id)) { content }
                 .buttonStyle(.plain)
@@ -241,7 +245,7 @@ struct ProductView: View {
         }
     }
 
-    private func row(cover: String?, title: String, line: String?) -> some View {
+    private func row(cover: String?, title: String, platforms: [Platform] = [], line: String?) -> some View {
         HStack(spacing: 12) {
             GameCoverCell(coverUrl: cover, title: title)
                 .frame(width: 48)
@@ -251,6 +255,7 @@ struct ProductView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
                     .multilineTextAlignment(.leading)
+                    .platformIcons(platforms)
                 if let line, !line.isEmpty {
                     Text(line)
                         .font(.footnote)
