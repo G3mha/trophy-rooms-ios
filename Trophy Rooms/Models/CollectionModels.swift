@@ -39,7 +39,16 @@ extension Product {
         }
     }
 
-    /// "Nintendo Switch · Cartridge · Europe · Nintendo Selects"
+    /// The SF Symbol for what holds the game, shown alone for a loose copy
+    var mediumSymbol: String {
+        switch format {
+        case .CARTRIDGE, .CARD: return "sdcard"
+        case .DOWNLOAD_CODE: return "ticket"
+        default: return "opticaldisc"
+        }
+    }
+
+    /// "Nintendo Switch · PAL · Nintendo Selects"
     var fullLine: String {
         [platform?.name, line].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -64,24 +73,28 @@ extension Copy {
 
     var isComplete: Bool { hasDisc == true && hasBox == true && hasManual == true }
 
-    /// "Cartridge, box and manual · Near mint", "Sealed · Mint", or "Digital"
-    var summary: String {
-        let parts = [
-            hasDisc == true ? product?.mediumLabel.lowercased() : nil,
-            hasBox == true ? "box" : nil,
-            hasManual == true ? "manual" : nil,
-            hasExtras == true ? "extras" : nil,
-        ].compactMap { $0 }
-        let has = parts.count > 1 ? parts.dropLast().joined(separator: ", ") + " and " + parts[parts.count - 1] : parts.first ?? ""
-        let what: String
-        if product?.format == .DIGITAL {
-            what = "Digital"
-        } else if isSealed == true {
-            what = "Sealed"
-        } else {
-            what = has.prefix(1).uppercased() + has.dropFirst()
-        }
-        return [what, condition?.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    /// How complete the copy is, as collectors say it, the same as the web's `completeness`:
+    /// "Sealed", "CIB", "Boxed", "Box only" and so on, with "+ extras" after. A game with no box is
+    /// loose, which shows as its medium's icon (`loose`), so its text is only what came with it,
+    /// like "+ manual". `spoken` says it all for VoiceOver.
+    var completeness: (loose: Bool, text: String, spoken: String) {
+        if product?.format == .DIGITAL { return (false, "Digital", "Digital") }
+        if isSealed == true { return (false, "Sealed", "Sealed") }
+        let (game, box, manual) = (hasDisc == true, hasBox == true, hasManual == true)
+        let loose = game && !box
+        let base = loose ? (manual ? "+ manual" : "")
+            : game ? (manual ? "CIB" : "Boxed")
+            : box ? (manual ? "Box and manual" : "Box only")
+            : manual ? "Manual only" : ""
+        let text = hasExtras == true ? (base.isEmpty ? "+ extras" : "\(base) + extras") : base
+        let medium = (product?.mediumLabel ?? "Disc").lowercased()
+        let spoken = loose ? ["Loose \(medium)", text].filter { !$0.isEmpty }.joined(separator: " ") : text
+        return (loose, text, spoken)
+    }
+
+    /// The copy for VoiceOver: "Loose cartridge, Good", "CIB, Near mint"
+    var spokenSummary: String {
+        [completeness.spoken, condition?.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 

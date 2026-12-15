@@ -269,10 +269,11 @@ struct ProductView: View {
     }
 
     private func copyRow(_ copy: Copy, number: Int) -> some View {
-        let summary = copy.summary.isEmpty ? "Copy \(number)" : copy.summary
+        let spoken = copy.spokenSummary
+        let summary = spoken.isEmpty ? "Copy \(number)" : spoken
         return HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(summary)
+                CopyLine(copy: copy, fallback: "Copy \(number)")
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
                 if let notes = copy.notes, !notes.isEmpty {

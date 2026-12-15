@@ -331,7 +331,7 @@ struct CollectionView: View {
                 coverUrl: product?.coverUrl,
                 title: product?.name ?? "Copy",
                 platforms: [product?.platform].compactMap { $0 },
-                lines: [copy.summary.isEmpty ? nil : copy.summary]
+                copy: copy
             )
         }
         .buttonStyle(.plain)
@@ -630,19 +630,33 @@ private struct CoverCard: View {
     let coverUrl: String?
     let title: String
     var platforms: [Platform] = []
-    let lines: [String?]
+    /// A copy: its shorthand tags the cover, its condition goes under the title
+    var copy: Copy?
+    var lines: [String?] = []
 
     var body: some View {
         let shown = lines.compactMap { $0 }.filter { !$0.isEmpty }
         VStack(alignment: .leading, spacing: 4) {
-            GameCoverCell(coverUrl: coverUrl, title: title)
-                .padding(.bottom, 2)
+            GameCoverCell(coverUrl: coverUrl, title: title) {
+                if let copy {
+                    CopyTag(copy: copy)
+                        .padding(6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                }
+            }
+            .padding(.bottom, 2)
             Text(title)
                 .font(.footnote)
                 .foregroundStyle(Theme.text)
                 .lineLimit(2, reservesSpace: true)
                 .multilineTextAlignment(.leading)
                 .platformIcons(platforms, leading: true)
+            if let condition = copy?.condition?.label {
+                Text(condition)
+                    .font(.caption)
+                    .foregroundStyle(Theme.text3)
+                    .lineLimit(1)
+            }
             ForEach(shown, id: \.self) { line in
                 Text(line)
                     .font(.caption)
@@ -652,7 +666,7 @@ private struct CoverCard: View {
         }
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([title] + platforms.map(\.name) + shown).joined(separator: ", "))
+        .accessibilityLabel(([title] + platforms.map(\.name) + [copy?.spokenSummary].compactMap { $0 } + shown).joined(separator: ", "))
     }
 }
 

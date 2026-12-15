@@ -267,16 +267,30 @@ struct AddCopyTests {
         #expect(draft.input(physical: true)["hasBox"] as? Bool == true)
     }
 
-    @Test func aCopyReadsAsWhatCameWithIt() throws {
+    @Test func aCopyReadsAsCollectorsWriteIt() throws {
         let complete: Copy = try decode(#"""
         { "id": "c1", "hasDisc": true, "hasBox": true, "hasManual": true, "condition": "NEAR_MINT",
           "product": { "id": "p1", "format": "CARTRIDGE" } }
         """#)
-        #expect(complete.summary == "Cartridge, box and manual · Near mint")
+        #expect(complete.completeness.text == "CIB")
+        #expect(complete.spokenSummary == "CIB, Near mint")
         #expect(complete.isComplete)
 
         let sealed: Copy = try decode(#"{ "id": "c2", "isSealed": true, "hasDisc": true, "product": { "id": "p1" } }"#)
-        #expect(sealed.summary == "Sealed")
+        #expect(sealed.completeness.text == "Sealed")
+
+        // A game with no box is loose: its medium's icon, and only what came with it in words
+        let loose: Copy = try decode(#"""
+        { "id": "c3", "hasDisc": true, "hasManual": true, "hasExtras": true, "product": { "id": "p1", "format": "CARTRIDGE" } }
+        """#)
+        #expect(loose.completeness.loose)
+        #expect(loose.completeness.text == "+ manual + extras")
+        #expect(loose.spokenSummary == "Loose cartridge + manual + extras")
+
+        let boxed: Copy = try decode(#"{ "id": "c4", "hasDisc": true, "hasBox": true, "product": { "id": "p1" } }"#)
+        #expect(boxed.completeness.text == "Boxed")
+        let boxOnly: Copy = try decode(#"{ "id": "c5", "hasBox": true, "product": { "id": "p1" } }"#)
+        #expect(boxOnly.completeness.text == "Box only")
     }
 
     @Test func aRegionReadsAsItsCode() {
