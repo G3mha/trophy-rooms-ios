@@ -111,6 +111,10 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 
 **Covers (`Views/Components/GameCoverGrid.swift`)**
 - `GameCoverCell(coverUrl:title:aspectRatio:cornerRadius:overlay:)`, 3:4 and 4pt corners by default: the cover with its ring. A nil or failed URL shows `GameCoverPlaceholder`, the title's first letter in display 28 on `surface`. Use it for every cover, including small ones in rows (`.frame(width: 48)`).
+- `PlatformIcon(slug:name:size:)`: a platform's logo from `Assets.xcassets/Platforms` (`platform-<slug>-logo`, vector PDFs made from the web's SVGs with `rsvg-convert`), so it shows at once and offline. `name` is the VoiceOver label; leave it out when text beside it names the platform. Without a logo, the name shows. A new platform gets its PDF the same way.
+- `PlatformIcons(platforms:size:)`: several logos, once each. `.platformIcons(_:leading:)` puts them beside a title on its first line: after it in a row, before it on a cover card (`CoverCard`), as on the web.
+  - Cards and rows show platforms as logos: Library, Trophy Room, Collection's cards, the journal, the product page's releases and the Game page header. Library's "played on" line shows the device's logo too.
+  - Names stay where the platform is picked or read: release and device pickers, the Home platform filter, the product form, sentences ("Mario on Nintendo Switch"), a run's name on the Game page, the grouped grids' platform headers (logo and name) and admin. Leaderboard rows keep the name until the API sends the platform's slug.
 - The overlay badges (`StatusOverlayBadge`, `RegionOverlayBadge`, `CollectionConditionOverlay`, `PriorityOverlayBadge`, `ItemTypeOverlayBadge`, `ConditionOverlayBadge`, `GroupIndicatorOverlay`, `SoldStatusOverlay`, `PriceOverlay`) are neutral chips: a symbol or short text in `text` on `bg` at 0.8, 4pt radius. Each has a VoiceOver label, because the color no longer carries the value.
 - `PlatformGridSectionHeader` and `PlatformSectionHeader` share `PlatformHeaderLabel` (`SortGroupControls.swift`): the small uppercase label with its count on the same row.
 
