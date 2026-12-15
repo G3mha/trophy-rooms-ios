@@ -279,6 +279,14 @@ struct AddCopyTests {
         #expect(sealed.summary == "Sealed")
     }
 
+    @Test func aRegionReadsAsItsCode() {
+        #expect(Region.NORTH_AMERICA.code == "NTSC-U")
+        #expect(Region.JAPAN.code == "NTSC-J")
+        #expect(Region.EUROPE.code == "PAL")
+        #expect(Region.EUROPE.optionLabel == "Europe (PAL)")
+        #expect(Region.WORLDWIDE.optionLabel == "Worldwide (region free)")
+    }
+
     @Test func aTypedPriceTakesACommaAndRefusesWords() {
         #expect(TypedPrice("24,99").value == 24.99)
         #expect(TypedPrice("").isValid && TypedPrice("").value == nil)

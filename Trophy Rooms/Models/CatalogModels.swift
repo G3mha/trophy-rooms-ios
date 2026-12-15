@@ -136,12 +136,37 @@ enum Region: String, Codable, CaseIterable {
         default: return rawValue.capitalized
         }
     }
+
+    /// The region as collectors write it, for cards and rows, as the web's REGION_CODES
+    var code: String {
+        switch self {
+        case .NORTH_AMERICA: return "NTSC-U"
+        case .EUROPE: return "PAL"
+        case .JAPAN: return "NTSC-J"
+        case .ASIA: return "NTSC-C"
+        case .KOREA: return "NTSC-K"
+        case .AUSTRALIA: return "PAL-AU"
+        case .BRAZIL: return "BR"
+        case .WORLDWIDE: return "Region free"
+        case .OTHER: return "Other region"
+        }
+    }
+
+    /// Pickers and details name the region and teach its code: "North America (NTSC-U)"
+    var optionLabel: String {
+        switch self {
+        case .WORLDWIDE: return "Worldwide (region free)"
+        case .OTHER: return label
+        default: return "\(label) (\(code))"
+        }
+    }
 }
 
 extension Product {
-    /// "Cartridge · Europe · Nintendo Selects", as the web shows a product
+    /// "PAL · Nintendo Selects", as the web shows a product. The medium shows as its icon on a
+    /// loose copy, so it isn't spelled out.
     var line: String {
-        [format?.label, region?.label, variant].compactMap { $0 }.joined(separator: " · ")
+        [region?.code, variant].compactMap { $0 }.joined(separator: " · ")
     }
 }
 

@@ -304,6 +304,7 @@ struct ProductView: View {
 
     private static func details(_ product: Product) -> [Detail] {
         let rows: [(String, String?)] = [
+            ("Region", product.region?.optionLabel),
             ("Serial", product.serial),
             ("Barcode", product.barcode),
             ("Released", product.releaseDate.map { DateFormatting.releaseDate($0) }),

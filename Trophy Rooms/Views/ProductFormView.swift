@@ -449,7 +449,7 @@ struct ProductFormView: View {
 
             Picker("Region", selection: $model.draft.region) {
                 Text("Pick one").tag(Region?.none)
-                ForEach(Region.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                ForEach(Region.allCases, id: \.self) { Text($0.optionLabel).tag(Optional($0)) }
             }
 
             TextField("Variant, such as Nintendo Selects", text: $model.draft.variant)

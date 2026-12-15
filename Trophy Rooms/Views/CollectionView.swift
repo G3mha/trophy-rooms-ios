@@ -317,7 +317,7 @@ struct CollectionView: View {
         if regions.count > 1 {
             Picker("Region", selection: $collection.region) {
                 Text("All regions").tag(Region?.none)
-                ForEach(regions, id: \.self) { Text($0.label).tag(Optional($0)) }
+                ForEach(regions, id: \.self) { Text($0.optionLabel).tag(Optional($0)) }
             }
             .pickerStyle(.menu)
         }
