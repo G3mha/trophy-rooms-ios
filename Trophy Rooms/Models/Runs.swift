@@ -53,8 +53,14 @@ enum Runs {
     /// "on PlayStation 2, backward compatible". Nil for the usual case, the
     /// release's own platform played natively, so it only says something new.
     static func playedOn(_ run: Run) -> String? {
+        playedElsewhere(run).map { "on \($0.device.name)" + ($0.method.map { ", \($0)" } ?? "") }
+    }
+
+    /// The device a run is played on and how, when that's news: nil for the release's own
+    /// platform played natively
+    static func playedElsewhere(_ run: Run) -> (device: Platform, method: String?)? {
         guard let device = run.device, device.id != run.release?.platform?.id || run.method != .NATIVE else { return nil }
-        return "on \(device.name)" + (run.method.map { ", \($0.label)" } ?? "")
+        return (device, run.method?.label)
     }
 
     /// The run ticks go to: the first picked id that's a run of the release,
