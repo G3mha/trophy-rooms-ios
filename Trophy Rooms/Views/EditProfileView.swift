@@ -4,6 +4,7 @@ import PhotosUI
 /// Picture, name, bio, social handles and pinned games; the iOS side of the
 /// web /profile page
 struct EditProfileView: View {
+    @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var adminViewModel: AdminViewModel
     @StateObject private var viewModel = EditProfileViewModel()
     @Environment(\.dismiss) private var dismiss
@@ -105,6 +106,12 @@ struct EditProfileView: View {
                                 }
                             }
                             .buttonStyle(.ghost)
+                            if let picture = authManager.signInPictureURL {
+                                Button("Use my sign-in picture") {
+                                    Task { await viewModel.copySignInPicture(picture) }
+                                }
+                                .buttonStyle(.ghost)
+                            }
                         }
                     }
                     .frame(maxWidth: .infinity)
