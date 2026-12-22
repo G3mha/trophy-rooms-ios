@@ -51,6 +51,8 @@ class AdminViewModel: ObservableObject {
         query GetMe {
             me {
                 id
+                name
+                avatarUrl
                 role
                 suspendedAt
                 suspensionReason
