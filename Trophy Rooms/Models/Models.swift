@@ -315,6 +315,9 @@ enum UserRole: String, Codable, CaseIterable {
 
 struct CurrentUser: Decodable {
     let id: String
+    /// The profile's own name and picture, the ones everyone else sees
+    let name: String?
+    let avatarUrl: String?
     let role: UserRole
     /// Set while an admin has the account suspended
     let suspendedAt: String?

@@ -4,6 +4,7 @@ import PhotosUI
 /// Picture, name, bio, social handles and pinned games; the iOS side of the
 /// web /profile page
 struct EditProfileView: View {
+    @EnvironmentObject private var adminViewModel: AdminViewModel
     @StateObject private var viewModel = EditProfileViewModel()
     @Environment(\.dismiss) private var dismiss
     @State private var photoItem: PhotosPickerItem?
@@ -60,6 +61,13 @@ struct EditProfileView: View {
                 }
                 photoItem = nil
             }
+        }
+        // The nav bar and account menu show this picture and name too
+        .onChange(of: viewModel.avatarBusy) {
+            if !viewModel.avatarBusy { Task { await adminViewModel.checkAdminStatus() } }
+        }
+        .onChange(of: viewModel.saved) {
+            if viewModel.saved { Task { await adminViewModel.checkAdminStatus() } }
         }
         .sheet(item: $pickingFor) { list in
             ShowcaseGamePicker(list: list, viewModel: viewModel)

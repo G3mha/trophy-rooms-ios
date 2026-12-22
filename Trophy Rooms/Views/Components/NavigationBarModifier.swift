@@ -56,6 +56,7 @@ struct BarButtons<Content: View>: View {
 /// and the account button (or Sign in when signed out)
 struct NavigationBarModifier<Trailing: View>: ViewModifier {
     @EnvironmentObject private var authManager: AuthManager
+    @EnvironmentObject private var adminViewModel: AdminViewModel
     let title: String
     var showAuthBinding: Binding<Bool>?
     var shareURL: URL?
@@ -83,9 +84,9 @@ struct NavigationBarModifier<Trailing: View>: ViewModifier {
                                 showUserMenu = true
                             } label: {
                                 ProfileAvatar(
-                                    url: authManager.avatarURL,
-                                    name: authManager.displayName,
-                                    userId: authManager.userId ?? "",
+                                    url: adminViewModel.currentUser?.avatarUrl,
+                                    name: adminViewModel.currentUser?.name,
+                                    userId: adminViewModel.currentUser?.id ?? "",
                                     size: 30
                                 )
                                 .barIcon()
@@ -132,14 +133,14 @@ struct UserMenuSheet: View {
                         if authManager.isSignedIn {
                             VStack(spacing: 16) {
                                 ProfileAvatar(
-                                    url: authManager.avatarURL,
-                                    name: authManager.displayName,
-                                    userId: authManager.userId ?? "",
+                                    url: adminViewModel.currentUser?.avatarUrl,
+                                    name: adminViewModel.currentUser?.name,
+                                    userId: adminViewModel.currentUser?.id ?? "",
                                     size: 80
                                 )
 
                                 VStack(spacing: 4) {
-                                    if let name = authManager.displayName {
+                                    if let name = adminViewModel.currentUser?.name {
                                         Text(name)
                                             .font(Theme.display(22, relativeTo: .title2))
                                             .foregroundStyle(Theme.text)

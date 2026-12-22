@@ -20,16 +20,6 @@ final class AuthManager: ObservableObject {
     var userId: String? { session?.user.id.uuidString.lowercased() }
     var userEmail: String? { session?.user.email }
 
-    var displayName: String? {
-        session?.user.userMetadata["full_name"]?.stringValue
-            ?? session?.user.userMetadata["name"]?.stringValue
-    }
-
-    var avatarURL: String? {
-        session?.user.userMetadata["avatar_url"]?.stringValue
-            ?? session?.user.userMetadata["picture"]?.stringValue
-    }
-
     private init() {
         let urlString = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
         let key = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String ?? ""
