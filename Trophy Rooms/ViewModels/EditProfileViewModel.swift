@@ -214,6 +214,19 @@ final class EditProfileViewModel: ObservableObject {
         }
     }
 
+    /// Copies the sign-in provider's picture into the profile, as if it had been uploaded
+    func copySignInPicture(_ url: URL) async {
+        avatarError = nil
+        avatarBusy = true
+        let answer = try? await URLSession.shared.data(from: url)
+        avatarBusy = false
+        guard let data = answer?.0 else {
+            avatarError = "Couldn’t load your sign-in picture."
+            return
+        }
+        await uploadAvatar(data)
+    }
+
     func removeAvatar() async {
         avatarError = nil
         avatarBusy = true

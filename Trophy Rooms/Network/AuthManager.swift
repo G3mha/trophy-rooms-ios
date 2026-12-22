@@ -20,6 +20,15 @@ final class AuthManager: ObservableObject {
     var userId: String? { session?.user.id.uuidString.lowercased() }
     var userEmail: String? { session?.user.email }
 
+    /// The picture Google, Discord, Steam or Xbox gave at sign-in. Nobody else sees it until it's
+    /// copied into the profile, so screens show `AdminViewModel.currentUser`'s picture instead.
+    var signInPictureURL: URL? {
+        let metadata = session?.user.userMetadata
+        guard let url = metadata?["avatar_url"]?.stringValue ?? metadata?["picture"]?.stringValue else { return nil }
+        // Google hands over a 96px copy, and the size is part of its address
+        return URL(string: url.replacingOccurrences(of: "=s\\d+-c$", with: "=s512-c", options: .regularExpression))
+    }
+
     private init() {
         let urlString = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
         let key = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_PUBLISHABLE_KEY") as? String ?? ""
