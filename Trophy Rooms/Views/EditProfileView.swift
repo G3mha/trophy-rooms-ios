@@ -139,7 +139,10 @@ struct EditProfileView: View {
                 } header: {
                     SectionLabel("Profile")
                 } footer: {
-                    Text("\(viewModel.bio.count)/\(EditProfileViewModel.bioMaxLength)")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(viewModel.bio.count)/\(EditProfileViewModel.bioMaxLength)")
+                        Text("Trophy Rooms and Shiny Radar share your picture, name, bio and social networks. Your trophy room shows all of it to anyone. If you turn on a public Shiny Radar profile, that shows the picture and bio.")
+                    }
                 }
 
                 Section {
