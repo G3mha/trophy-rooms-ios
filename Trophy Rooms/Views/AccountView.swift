@@ -254,6 +254,8 @@ struct AccountView: View {
                 } footer: {
                     if let providerError {
                         Text(providerError).foregroundStyle(Theme.destructive)
+                    } else {
+                        Text("Your email, password and the accounts you sign in with work in Shiny Radar too.")
                     }
                 }
                 .id(Self.connectedAccounts)
