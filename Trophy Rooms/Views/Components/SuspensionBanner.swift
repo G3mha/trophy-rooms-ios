@@ -15,7 +15,7 @@ struct SuspensionBanner: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.text2)
             }
-            Text("Contact legal@trophyrooms.app")
+            Text("Contact me@enriccogemha.dev")
                 .font(.footnote)
                 .foregroundStyle(Theme.text2)
             Button("Delete account", action: onDelete)
