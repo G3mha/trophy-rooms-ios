@@ -17,6 +17,25 @@ struct RootView: View {
     @State private var showingAccountMenu = false
 
     var body: some View {
+        // A row of its own above the tabs: their nav bars ignore a safeAreaInset, so it covered them
+        VStack(spacing: 0) {
+            if authManager.isSignedIn, adminViewModel.currentUser?.suspendedAt != nil {
+                SuspensionBanner(reason: adminViewModel.currentUser?.suspensionReason) { showingAccountMenu = true }
+            } else if let userId = authManager.userId {
+                SharedAccountNotice(userId: userId) { showingAccountMenu = true }
+                    .id(userId)
+            }
+            tabs
+        }
+        // The account menu holds Delete account
+        .sheet(isPresented: $showingAccountMenu) {
+            UserMenuSheet()
+        }
+        // Last, so the dashboard sheet (and the Game screens it pushes) has it too
+        .environmentObject(adminViewModel)
+    }
+
+    private var tabs: some View {
         // Each tab is keyed to the signed-in user: when the account changes,
         // its screens and view models are rebuilt from scratch, so nothing the
         // previous account loaded (library, collection, ownership on detail
@@ -89,20 +108,6 @@ struct RootView: View {
                 AdminDashboardView()
             }
         }
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if authManager.isSignedIn, adminViewModel.currentUser?.suspendedAt != nil {
-                SuspensionBanner(reason: adminViewModel.currentUser?.suspensionReason) { showingAccountMenu = true }
-            } else if let userId = authManager.userId {
-                SharedAccountNotice(userId: userId) { showingAccountMenu = true }
-                    .id(userId)
-            }
-        }
-        // The account menu holds Delete account
-        .sheet(isPresented: $showingAccountMenu) {
-            UserMenuSheet()
-        }
-        // Last, so the dashboard sheet (and the Game screens it pushes) has it too
-        .environmentObject(adminViewModel)
     }
 }
 
