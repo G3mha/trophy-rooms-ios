@@ -163,10 +163,10 @@ enum Region: String, Codable, CaseIterable {
 }
 
 extension Product {
-    /// "PAL · Nintendo Selects", as the web shows a product. The medium shows as its icon on a
+    /// "PAL, Nintendo Selects", as the web shows a product. The medium shows as its icon on a
     /// loose copy, so it isn't spelled out.
     var line: String {
-        [region?.code, variant].compactMap { $0 }.joined(separator: " · ")
+        [region?.code, variant].compactMap { $0 }.joined(separator: ", ")
     }
 }
 

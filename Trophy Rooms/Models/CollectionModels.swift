@@ -48,9 +48,9 @@ extension Product {
         }
     }
 
-    /// "Nintendo Switch · PAL · Nintendo Selects"
+    /// "Nintendo Switch, PAL, Nintendo Selects"
     var fullLine: String {
-        [platform?.name, line].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+        [platform?.name, line].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
     }
 }
 
@@ -148,10 +148,10 @@ struct BuylistItem: Codable, Identifiable {
     var coverUrl: String? { product?.coverUrl ?? release?.coverUrl ?? release?.edition?.game?.coverUrl }
     var platform: Platform? { product?.platform ?? release?.platform }
 
-    /// "Nintendo Switch · Standard" for a release, "Cartridge · Europe" for a product
+    /// "Nintendo Switch, Standard" for a release, "PAL, Nintendo Selects" for a product
     var line: String {
         if let product { return product.line }
-        return [release?.platform?.name, release?.edition?.name].compactMap { $0 }.joined(separator: " · ")
+        return [release?.platform?.name, release?.edition?.name].compactMap { $0 }.joined(separator: ", ")
     }
 
     /// The product, or the game on the release

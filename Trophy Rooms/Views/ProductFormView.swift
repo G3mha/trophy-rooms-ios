@@ -549,9 +549,9 @@ struct ProductFormView: View {
         }
     }
 
-    /// "Super Mario Odyssey · Nintendo Switch · Standard"
+    /// "Super Mario Odyssey, Nintendo Switch, Standard"
     static func releaseLabel(_ release: Release) -> String {
-        [release.edition?.game?.title, release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: " · ")
+        [release.edition?.game?.title, release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -607,7 +607,7 @@ private struct ReleaseSearch: View {
                                 onPick(release)
                                 dismiss()
                             } label: {
-                                Text([release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: " · "))
+                                Text([release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: ", "))
                                     .foregroundStyle(Theme.text)
                             }
                         }
