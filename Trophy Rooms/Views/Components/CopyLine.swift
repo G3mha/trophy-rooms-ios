@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A copy as collectors write it, the same as the web's CopyLine: "CIB · Good", or a loose copy's
+/// A copy as collectors write it, the same as the web's CopyLine: "CIB", then "Good", or a loose copy's
 /// medium icon, "[disc] Good". VoiceOver hears it in words: "Loose disc, Good". The caller sets
 /// the font and color.
 struct CopyLine: View {
@@ -10,15 +10,13 @@ struct CopyLine: View {
 
     var body: some View {
         let completeness = copy.completeness
-        let shown = [completeness.text, copy.condition?.label].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-        if completeness.loose || !shown.isEmpty {
+        let condition = copy.condition?.label
+        if completeness.loose || !completeness.text.isEmpty || condition != nil {
             HStack(spacing: 4) {
                 if completeness.loose {
                     Image(systemName: copy.product?.mediumSymbol ?? "opticaldisc")
                 }
-                if !shown.isEmpty {
-                    Text(shown)
-                }
+                Facts(facts: [completeness.text, condition])
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(copy.spokenSummary)
