@@ -127,8 +127,8 @@ struct AchievementRow: View {
         achievement.tier ?? .BRONZE
     }
 
-    // "Mar 3, 2026 · 12% of players". No tier name: the icon's frame shows the tier in its color.
-    private var detailLine: String? {
+    // "Mar 3, 2026", then "12% of players". No tier name: the icon's frame shows the tier in its color.
+    private var details: [String] {
         var parts: [String] = []
         if isCompleted, let earnedAt {
             parts.append(earnedAt.formatted(.dateTime.day().month().year()))
@@ -136,7 +136,7 @@ struct AchievementRow: View {
         if let earnedPercent = achievement.earnedPercent {
             parts.append("\(earnedPercent.formatted(.number.precision(.fractionLength(0...1))))% of players")
         }
-        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+        return parts
     }
 
     var body: some View {
@@ -180,11 +180,9 @@ struct AchievementRow: View {
                         .foregroundStyle(Theme.text2)
                 }
 
-                if let detailLine {
-                    Text(detailLine)
-                        .font(.caption)
-                        .foregroundStyle(Theme.text3)
-                }
+                Facts(facts: details)
+                    .font(.caption)
+                    .foregroundStyle(Theme.text3)
             }
 
             Spacer(minLength: 0)
