@@ -271,7 +271,8 @@ private struct SearchItemRow: View {
                             PlatformIcon(slug: slug, size: 16)
                         }
                         if let year = item.releaseYear {
-                            Text(verbatim: "· \(year)")
+                            Text(verbatim: "\(year)")
+                                .padding(.leading, 4)
                                 .font(.caption)
                                 .foregroundStyle(Theme.text2)
                         }
