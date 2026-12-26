@@ -5,6 +5,8 @@ import SwiftUI
 /// A layout that arranges views in a row, wrapping to the next line as needed.
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
+    /// Between lines; nil uses `spacing`
+    var rowSpacing: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let ideal = subviews.map { $0.sizeThatFits(.unspecified) }
@@ -66,7 +68,7 @@ struct FlowLayout: Layout {
         for size in sizes {
             if currentX + size.width > maxWidth && currentX > 0 {
                 currentX = 0
-                currentY += lineHeight + spacing
+                currentY += lineHeight + (rowSpacing ?? spacing)
                 lineHeight = 0
             }
 
@@ -81,5 +83,22 @@ struct FlowLayout: Layout {
             positions: positions,
             sizes: sizes
         )
+    }
+}
+
+/// Short facts about one thing, like a game's developer and year, set apart by a gap as on the web.
+/// The caller sets the font and color.
+struct Facts: View {
+    let facts: [String?]
+
+    var body: some View {
+        let shown = facts.compactMap { $0 }.filter { !$0.isEmpty }
+        if !shown.isEmpty {
+            FlowLayout(spacing: 12, rowSpacing: 2) {
+                ForEach(shown.indices, id: \.self) { Text(shown[$0]) }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(shown.joined(separator: ", "))
+        }
     }
 }
