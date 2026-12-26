@@ -459,7 +459,7 @@ struct CollectionView: View {
                 coverUrl: item.coverUrl,
                 title: item.title,
                 platforms: [item.platform].compactMap { $0 },
-                lines: [[priority, target].compactMap { $0 }.joined(separator: " · ")]
+                lines: [priority, target]
             )
         }
         .buttonStyle(.plain)
@@ -579,7 +579,7 @@ struct CollectionView: View {
                 coverUrl: product?.coverUrl,
                 title: product?.name ?? "Copy",
                 platforms: [product?.platform].compactMap { $0 },
-                lines: [[item.copy?.condition?.label, money].compactMap { $0 }.joined(separator: " · ")]
+                lines: [item.copy?.condition?.label, money]
             )
         }
         .buttonStyle(.plain)

@@ -98,7 +98,7 @@ struct GameCoverGridLayout: View {
     /// Adaptive columns: about three across on iPhone widths, scaling up
     /// naturally on iPad without per-screen column counts.
     static func columns(spacing: CGFloat = 12) -> [GridItem] {
-        [GridItem(.adaptive(minimum: 105, maximum: 160), spacing: spacing)]
+        [GridItem(.adaptive(minimum: 105, maximum: 160), spacing: spacing, alignment: .top)]
     }
 }
 
