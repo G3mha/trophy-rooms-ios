@@ -211,7 +211,7 @@ private struct FastestRow: View {
                 userId: entry.userId,
                 userName: entry.userName,
                 displayName: entry.displayName,
-                subtitle: [entry.gameTitle, entry.platformName].compactMap { $0 }.joined(separator: " · ")
+                subtitle: [entry.gameTitle, entry.platformName].compactMap { $0 }.joined(separator: ", ")
             )
 
             Spacer(minLength: 8)

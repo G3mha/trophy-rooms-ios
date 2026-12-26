@@ -185,10 +185,10 @@ struct LogPlaySheet: View {
     private func runCard(_ run: Run, among runs: [Run]) -> some View {
         let selected = selectedRunId == run.id
         let ofRelease = Runs.of(runs, releaseId: run.release?.id)
-        // "Nintendo Switch · Run 2"
+        // "Nintendo Switch, Run 2"
         let caption = [run.release?.platform?.name, ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil]
             .compactMap { $0 }
-            .joined(separator: " · ")
+            .joined(separator: ", ")
 
         return Button {
             Motion.animate(.easeInOut(duration: 0.15)) {

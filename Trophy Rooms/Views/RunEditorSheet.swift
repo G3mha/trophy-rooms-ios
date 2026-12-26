@@ -653,9 +653,9 @@ struct RunEditorSheet: View {
         }
     }
 
-    /// "Nintendo Switch · Deluxe"
+    /// "Nintendo Switch, Deluxe"
     private func releaseName(_ release: Release) -> String {
-        [release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: " · ")
+        [release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func save() async {

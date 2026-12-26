@@ -112,7 +112,7 @@ struct LibraryView: View {
     }
 }
 
-/// A run: the game, "Platform · Run N", where and how it's played when that's
+/// A run: the game, "Platform, Run N", where and how it's played when that's
 /// news, and its progress
 private struct LibraryRunRow: View {
     let run: Run
@@ -126,7 +126,7 @@ private struct LibraryRunRow: View {
         let ofRelease = Runs.of(allRuns, releaseId: release?.id)
         let number = ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil
         // The logo shows the platform; VoiceOver hears it here, on the edit button
-        let place = [release?.platform?.name, number].compactMap { $0 }.joined(separator: " · ")
+        let place = [release?.platform?.name, number].compactMap { $0 }.joined(separator: ", ")
 
         HStack(spacing: 8) {
             if let slug = game?.slug {

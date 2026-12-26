@@ -127,9 +127,9 @@ struct DLCDetailView: View {
         }
     }
 
-    /// "Nintendo Switch · Standard"
+    /// "Nintendo Switch, Standard"
     private func label(_ release: Release) -> String {
-        [release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: " · ")
+        [release.platform?.name, release.edition?.name].compactMap { $0 }.joined(separator: ", ")
     }
 
     private var releasePicker: some View {

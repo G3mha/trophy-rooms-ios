@@ -265,14 +265,12 @@ struct GameView: View {
         }
     }
 
-    /// "Run 2 · started Mar 3, 2026 · Nintendo Switch"
+    /// "Run 2 on Nintendo Switch, started Mar 3, 2026"
     private func runLabel(_ run: Run) -> String {
-        [
-            Runs.label(run, among: model.releaseRuns),
-            // A start date is a picked day saved at 00:00 UTC, so it reads like a release date
-            run.startedAt.map { "started \(DateFormatting.releaseDate($0))" },
-            run.device?.name,
-        ].compactMap { $0 }.joined(separator: " · ")
+        let device = run.device.map { " on \($0.name)" } ?? ""
+        // A start date is a picked day saved at 00:00 UTC, so it reads like a release date
+        let started = run.startedAt.map { ", started \(DateFormatting.releaseDate($0))" } ?? ""
+        return Runs.label(run, among: model.releaseRuns) + device + started
     }
 
     private func details(_ game: CatalogGame) -> [InfoRows.Row] {
@@ -406,11 +404,9 @@ private struct GameHeader: View {
                         .font(Theme.display(32, relativeTo: .largeTitle))
                         .foregroundStyle(Theme.text)
                         .accessibilityAddTraits(.isHeader)
-                    if !meta.isEmpty {
-                        Text(meta)
-                            .font(.subheadline)
-                            .foregroundStyle(Theme.text2)
-                    }
+                    Facts(facts: [game.developer, game.firstReleaseDate.map { String($0.prefix(4)) }])
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text2)
                     // A line of their own: a game can be on many platforms
                     PlatformIcons(platforms: model.releases.compactMap(\.platform))
                 }
@@ -443,28 +439,20 @@ private struct GameHeader: View {
         }
     }
 
-    /// "Nintendo · 2017"; the platforms show as logos under it
-    private var meta: String {
-        [game.developer, game.firstReleaseDate.map { String($0.prefix(4)) }]
-            .compactMap { $0 }
-            .filter { !$0.isEmpty }
-            .joined(separator: " · ")
-    }
-
-    /// "Nintendo Switch · Standard", grouped by edition
+    /// "Nintendo Switch, Standard", grouped by edition
     private var releasePicker: some View {
         let editions = game.editions ?? []
         let label = model.release.map { release in
             [release.platform?.name, editions.first { $0.releases?.contains { $0.id == release.id } == true }?.name]
                 .compactMap { $0 }
-                .joined(separator: " · ")
+                .joined(separator: ", ")
         }
         return Menu {
             Picker("Release", selection: $model.releaseId) {
                 ForEach(editions) { edition in
                     Section {
                         ForEach(edition.releases ?? []) { release in
-                            Text([release.platform?.name, edition.name].compactMap { $0 }.joined(separator: " · "))
+                            Text([release.platform?.name, edition.name].compactMap { $0 }.joined(separator: ", "))
                                 .tag(Optional(release.id))
                         }
                     } header: {
@@ -671,9 +659,7 @@ private struct YourPlay: View {
             run.release?.platform?.name,
             run.release?.edition?.name,
             ofRelease.count > 1 ? Runs.label(run, among: ofRelease) : nil,
-        ].compactMap { $0 }.joined(separator: " · ")
-        // "Playing · on PlayStation 5, backward compatible"
-        let line = [run.status?.label, Runs.playedOn(run)].compactMap { $0 }.joined(separator: " · ")
+        ].compactMap { $0 }.joined(separator: ", ")
         // Only the selected release's trophy is loaded, and the Platinum block already dates the selected run's
         let trophyDate = run.id != model.run?.id && Runs.holdsTrophy(run, model.myTrophy)
             ? model.myTrophy?.earnedAt?.displayDate
@@ -684,11 +670,10 @@ private struct YourPlay: View {
                 Text(name)
                     .font(.subheadline)
                     .foregroundStyle(Theme.text)
-                if !line.isEmpty {
-                    Text(line)
-                        .font(.footnote)
-                        .foregroundStyle(Theme.text2)
-                }
+                // "Playing on PlayStation 5, backward compatible"
+                Text([run.status?.label, Runs.playedOn(run)].compactMap { $0 }.joined(separator: " "))
+                    .font(.footnote)
+                    .foregroundStyle(Theme.text2)
                 if let trophyDate {
                     Text("Trophy earned \(trophyDate)")
                         .font(.footnote)
