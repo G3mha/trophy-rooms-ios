@@ -224,6 +224,7 @@ struct AdminPagedList<Item: Identifiable, Row: View>: View {
 struct AdminRowText: View {
     let title: String
     var detail: String?
+    var facts: [String] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -231,6 +232,7 @@ struct AdminRowText: View {
             if let detail, !detail.isEmpty {
                 Text(detail).font(.footnote).foregroundStyle(Theme.text2)
             }
+            Facts(facts: facts).font(.footnote).foregroundStyle(Theme.text2)
         }
     }
 }

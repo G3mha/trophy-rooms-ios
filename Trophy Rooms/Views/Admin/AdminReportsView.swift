@@ -55,21 +55,21 @@ struct AdminReportsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.title)
                     .foregroundStyle(Theme.text)
-                Text(detail(group))
+                Facts(facts: facts(group))
                     .font(.footnote)
                     .foregroundStyle(Theme.text2)
             }
         }
     }
 
-    private func detail(_ group: ReportGroup) -> String {
+    private func facts(_ group: ReportGroup) -> [String] {
         let kind = switch group.target {
         case .user: "Profile"
         case .product: "Product"
         case .list: "List"
         }
         let reasons = group.reasons.map(\.label).joined(separator: ", ")
-        return "\(kind) · \(group.count) \(group.count == 1 ? "report" : "reports") · \(reasons)"
+        return [kind, "\(group.count) \(group.count == 1 ? "report" : "reports")", reasons]
     }
 
     /// Reloads the queue; true while `id` is still in it
@@ -133,8 +133,7 @@ struct AdminReportDetailView: View {
                                         .font(.subheadline)
                                         .foregroundStyle(Theme.text2)
                                 }
-                                Text([report.reporter?.name ?? "Deleted account", report.createdAt?.asDate?.formatted(date: .abbreviated, time: .omitted)]
-                                    .compactMap { $0 }.joined(separator: " · "))
+                                Facts(facts: [report.reporter?.name ?? "Deleted account", report.createdAt?.asDate?.formatted(date: .abbreviated, time: .omitted)])
                                     .font(.footnote)
                                     .foregroundStyle(Theme.text3)
                             }

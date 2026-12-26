@@ -54,7 +54,7 @@ struct AdminListsView: View {
                 NavigationLink {
                     AdminTrophiesView(game: list.game.map { .init(id: $0.id, title: $0.label) }, listId: list.id)
                 } label: {
-                    AdminRowText(title: list.title, detail: detail(list))
+                    AdminRowText(title: list.title, facts: facts(list))
                 }
                 .swipeActions {
                     Button("Delete", role: .destructive) { deleting = list }
@@ -101,7 +101,7 @@ struct AdminListsView: View {
         .adminAlert($error)
     }
 
-    private func detail(_ list: AdminData.TrophyList) -> String {
+    private func facts(_ list: AdminData.TrophyList) -> [String] {
         let count = list.achievementCount ?? 0
         return [
             list.game?.label ?? "",
@@ -109,7 +109,7 @@ struct AdminListsView: View {
             AdminLabels.label(AdminLabels.listTypes, list.type),
             list.visibility == "PRIVATE" ? "Private" : "",
             "\(count) \(count == 1 ? "trophy" : "trophies")"
-        ].filter { !$0.isEmpty }.joined(separator: " · ")
+        ]
     }
 
     private func load() async {

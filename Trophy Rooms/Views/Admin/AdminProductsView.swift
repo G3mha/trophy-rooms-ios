@@ -84,7 +84,7 @@ private struct AdminProductRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4))
             AdminRowText(
                 title: product.name,
-                detail: [product.platform?.name ?? "", product.variant ?? ""].filter { !$0.isEmpty }.joined(separator: " · ")
+                facts: [product.platform?.name ?? "", product.variant ?? ""]
             )
         }
     }

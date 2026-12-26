@@ -22,7 +22,7 @@ struct AdminPlatformsView: View {
     var body: some View {
         AdminPagedList(pager: pager, emptyIcon: .gamepad, emptyTitle: "No platforms yet", onRetry: { Task { await load() } }) { platform in
             Button { editing = .edit(platform.id) } label: {
-                AdminRowText(title: platform.name, detail: detail(platform))
+                AdminRowText(title: platform.name, facts: facts(platform))
             }
             .swipeActions {
                 Button("Delete", role: .destructive) { deleting = platform }
@@ -67,9 +67,8 @@ struct AdminPlatformsView: View {
         .adminAlert($error)
     }
 
-    private func detail(_ platform: AdminData.Platform) -> String {
+    private func facts(_ platform: AdminData.Platform) -> [String] {
         [AdminLabels.label(AdminLabels.platformKinds, platform.kind), platform.slug ?? ""]
-            .filter { !$0.isEmpty }.joined(separator: " · ")
     }
 
     private func load() async {
@@ -161,8 +160,7 @@ struct AdminPlatformSheet: View {
                     ForEach(platform.compatibleWith ?? []) { plays in
                         AdminRowText(
                             title: plays.platform.label,
-                            detail: [AdminLabels.label(AdminLabels.playMethods, plays.method), plays.note ?? ""]
-                                .filter { !$0.isEmpty }.joined(separator: " · ")
+                            facts: [AdminLabels.label(AdminLabels.playMethods, plays.method), plays.note ?? ""]
                         )
                     }
                     Button("Add what it plays") { addingPlays = true }

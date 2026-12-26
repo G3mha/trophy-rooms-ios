@@ -25,9 +25,10 @@ struct AdminGamesView: View {
                         .accessibilityHidden(true)
                     AdminRowText(
                         title: game.title ?? "",
-                        detail: ([game.type == "BASE_GAME" ? "" : AdminLabels.label(AdminLabels.gameTypes, game.type)]
-                            + [(game.releases ?? []).compactMap { $0.platform?.name }.joined(separator: ", ")])
-                            .filter { !$0.isEmpty }.joined(separator: " · ")
+                        facts: [
+                            game.type == "BASE_GAME" ? "" : AdminLabels.label(AdminLabels.gameTypes, game.type),
+                            (game.releases ?? []).compactMap { $0.platform?.name }.joined(separator: ", "),
+                        ]
                     )
                 }
             }
@@ -214,9 +215,9 @@ struct AdminGameView: View {
             Button { sheet = .release(release) } label: {
                 AdminRowText(
                     title: release.platform?.name ?? "Release",
-                    detail: (release.releaseDates ?? []).map {
+                    facts: (release.releaseDates ?? []).map {
                         "\(AdminLabels.label(AdminLabels.regions, $0.region)) \(AdminDate.text($0.date))"
-                    }.joined(separator: " · ")
+                    }
                 )
             }
             .padding(.leading, 16)
