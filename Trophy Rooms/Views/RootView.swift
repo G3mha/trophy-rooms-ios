@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 import PostHog
 
@@ -21,9 +22,6 @@ struct RootView: View {
         VStack(spacing: 0) {
             if authManager.isSignedIn, adminViewModel.currentUser?.suspendedAt != nil {
                 SuspensionBanner(reason: adminViewModel.currentUser?.suspensionReason) { showingAccountMenu = true }
-            } else if let userId = authManager.userId {
-                SharedAccountNotice(userId: userId) { showingAccountMenu = true }
-                    .id(userId)
             }
             tabs
         }
@@ -33,6 +31,9 @@ struct RootView: View {
         }
         // Last, so the dashboard sheet (and the Game screens it pushes) has it too
         .environmentObject(adminViewModel)
+        .environment(\.toastColors, ToastColors(
+            text: Theme.text, secondaryText: Theme.text2, card: Theme.surface, error: Theme.destructive, link: Theme.text
+        ))
     }
 
     private var tabs: some View {
@@ -47,6 +48,7 @@ struct RootView: View {
                         .postHogScreenView("Home")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
+                        .accountNotice()
                 }
                 .id(authManager.userId)
             }
@@ -57,6 +59,7 @@ struct RootView: View {
                         .postHogScreenView("Trophy Room")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
+                        .accountNotice()
                 }
                 .id(authManager.userId)
             }
@@ -67,6 +70,7 @@ struct RootView: View {
                         .postHogScreenView("Library")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
+                        .accountNotice()
                 }
                 .id(authManager.userId)
             }
@@ -77,6 +81,7 @@ struct RootView: View {
                         .postHogScreenView("Collection")
                         .background(Theme.bg.ignoresSafeArea())
                         .routeDestinations()
+                        .accountNotice()
                 }
                 .id(authManager.userId)
             }
@@ -147,6 +152,7 @@ private struct GlobalSearchSheet: View {
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .routeDestinations()
+            .accountNotice()
         }
         .onChange(of: searchText) {
             Task {
