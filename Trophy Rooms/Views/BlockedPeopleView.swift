@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Everyone the viewer blocked, each with Unblock
@@ -47,7 +48,7 @@ struct BlockedPeopleView: View {
         }
         .background(Theme.bg)
         .screenTitle("Blocked people")
-        .adminAlert($actionError)
+        .errorToast($actionError)
         .task { await load() }
     }
 
@@ -62,6 +63,7 @@ struct BlockedPeopleView: View {
 
     private func unblock(_ person: BlockedPerson) async {
         busyId = person.id
+        actionError = nil
         do {
             try await ModerationAPI.setBlocked(false, userId: person.id)
             people?.removeAll { $0.id == person.id }

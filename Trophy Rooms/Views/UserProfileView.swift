@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 struct UserProfileView: View {
@@ -70,11 +71,7 @@ struct UserProfileView: View {
         } message: {
             Text("You won’t see each other’s profiles or activity.")
         }
-        .alert("Couldn’t do that", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(actionError ?? "")
-        }
+        .errorToast($actionError)
         .task {
             await viewModel.fetchUserProfile(userId: userId)
         }
@@ -96,6 +93,7 @@ struct UserProfileView: View {
     }
 
     private func setBlocked(_ blocked: Bool) async {
+        actionError = nil
         actionError = await viewModel.setBlocked(blocked, userId: userId)
     }
 }
