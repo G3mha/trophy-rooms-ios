@@ -61,7 +61,7 @@ Uppercase appears only in those last two rows.
 
 ## Shape and depth
 
-- **Radius:** 4pt on covers and icons, 6pt on text fields, 8pt on our own overlays. Buttons are Apple's Liquid Glass capsules (see Buttons). Avatars and small round markers are circles. Nothing in our content goes above 8pt. System sheets, menus and alerts keep Apple's shapes.
+- **Radius:** 4pt on covers and icons, 6pt on text fields, 8pt on our own overlays. Buttons are Apple's Liquid Glass capsules (see Buttons). Avatars and small round markers are circles. Nothing in our content goes above 8pt, except toasts (see Toasts). System sheets, menus and alerts keep Apple's shapes.
 - **Covers** get a 1pt white ring at 0.06 (`GameCoverCell` draws it), so dark art doesn't melt into the background.
 - **Shadows:** none in our own content.
 - **Pressed states** change opacity only. Nothing moves or scales.
@@ -77,9 +77,19 @@ Uppercase appears only in those last two rows.
 - **Gaps:** a display heading sits 6pt above its rows, so with the row's 10pt the first row's text is 16pt under it, and 16pt above a row of covers. Sections on a screen are 28pt apart. Lines go between rows only, never above the first or under the last.
 - Screens set `.background(Theme.bg)`.
 
+## Toasts
+
+A message that needs no answer is a toast: the floating glass card from the `SharedAccount` package, the same one Shiny Radar shows. Its look lives there, so change it there, for both apps. `RootView` gives it our colors.
+
+- A screen's error: `.errorToast($model.error)` on the screen, or in the sheet, that owns it. It takes several (`.errorToast($a.error, $b.error)`), and `edge: .top` where the bottom edge has the screen's main button.
+- It stays until it's closed or the next try clears it, so set the error to `nil` at the start of every write.
+- It has no title, so the message has to say what failed.
+- `.accountNotice()` floats the one-time notice about the shared account. It goes on the tabs' own pages only.
+- Alerts are for questions, like Suspend or Delete account. Never one with only an OK button.
+
 ## System chrome
 
-The tab bar, nav bars, toolbars, sheets, menus, alerts, confirmation dialogs, pickers and `ContentUnavailableView.search` are iOS's. Tint them with `text` (the `AccentColor` does that) and leave their glass alone. Buttons are Liquid Glass through Apple's button styles (see Buttons). Never put `glassEffect` on our own content, and never fake a glass button with `glassEffect` on a plain button: use `.buttonStyle(.glass)`, as the Games filter button does.
+The tab bar, nav bars, toolbars, sheets, menus, alerts, confirmation dialogs, pickers and `ContentUnavailableView.search` are iOS's. Tint them with `text` (the `AccentColor` does that) and leave their glass alone. Buttons are Liquid Glass through Apple's button styles (see Buttons). Never put `glassEffect` on our own content (toasts bring their own), and never fake a glass button with `glassEffect` on a plain button: use `.buttonStyle(.glass)`, as the Games filter button does.
 
 Each nav bar rule lives in one place, so a screen only names itself and adds its own buttons:
 
@@ -187,9 +197,9 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 ## Banned
 
 - gradients in our own content, except a scrim that fades an image into the screen
-- glass or blur in our own content
+- glass or blur in our own content, toasts aside
 - shadows, colored left stripes, bento grids, rows of three feature cards, emoji headings
-- animations that move or scale on press, and anything animating in. Our own animations change color or opacity over about 150ms. System push, sheet and menu transitions stay
+- animations that move or scale on press, and anything animating in, toasts aside. Our own animations change color or opacity over about 150ms. System push, sheet and menu transitions stay
 - colored categories, new accent colors, new fonts, new dependencies, and icons other than SF Symbols
 - uppercase headings
 - a custom tab bar, hand-drawn nav bars, or rebuilt system sheets, menus and alerts
