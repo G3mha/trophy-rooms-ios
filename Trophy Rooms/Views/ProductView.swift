@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// A product: its box art, the releases it holds (each opening the Game
@@ -9,7 +10,7 @@ struct ProductView: View {
     @State private var addingCopy = false
     @State private var editingCopy: Copy?
     @State private var editingProduct = false
-    @State private var photosFailed = false
+    @State private var photosError: String?
     @State private var reporting = false
     /// Saved by the editor without its photos; said once the sheet is gone
     @State private var savedWithoutPhotos = false
@@ -56,16 +57,7 @@ struct ProductView: View {
                 await model.load(signedIn: authManager.isSignedIn)
             }
         }
-        .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.error ?? "")
-        }
-        .alert("Photos didn’t upload", isPresented: $photosFailed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("The product was saved, but its photos didn’t upload. Try adding them again.")
-        }
+        .errorToast($model.error, $photosError)
         .sheet(isPresented: $addingCopy) {
             if let product = model.product {
                 AddCopyFlow(product: product) { outcome in Task { await model.apply(outcome) } }
@@ -76,7 +68,7 @@ struct ProductView: View {
         }
         // Read the product again either way: a removed photo is gone even after Cancel
         .sheet(isPresented: $editingProduct, onDismiss: {
-            photosFailed = savedWithoutPhotos
+            photosError = savedWithoutPhotos ? "The product was saved, but its photos didn’t upload. Try adding them again." : nil
             savedWithoutPhotos = false
             Task { await model.load(signedIn: authManager.isSignedIn) }
         }) {

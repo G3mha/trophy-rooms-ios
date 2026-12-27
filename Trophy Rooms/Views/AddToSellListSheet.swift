@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Lists a copy for sale, or edits its listing: the asking price, a link and
@@ -90,11 +91,7 @@ struct AddToSellListSheet: View {
                     }
                 }
             }
-            .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(error ?? "")
-            }
+            .errorToast($error)
         }
         .interactiveDismissDisabled(busy)
     }
@@ -102,6 +99,7 @@ struct AddToSellListSheet: View {
     private func save() async {
         guard !busy else { return }
         busy = true
+        error = nil
         defer { busy = false }
         let trimmedLink = link.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedNotes = notes.trimmingCharacters(in: .whitespacesAndNewlines)

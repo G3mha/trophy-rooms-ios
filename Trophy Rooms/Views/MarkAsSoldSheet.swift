@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Marks a listing sold, with what it went for and when. The copy stays in the
@@ -68,11 +69,7 @@ struct MarkAsSoldSheet: View {
                     }
                 }
             }
-            .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(error ?? "")
-            }
+            .errorToast($error)
         }
         .interactiveDismissDisabled(busy)
     }
@@ -80,6 +77,7 @@ struct MarkAsSoldSheet: View {
     private func save() async {
         guard !busy else { return }
         busy = true
+        error = nil
         defer { busy = false }
         let input: [String: Any] = [
             "salePrice": typedPrice.value ?? NSNull(),

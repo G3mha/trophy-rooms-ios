@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 private enum CollectionTab: Int, Hashable {
@@ -163,11 +164,7 @@ struct CollectionView: View {
         } message: { _ in
             Text("Runs played from it keep going without it. If it’s on your sell list, that listing goes too, sold or not.")
         }
-        .alert("Something went wrong", isPresented: showsError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(collection.error ?? buylist.error ?? sellList.error ?? "")
-        }
+        .errorToast($collection.error, $buylist.error, $sellList.error)
         // Again on every return, so changes made on a product or game screen show here
         .task {
             if authManager.isSignedIn {
@@ -177,19 +174,6 @@ struct CollectionView: View {
                 _ = await (copies, wanted, selling)
             }
         }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(
-            get: { collection.error != nil || buylist.error != nil || sellList.error != nil },
-            set: { shown in
-                if !shown {
-                    collection.error = nil
-                    buylist.error = nil
-                    sellList.error = nil
-                }
-            }
-        )
     }
 
     @ViewBuilder

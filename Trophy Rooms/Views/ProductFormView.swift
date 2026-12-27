@@ -1,5 +1,6 @@
 import PhotosUI
 import Supabase
+import SharedAccount
 import SwiftUI
 import UIKit
 
@@ -302,6 +303,7 @@ final class ProductFormModel {
     func removePhoto(_ side: ProductImageSide) async {
         guard let productId, !isSaving else { return }
         isSaving = true
+        error = nil
         defer { isSaving = false }
         do {
             let response = try await send(
@@ -396,11 +398,7 @@ struct ProductFormView: View {
         } message: { _ in
             Text("This deletes the file, and it can’t be undone.")
         }
-        .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.error ?? "")
-        }
+        .errorToast($model.error)
     }
 
     private func pick(_ item: PhotosPickerItem?, for side: ProductImageSide) {

@@ -1,4 +1,5 @@
 import AVFoundation
+import SharedAccount
 import SwiftUI
 import UIKit
 
@@ -255,6 +256,7 @@ final class AddCopyModel {
     func save() async -> AddCopyFlow.Outcome? {
         guard let product = steps.product, !busy, TypedPrice(draft.price).isValid else { return nil }
         busy = true
+        error = nil
         defer { busy = false }
         let input = draft.input(physical: physical)
         do {
@@ -278,6 +280,7 @@ final class AddCopyModel {
     func remove() async -> AddCopyFlow.Outcome? {
         guard let copy, !busy else { return nil }
         busy = true
+        error = nil
         defer { busy = false }
         do {
             _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn’t remove the copy.")
@@ -376,11 +379,7 @@ struct AddCopyFlow: View {
                 }
             }
             .background(Theme.bg)
-            .alert("Something went wrong", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(model.error ?? "")
-            }
+            .errorToast($model.error)
         }
         .interactiveDismissDisabled(saving)
         .fullScreenCover(isPresented: $scanning) {
