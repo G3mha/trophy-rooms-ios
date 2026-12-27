@@ -47,6 +47,7 @@ final class TrophyRoomViewModel {
     /// `reportsFailure`: the viewer asked for it, so a failure over loaded data says so
     func load(reportsFailure: Bool = false) async {
         if totals == nil { phase = .loading }
+        refreshError = nil
         do {
             async let me: MeResponse = NetworkService.shared.fetch(query: Self.meQuery)
             async let myRuns: RunsResponse = NetworkService.shared.fetch(query: Self.runsQuery)
@@ -61,7 +62,7 @@ final class TrophyRoomViewModel {
             if totals == nil {
                 phase = .failed(error.localizedDescription)
             } else if reportsFailure {
-                refreshError = error.localizedDescription
+                refreshError = "Couldn’t refresh. \(error.localizedDescription)"
             }
         }
     }
