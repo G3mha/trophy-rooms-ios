@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 import Observation
 
@@ -241,6 +242,7 @@ final class RunEditorModel {
     func save(through runTick: RunTick?) async -> Run? {
         guard draft.isComplete, let release = draft.release else { return nil }
         busy = true
+        error = nil
         defer { busy = false }
         if let run {
             return await write(Self.updateRun, ["id": run.id, "input": draft.input], \.updateRun, or: "Couldn’t save the run.")?.run
@@ -262,6 +264,7 @@ final class RunEditorModel {
     func delete() async -> RunMutationResult? {
         guard let run else { return nil }
         busy = true
+        error = nil
         defer { busy = false }
         return await write(Self.deleteRun, ["id": run.id], \.deleteRun, or: "Couldn’t delete the run.")
     }
@@ -275,7 +278,6 @@ final class RunEditorModel {
         do {
             let response: WriteResponse = try await fetch(document, variables)
             if let result = response[keyPath: field], result.success == true {
-                error = nil
                 return result
             }
             error = response[keyPath: field]?.error?.message ?? fallback
@@ -432,11 +434,7 @@ struct RunEditorSheet: View {
                     }
                 }
             }
-            .alert("Something went wrong", isPresented: showsError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(model.error ?? "")
-            }
+            .errorToast($model.error)
             .confirmationDialog("Delete this run?", isPresented: $confirmsDelete, titleVisibility: .visible) {
                 Button("Delete run", role: .destructive) { Task { await delete() } }
             } message: {
@@ -445,10 +443,6 @@ struct RunEditorSheet: View {
         }
         .interactiveDismissDisabled(model.busy)
         .task { await model.load() }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
     }
 
     private var form: some View {

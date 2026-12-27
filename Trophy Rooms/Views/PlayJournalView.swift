@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// The play journal: sessions logged on runs, by day, with the streak and the
@@ -55,20 +56,12 @@ struct PlayJournalView: View {
         .sheet(item: $editingSession) { session in
             EditPlaySessionSheet(session: session, model: model)
         }
-        .alert("Something went wrong", isPresented: showsError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.error ?? "")
-        }
+        .errorToast($model.error)
         .task {
             if authManager.isSignedIn {
                 await model.load()
             }
         }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })
     }
 
     private var journalList: some View {

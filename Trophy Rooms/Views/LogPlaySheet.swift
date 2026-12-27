@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 // MARK: - Log Play Sheet
@@ -109,11 +110,7 @@ struct LogPlaySheet: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .alert("Something went wrong", isPresented: showsError) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(error ?? "")
-            }
+            .errorToast($error, edge: .top)
             .sheet(isPresented: $startsRun) {
                 RunEditorSheet(release: nil, gameTitle: nil, runTick: model.runTick) { outcome in
                     guard case .saved(let run) = outcome else { return }
@@ -131,10 +128,6 @@ struct LogPlaySheet: View {
                 selectedRunId = candidates.first?.id
             }
         }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(get: { error != nil }, set: { if !$0 { error = nil } })
     }
 
     @ViewBuilder
@@ -226,6 +219,7 @@ struct LogPlaySheet: View {
     private func save() {
         guard let runId = selectedRunId else { return }
         isSaving = true
+        error = nil
         Task {
             do {
                 try await model.log(runId: runId, playedOn: playedOnDate, minutes: minutes, notes: notes)
@@ -395,11 +389,7 @@ struct EditPlaySessionSheet: View {
                     Button("Cancel") { dismiss() }
                 }
             }
-            .alert("Something went wrong", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text(error ?? "")
-            }
+            .errorToast($error, edge: .top)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
@@ -408,6 +398,7 @@ struct EditPlaySessionSheet: View {
 
     private func save() {
         isSaving = true
+        error = nil
         Task {
             do {
                 try await model.update(id: session.id, playedOn: date, minutes: minutes, notes: notes)
