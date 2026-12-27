@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// A game: the selected release's trophies with the viewer's ticks, their runs
@@ -56,11 +57,7 @@ struct GameView: View {
             }
             hasAppeared = true
         }
-        .alert("Something went wrong", isPresented: showsError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.runTick.error ?? model.error ?? "")
-        }
+        .errorToast(Bindable(model.runTick).error, $model.error)
         .sheet(item: $editor) { target in
             if let run = target.run {
                 RunEditorSheet(run: run, onDone: apply)
@@ -77,18 +74,6 @@ struct GameView: View {
         case .deleted(let runId, let trophy):
             Task { await model.deleted(runId: runId, trophy: trophy) }
         }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(
-            get: { model.runTick.error != nil || model.error != nil },
-            set: { shown in
-                if !shown {
-                    model.runTick.error = nil
-                    model.error = nil
-                }
-            }
-        )
     }
 
     private func refresh(quietly: Bool = false) async {

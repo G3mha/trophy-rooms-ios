@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// A DLC: its trophy lists on the selected release, with the viewer's ticks in
@@ -43,23 +44,7 @@ struct DLCDetailView: View {
             }
             hasAppeared = true
         }
-        .alert("Something went wrong", isPresented: showsError) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.runTick.error ?? model.error ?? "")
-        }
-    }
-
-    private var showsError: Binding<Bool> {
-        Binding(
-            get: { model.runTick.error != nil || model.error != nil },
-            set: { shown in
-                if !shown {
-                    model.runTick.error = nil
-                    model.error = nil
-                }
-            }
-        )
+        .errorToast(Bindable(model.runTick).error, $model.error)
     }
 
     private func refresh() async {
