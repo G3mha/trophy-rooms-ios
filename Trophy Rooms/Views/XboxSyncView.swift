@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 import AuthenticationServices
 
@@ -50,17 +51,14 @@ struct XboxSyncView: View {
             }
         }
         .navigationDestination(isPresented: $showSync) { AccountView() }
-        .alert("Couldn’t sign in with Xbox", isPresented: Binding(get: { signInError != nil }, set: { if !$0 { signInError = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(signInError ?? "")
-        }
+        .errorToast($signInError)
     }
 
     /// Microsoft sign-in through the API's bridge, which keeps the Xbox token and comes back to the app
     private func signIn() async {
         guard !signingIn, let url = NetworkService.shared.apiURL("/auth/xbox/connect?return=ios") else { return }
         signingIn = true
+        signInError = nil
         defer { signingIn = false }
         do {
             let callback = try await webAuthenticationSession.authenticate(
@@ -70,14 +68,14 @@ struct XboxSyncView: View {
             )
             let code = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "error" }?.value
             if let code, code != "cancelled" {
-                signInError = Self.signInErrors[code] ?? "Try again in a moment."
+                signInError = "Couldn’t sign in with Xbox. \(Self.signInErrors[code] ?? "Try again in a moment.")"
                 return
             }
             reload += 1
         } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
             // Closed Microsoft's page - not an error
         } catch {
-            signInError = error.localizedDescription
+            signInError = "Couldn’t sign in with Xbox. \(error.localizedDescription)"
         }
     }
 }

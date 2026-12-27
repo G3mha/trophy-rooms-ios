@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Brings the viewer's Steam games in as Steam copies and runs, with their
@@ -40,14 +41,8 @@ struct SteamSyncView: View {
         .background(Theme.bg)
         .screenTitle("Steam sync")
         .navigationDestination(isPresented: $showSync) { AccountView() }
-        .alert("Something went wrong", isPresented: Binding(
-            get: { model.syncError != nil },
-            set: { if !$0 { model.syncError = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.syncError ?? "")
-        }
+        // At the top, since the sync button is at the bottom
+        .errorToast($model.syncError, edge: .top)
         // Again on return from Sync, where Steam may have been connected
         .task {
             if model.results == nil { await model.load() }

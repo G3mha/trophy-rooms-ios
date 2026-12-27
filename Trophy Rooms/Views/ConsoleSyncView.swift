@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// The list, sync bar and summary Xbox and PlayStation sync share. Each
@@ -45,14 +46,8 @@ struct ConsoleSyncView<NotReady: View>: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.bg)
         .screenTitle(title)
-        .alert("Something went wrong", isPresented: Binding(
-            get: { model.syncError != nil },
-            set: { if !$0 { model.syncError = nil } }
-        )) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(model.syncError ?? "")
-        }
+        // At the top, since the sync button is at the bottom
+        .errorToast($model.syncError, edge: .top)
         .task(id: reload) {
             if model.results == nil { await model.load() }
         }
