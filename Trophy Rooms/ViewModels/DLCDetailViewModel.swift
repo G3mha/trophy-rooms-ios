@@ -106,6 +106,7 @@ final class DLCDetailViewModel {
         if signedIn { runLoads.begin() }
         defer { if signedIn { runLoads.end() } }
         if dlc == nil { phase = .loading }
+        error = nil
         do {
             let response: DLCResponse = try await fetch(Self.dlcQuery, ["id": id])
             guard let dlc = response.dlc else {

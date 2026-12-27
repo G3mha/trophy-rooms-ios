@@ -50,6 +50,7 @@ final class ProductViewModel {
 
     private func loadProduct() async {
         if product == nil { phase = .loading }
+        error = nil
         do {
             let response: ProductResponse = try await NetworkService.shared.fetch(query: Self.productQuery, variables: ["id": productId])
             guard let product = response.product else {
@@ -109,6 +110,7 @@ final class ProductViewModel {
     private func write(_ body: () async throws -> Void) async {
         guard !isWriting else { return }
         isWriting = true
+        error = nil
         defer { isWriting = false }
         do {
             try await body()

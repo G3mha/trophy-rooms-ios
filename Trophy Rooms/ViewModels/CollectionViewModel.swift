@@ -109,6 +109,7 @@ final class CollectionViewModel {
     // MARK: - Writes
 
     func remove(_ copy: Copy) async {
+        error = nil
         do {
             _ = try await sendWrite(CollectionMutations.removeCopy, ["id": copy.id], \.removeCopy, or: "Couldn’t remove the copy.")
             copies?.removeAll { $0.id == copy.id }

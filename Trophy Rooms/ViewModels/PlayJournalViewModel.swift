@@ -103,6 +103,7 @@ final class PlayJournalViewModel {
     }
 
     func delete(id: String) async {
+        error = nil
         do {
             try await write(Self.deleteSession, ["id": id], \.deletePlaySession, or: "Couldn’t delete the session.")
             await load()

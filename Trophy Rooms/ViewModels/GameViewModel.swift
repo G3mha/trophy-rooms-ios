@@ -84,6 +84,7 @@ final class GameViewModel {
         if reloadsRuns { runLoads.begin() }
         defer { if reloadsRuns { runLoads.end() } }
         if game == nil { phase = .loading }
+        if !quietly { error = nil }
         do {
             let response: GameResponse = try await fetch(Self.gameQuery, ["slug": slug])
             guard let game = response.game else {
@@ -242,12 +243,12 @@ final class GameViewModel {
         or fallback: String
     ) async -> Result? {
         isWriting = true
+        error = nil
         defer { isWriting = false }
         do {
             let response: WriteResponse = try await fetch(document, variables)
             let result = response[keyPath: field]
             if let result, result.success == true {
-                error = nil
                 return result
             }
             error = result?.error?.message ?? fallback

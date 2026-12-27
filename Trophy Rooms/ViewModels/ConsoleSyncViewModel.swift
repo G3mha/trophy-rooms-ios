@@ -54,6 +54,7 @@ final class ConsoleSyncViewModel {
         var done: [ConsoleSyncResult.Game] = []
         names = Dictionary(games.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
         progress = (0, games.count)
+        syncError = nil
         for batch in ConsoleSyncPlatform.batches(games.map(\.id)) {
             let result: ConsoleSyncResult?
             do {

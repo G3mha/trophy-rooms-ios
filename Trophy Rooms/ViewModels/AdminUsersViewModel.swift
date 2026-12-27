@@ -42,6 +42,7 @@ class AdminUsersViewModel: ObservableObject {
     func loadMore() async {
         guard hasMore, !isLoadingMore else { return }
         isLoadingMore = true
+        actionError = nil
         let mine = generation
         defer { isLoadingMore = false }
         do {

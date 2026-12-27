@@ -49,6 +49,7 @@ final class SteamSyncViewModel {
         var done: [SteamSyncResult.Game] = []
         names = Dictionary(games.map { ($0.appId, $0.name) }, uniquingKeysWith: { first, _ in first })
         progress = (0, games.count)
+        syncError = nil
         for batch in SteamSyncAPI.batches(games.map(\.appId)) {
             let result: SteamSyncResult?
             do {

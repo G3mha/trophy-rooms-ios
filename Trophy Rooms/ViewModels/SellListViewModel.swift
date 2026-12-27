@@ -104,6 +104,7 @@ final class SellListViewModel {
     private func write(_ item: SellListItem, _ body: () async throws -> Void) async {
         guard !busyIds.contains(item.id) else { return }
         busyIds.insert(item.id)
+        error = nil
         defer { busyIds.remove(item.id) }
         do {
             try await body()

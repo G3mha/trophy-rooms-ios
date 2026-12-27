@@ -11,7 +11,7 @@ final class RunTick {
 
     /// Achievements with a tick on its way to the server
     private(set) var pending: Set<String> = []
-    /// The last refused or failed write, for the screen to show. A write that succeeds clears it.
+    /// The last refused or failed write, for the screen to show. The next write clears it.
     var error: String?
 
     @ObservationIgnored private let send: Send
@@ -63,10 +63,10 @@ final class RunTick {
         _ field: KeyPath<RunMutationResponse, RunMutationResult?>,
         or fallback: String
     ) async -> RunMutationResult? {
+        error = nil
         do {
             let result = try await send(document, variables)[keyPath: field]
             if result?.success == true, result?.run != nil {
-                error = nil
                 return result
             }
             error = result?.error?.message ?? fallback

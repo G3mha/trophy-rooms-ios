@@ -89,6 +89,7 @@ final class BuylistViewModel {
     func remove(_ item: BuylistItem, bought: Bool = false) async {
         guard !busyIds.contains(item.id) else { return }
         busyIds.insert(item.id)
+        error = nil
         defer { busyIds.remove(item.id) }
         do {
             _ = try await sendWrite(CollectionMutations.removeFromBuylist, ["id": item.id], \.removeFromBuylist, or: "Couldn’t remove it from your buylist.")
