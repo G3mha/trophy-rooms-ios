@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 struct AdminUsersView: View {
@@ -54,7 +55,7 @@ struct AdminUsersView: View {
         .navigationTitle("Users & roles")
         // The system search field, like the other admin lists
         .searchable(text: $searchText, prompt: "Search by email or name")
-        .adminAlert($viewModel.actionError)
+        .errorToast($viewModel.actionError)
         .task(id: searchText) {
             // Debounced; an empty search lists everyone, newest first
             if !searchText.isEmpty { try? await Task.sleep(for: .milliseconds(400)) }

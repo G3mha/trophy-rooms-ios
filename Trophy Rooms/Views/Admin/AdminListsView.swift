@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Trophy lists, A to Z a page at a time: all of them, one game's, or by title.
@@ -86,6 +87,7 @@ struct AdminListsView: View {
         .confirmationDialog("Delete \(deleting?.title ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete list", role: .destructive) {
                 guard let list = deleting else { return }
+                error = nil
                 Task {
                     do {
                         try await AdminAPI.write(AdminAPI.deleteAchievementSet, ["id": list.id])
@@ -98,7 +100,7 @@ struct AdminListsView: View {
         } message: {
             Text("Its trophies and every tick of them go with it, and trophies on its releases are settled again.")
         }
-        .adminAlert($error)
+        .errorToast($error)
     }
 
     private func facts(_ list: AdminData.TrophyList) -> [String] {

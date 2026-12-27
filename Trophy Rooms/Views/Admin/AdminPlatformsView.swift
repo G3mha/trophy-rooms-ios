@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 struct AdminPlatformsView: View {
@@ -52,6 +53,7 @@ struct AdminPlatformsView: View {
         .confirmationDialog("Delete \(deleting?.name ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete platform", role: .destructive) {
                 guard let platform = deleting else { return }
+                error = nil
                 Task {
                     do {
                         try await AdminAPI.write(AdminAPI.deletePlatform, ["id": platform.id])
@@ -64,7 +66,7 @@ struct AdminPlatformsView: View {
         } message: {
             Text("Its launch dates go with it. The API refuses while games are released for it.")
         }
-        .adminAlert($error)
+        .errorToast($error)
     }
 
     private func facts(_ platform: AdminData.Platform) -> [String] {

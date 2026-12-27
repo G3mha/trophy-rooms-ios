@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Every game, A to Z or by relevance to a search, a page at a time
@@ -140,7 +141,7 @@ struct AdminGameView: View {
         } message: { removal in
             Text(consequence(of: removal.kind))
         }
-        .adminAlert($error)
+        .errorToast($error)
     }
 
     private func consequence(of kind: Removal.Kind) -> String {
@@ -246,6 +247,7 @@ struct AdminGameView: View {
     }
 
     private func remove(_ removal: Removal) async {
+        error = nil
         do {
             switch removal.kind {
             case .game: try await AdminAPI.write(AdminAPI.deleteGame, ["id": removal.id])

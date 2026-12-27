@@ -145,17 +145,6 @@ final class AdminPager<Item: Identifiable> {
     }
 }
 
-extension View {
-    /// A write the API refused or that failed, said as it came back
-    func adminAlert(_ message: Binding<String?>) -> some View {
-        alert("Couldn’t do that", isPresented: Binding(get: { message.wrappedValue != nil }, set: { if !$0 { message.wrappedValue = nil } })) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(message.wrappedValue ?? "")
-        }
-    }
-}
-
 /// The footer of a paged admin list
 struct AdminLoadMore<Item: Identifiable>: View {
     let pager: AdminPager<Item>

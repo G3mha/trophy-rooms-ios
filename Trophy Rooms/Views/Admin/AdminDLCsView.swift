@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// One game's DLC. "Sold for" is the releases a DLC is linked to directly.
@@ -82,6 +83,7 @@ struct AdminDLCsView: View {
         .confirmationDialog("Delete \(deleting?.name ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete DLC", role: .destructive) {
                 guard let dlc = deleting else { return }
+                error = nil
                 Task {
                     do {
                         try await AdminAPI.write(AdminAPI.deleteDlc, ["id": dlc.id])
@@ -94,7 +96,7 @@ struct AdminDLCsView: View {
         } message: {
             Text("Its trophy lists go with it. The API refuses while players have trophies on it.")
         }
-        .adminAlert($error)
+        .errorToast($error)
     }
 
     private func load() async {

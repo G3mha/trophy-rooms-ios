@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Items with open reports, newest first; admins only. Opening one shows its
@@ -169,7 +170,7 @@ struct AdminReportDetailView: View {
         .listStyle(.insetGrouped)
         .themedGroupedList()
         .screenTitle("Report")
-        .adminAlert($error)
+        .errorToast($error)
         .alert("Suspend?", isPresented: $suspending) {
             TextField("Reason (optional)", text: $reason)
             Button("Cancel", role: .cancel) { reason = "" }
@@ -228,6 +229,7 @@ struct AdminReportDetailView: View {
     /// meanwhile is gone from it, and this screen closes instead of showing it stale
     private func run(_ work: () async throws -> Void) async {
         busy = true
+        error = nil
         defer { busy = false }
         do {
             try await work()

@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 
 /// Every product, a page at a time. Editing one opens its own screen; here a
@@ -46,6 +47,7 @@ struct AdminProductsView: View {
         .confirmationDialog("Delete \(deleting?.name ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete product", role: .destructive) {
                 guard let product = deleting else { return }
+                error = nil
                 Task {
                     do {
                         try await AdminAPI.write(AdminAPI.deleteProduct, ["id": product.id])
@@ -58,7 +60,7 @@ struct AdminProductsView: View {
         } message: {
             Text("Its box photos go with it. A product with copies or buylist items can’t be deleted: merge it into another product instead.")
         }
-        .adminAlert($error)
+        .errorToast($error)
     }
 
     private func load() async {

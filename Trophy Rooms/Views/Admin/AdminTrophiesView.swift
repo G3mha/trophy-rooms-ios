@@ -1,3 +1,4 @@
+import SharedAccount
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -126,6 +127,7 @@ struct AdminTrophiesView: View {
         .confirmationDialog("Delete \(deleting?.title ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("Delete trophy", role: .destructive) {
                 guard let trophy = deleting else { return }
+                error = nil
                 Task {
                     do {
                         try await AdminAPI.write(AdminAPI.deleteAchievement, ["id": trophy.id])
@@ -138,7 +140,7 @@ struct AdminTrophiesView: View {
         } message: {
             Text("Every tick of it goes with it.")
         }
-        .adminAlert($error)
+        .errorToast($error)
     }
 
     private func tint(_ tier: String?) -> Color {
