@@ -87,6 +87,7 @@ struct ActivityEntry: Codable, Identifiable {
     let gameSlug: String?
     /// The schema allows null; the row reads a String, so a missing title becomes "a game"
     let gameTitle: String
+    let coverUrl: String?
     let releaseId: String?
     let runStatus: String?
     let happenedAt: String?
@@ -99,6 +100,7 @@ struct ActivityEntry: Codable, Identifiable {
         userName = try c.decodeIfPresent(String.self, forKey: .userName)
         gameSlug = try c.decodeIfPresent(String.self, forKey: .gameSlug)
         gameTitle = try c.decodeIfPresent(String.self, forKey: .gameTitle) ?? "a game"
+        coverUrl = try c.decodeIfPresent(String.self, forKey: .coverUrl)
         releaseId = try c.decodeIfPresent(String.self, forKey: .releaseId)
         runStatus = try c.decodeIfPresent(String.self, forKey: .runStatus)
         happenedAt = try c.decodeIfPresent(String.self, forKey: .happenedAt)

@@ -329,23 +329,52 @@ private struct HomeShelves: View {
                         .font(Theme.display(22, relativeTo: .title2))
                         .foregroundStyle(Theme.text)
                         .accessibilityAddTraits(.isHeader)
-                    ForEach(Array(shelves.platinums.enumerated()), id: \.element.id) { index, activity in
-                        if index > 0 {
-                            Hairline()
-                        }
-                        if let slug = activity.gameSlug {
-                            NavigationLink(value: Route.game(slug: slug, releaseId: activity.releaseId)) {
-                                ActivityFeedRow(activity: activity)
+                    VStack(spacing: 0) {
+                        ForEach(shelves.platinums) { activity in
+                            if let slug = activity.gameSlug {
+                                NavigationLink(value: Route.game(slug: slug, releaseId: activity.releaseId)) {
+                                    PlatinumRow(activity: activity)
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                PlatinumRow(activity: activity)
                             }
-                            .buttonStyle(.plain)
-                        } else {
-                            ActivityFeedRow(activity: activity)
                         }
                     }
                 }
                 .padding(.horizontal)
             }
         }
+    }
+}
+
+/// A game someone earned the Platinum in. The section's heading says so, and the covers set the
+/// rows apart, so there's no trophy and no line between them.
+private struct PlatinumRow: View {
+    let activity: ActivityEntry
+
+    var body: some View {
+        HStack(spacing: 12) {
+            GameCoverCell(coverUrl: activity.coverUrl, title: activity.gameTitle)
+                .frame(width: 36)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(activity.gameTitle)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.text)
+                Text(activity.displayName)
+                    .font(.footnote)
+                    .foregroundStyle(Theme.text2)
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            Text(activity.earnedAt.relativeDate ?? "")
+                .font(.caption)
+                .foregroundStyle(Theme.text3)
+        }
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 }
 

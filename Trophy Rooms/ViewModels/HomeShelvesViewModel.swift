@@ -38,6 +38,7 @@ final class HomeShelvesViewModel: ObservableObject {
                 userName
                 gameSlug
                 gameTitle
+                coverUrl
                 releaseId
                 runStatus
                 happenedAt
@@ -47,7 +48,7 @@ final class HomeShelvesViewModel: ObservableObject {
         do {
             let response: Response = try await NetworkService.shared.fetch(
                 query: query,
-                variables: ["popularLimit": 6, "activityLimit": 5]
+                variables: ["popularLimit": 6, "activityLimit": 3]
             )
             popular = (response.popularGames ?? []).filter { $0.slug != nil && $0.title != nil }
             platinums = response.recentTrophyActivity ?? []
