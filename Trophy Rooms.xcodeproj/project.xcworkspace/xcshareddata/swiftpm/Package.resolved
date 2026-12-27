@@ -1,5 +1,5 @@
 {
-  "originHash" : "e97d4ae5ffff5d74d64ee91d0c363e1d5173eaee626a7824a764160344eb7061",
+  "originHash" : "3ae499619515eed18f5bb53d9de8656acf7d0e4832454e599e65efffb1ffc58e",
   "pins" : [
     {
       "identity" : "kingfisher",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "0636edc3b7caccb3a1fb66b0f87fff90ffa3feac",
         "version" : "4.5.5"
+      }
+    },
+    {
+      "identity" : "shared-account",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/G3mha/shared-account",
+      "state" : {
+        "revision" : "7d426383bbae2948d4aa6ca2d384bf6dd3cf7f95",
+        "version" : "1.1.0"
       }
     },
     {

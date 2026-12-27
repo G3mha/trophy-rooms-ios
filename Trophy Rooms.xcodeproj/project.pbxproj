@@ -11,6 +11,7 @@
 		EB454BBE2F6737270033B7C6 /* Kingfisher in Frameworks */ = {isa = PBXBuildFile; productRef = EB454BBF2F6737270033B7C6 /* Kingfisher */; };
 		EB78D08E3029957900A0D76D /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = EB78D08D3029957900A0D76D /* Supabase */; };
 		EB9F00012FA0000000000001 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = EB9F00022FA0000000000001 /* PostHog */; };
+		EB9F00042FA0000000000001 /* SharedAccount in Frameworks */ = {isa = PBXBuildFile; productRef = EB9F00052FA0000000000001 /* SharedAccount */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -64,6 +65,7 @@
 				EB454BBE2F6737270033B7C6 /* Kingfisher in Frameworks */,
 				EB78D08E3029957900A0D76D /* Supabase in Frameworks */,
 				EB9F00012FA0000000000001 /* PostHog in Frameworks */,
+				EB9F00042FA0000000000001 /* SharedAccount in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -137,6 +139,7 @@
 				EB454BBF2F6737270033B7C6 /* Kingfisher */,
 				EB78D08D3029957900A0D76D /* Supabase */,
 				EB9F00022FA0000000000001 /* PostHog */,
+				EB9F00052FA0000000000001 /* SharedAccount */,
 			);
 			productName = "Trophy Rooms";
 			productReference = EB7016802F549F3B0099D8C5 /* Trophy Rooms.app */;
@@ -224,6 +227,7 @@
 				EB454BC02F6737280033B7C6 /* XCRemoteSwiftPackageReference "Kingfisher" */,
 				EB78D0823029957900A0D76D /* XCRemoteSwiftPackageReference "supabase-swift" */,
 				EB9F00032FA0000000000001 /* XCRemoteSwiftPackageReference "posthog-ios" */,
+				EB9F00062FA0000000000001 /* XCRemoteSwiftPackageReference "shared-account" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = EB7016812F549F3B0099D8C5 /* Products */;
@@ -660,6 +664,14 @@
 				minimumVersion = 4.5.5;
 			};
 		};
+		EB9F00062FA0000000000001 /* XCRemoteSwiftPackageReference "shared-account" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/G3mha/shared-account";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -677,6 +689,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = EB9F00032FA0000000000001 /* XCRemoteSwiftPackageReference "posthog-ios" */;
 			productName = PostHog;
+		};
+		EB9F00052FA0000000000001 /* SharedAccount */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EB9F00062FA0000000000001 /* XCRemoteSwiftPackageReference "shared-account" */;
+			productName = SharedAccount;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
