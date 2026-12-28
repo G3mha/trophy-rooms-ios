@@ -30,7 +30,8 @@ struct BrowseFilters: Equatable {
 final class GameBrowseViewModel: ObservableObject {
     @Published private(set) var games: [BrowseGame] = []
     @Published private(set) var platforms: [BrowsePlatform] = []
-    @Published private(set) var isLoading = false
+    // Starts true so the first frame shows the skeleton, not "No games yet"
+    @Published private(set) var isLoading = true
     /// Appending the next page, kept apart from `isLoading` so the grid stays on screen
     @Published private(set) var isLoadingMore = false
     @Published private(set) var hasNextPage = false
