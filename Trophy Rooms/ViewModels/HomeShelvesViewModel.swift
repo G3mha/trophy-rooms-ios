@@ -16,6 +16,8 @@ struct PopularGame: Identifiable, Decodable {
 final class HomeShelvesViewModel: ObservableObject {
     @Published private(set) var popular: [PopularGame] = []
     @Published private(set) var platinums: [ActivityEntry] = []
+    /// Until the first load ends; a reload keeps the shelves on screen
+    @Published private(set) var isLoading = true
 
     private struct Response: Decodable {
         let popularGames: [PopularGame]?
@@ -23,6 +25,7 @@ final class HomeShelvesViewModel: ObservableObject {
     }
 
     func load() async {
+        defer { isLoading = false }
         let query = """
         query GetHomeShelves($popularLimit: Int, $activityLimit: Int) {
             popularGames(limit: $popularLimit) {

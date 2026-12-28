@@ -318,6 +318,15 @@ private struct HomeShelves: View {
     }
 
     var body: some View {
+        if shelves.isLoading {
+            // The grid can land first, and the shelves would push it down
+            CabinetLoadingView("Loading popular games", layout: .shelves)
+        } else {
+            content
+        }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 28) {
             CoverShelf(title: "Popular this week", entries: popularEntries) { entry in
                 RouteView(.game(slug: entry.id))
