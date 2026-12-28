@@ -41,11 +41,12 @@ struct CabinetLoadingView: View {
         .padding(.top, 8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .clipped()
-        .opacity(pulsing ? 0.5 : 1)
-        .cabinetAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true), value: pulsing)
-        // Never start the pulse under Reduce Motion: the animation is nil
-        // there, so flipping `pulsing` would dim the skeleton to 50% and
-        // leave it there rather than resting at full opacity.
+        // Only the opacity animates. With `animation(_:value:)` a nav bar settling during a
+        // push joined the pulse, and the whole skeleton bobbed up and down.
+        .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
+            $0.opacity(pulsing ? 0.5 : 1)
+        }
+        // Under Reduce Motion the pulse never starts, so it rests at full opacity
         .onAppear { pulsing = !reduceMotion }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(message)
