@@ -23,7 +23,7 @@ struct ProductView: View {
         Group {
             switch model.phase {
             case .loading:
-                CabinetLoadingView("Loading product", layout: .detail)
+                CabinetLoadingView("Loading product", layout: .detail(hasActions: authManager.isSignedIn))
             case .failed(let message):
                 ErrorStateView(message) { Task { await model.load(signedIn: authManager.isSignedIn) } }
             case .notFound:

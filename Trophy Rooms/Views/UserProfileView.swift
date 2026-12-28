@@ -33,7 +33,7 @@ struct UserProfileView: View {
                     .padding(.vertical)
                 }
             } else if viewModel.isLoading {
-                CabinetLoadingView("Loading profile...", layout: .detail)
+                CabinetLoadingView("Loading profile...", layout: .profile)
             } else if let error = viewModel.errorMessage {
                 ErrorStateView(error) {
                     Task {

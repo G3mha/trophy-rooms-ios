@@ -31,7 +31,7 @@ struct LibraryView: View {
             } else if let error = model.loadError {
                 ErrorStateView(error) { Task { await model.load() } }
             } else {
-                CabinetLoadingView("Loading library")
+                CabinetLoadingView("Loading library", layout: .filteredRows)
             }
         }
         .background(Theme.bg)

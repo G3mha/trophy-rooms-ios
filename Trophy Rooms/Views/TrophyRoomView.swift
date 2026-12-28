@@ -16,7 +16,7 @@ struct TrophyRoomView: View {
             } else {
                 switch model.phase {
                 case .loading:
-                    CabinetLoadingView("Loading your trophies", layout: .rows)
+                    CabinetLoadingView("Loading your trophies", layout: .totals)
                 case .failed(let message):
                     ErrorStateView(message) { Task { await model.load() } }
                 case .loaded:

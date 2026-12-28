@@ -217,7 +217,7 @@ private struct GamesGridTab: View {
 
     var body: some View {
         if viewModel.isLoading && viewModel.games.isEmpty {
-            CabinetLoadingView("Loading games...", layout: .grid)
+            CabinetLoadingView("Loading games...", layout: .home(shelves: showsShelves))
         } else if let error = viewModel.errorMessage, viewModel.games.isEmpty {
             // Only when there is nothing to show: a failed append never
             // replaces a grid the user has already scrolled through

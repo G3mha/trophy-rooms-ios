@@ -19,7 +19,7 @@ struct DLCDetailView: View {
         Group {
             switch model.phase {
             case .loading:
-                CabinetLoadingView("Loading DLC", layout: .detail)
+                CabinetLoadingView("Loading DLC", layout: .detail(hasActions: false))
             case .failed(let message):
                 ErrorStateView(message) { Task { await model.load(signedIn: authManager.isSignedIn) } }
             case .notFound:

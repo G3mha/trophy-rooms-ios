@@ -30,7 +30,7 @@ struct PlayJournalView: View {
             } else if let error = model.loadError {
                 ErrorStateView(error) { Task { await model.load() } }
             } else {
-                CabinetLoadingView("Loading journal")
+                CabinetLoadingView("Loading journal", layout: .journal)
             }
         }
         .background(Theme.bg)

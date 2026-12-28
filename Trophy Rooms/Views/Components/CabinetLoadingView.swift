@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The app's loading state: a pulsing skeleton shaped like the content on its
-/// way. The message is what VoiceOver reads.
+/// way, headings included, so nothing moves when it lands. The message is what
+/// VoiceOver reads.
 ///
 /// Fills the available space on purpose: a view that sizes to its own content
 /// makes any canvas behind it shrink to a small patch and leaves the rest of
@@ -10,10 +11,22 @@ struct CabinetLoadingView: View {
     enum Layout {
         /// Cover thumbnail and two lines per row: lists, feeds, search
         case rows
-        /// Cover grid: games, library, collection, buylist
+        /// Filter pills over rows: the library
+        case filteredRows
+        /// Filter pills over a grid of titled covers: collection, buylist, sell list
         case grid
-        /// Large cover over a block of text: detail pages and profiles
-        case detail
+        /// Totals, then a heading over rows: the Trophy Room
+        case totals
+        /// Totals, then a day's label over rows: the play journal
+        case journal
+        /// Cover beside its title, then a block of text: Game, DLC and Product
+        case detail(hasActions: Bool)
+        /// Avatar beside the name, totals, then a heading over rows
+        case profile
+        /// Home's two shelves, while the grid under them has already loaded
+        case shelves
+        /// The game count over the grid, under the shelves unless a search or filter hides them
+        case home(shelves: Bool)
     }
 
     static let fill = Color(.tertiarySystemFill)
@@ -30,40 +43,85 @@ struct CabinetLoadingView: View {
     }
 
     var body: some View {
-        Group {
-            switch layout {
-            case .rows: rows
-            case .grid: grid
-            case .detail: detail
+        skeleton
+            .padding(.horizontal)
+            // The zero minimums keep a skeleton taller than the screen pinned to the top
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .clipped()
+            // Only the opacity animates. With `animation(_:value:)` a nav bar settling during a
+            // push joined the pulse, and the whole skeleton bobbed up and down.
+            .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
+                $0.opacity(pulsing ? 0.5 : 1)
             }
-        }
-        .padding(.horizontal)
-        .padding(.top, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .clipped()
-        // Only the opacity animates. With `animation(_:value:)` a nav bar settling during a
-        // push joined the pulse, and the whole skeleton bobbed up and down.
-        .animation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) {
-            $0.opacity(pulsing ? 0.5 : 1)
-        }
-        // Under Reduce Motion the pulse never starts, so it rests at full opacity
-        .onAppear { pulsing = !reduceMotion }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(message)
+            // Under Reduce Motion the pulse never starts, so it rests at full opacity
+            .onAppear { pulsing = !reduceMotion }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(message)
     }
 
-    private var rows: some View {
+    @ViewBuilder
+    private var skeleton: some View {
+        switch layout {
+        case .rows:
+            rows.padding(.top, 8)
+        case .filteredRows:
+            VStack(alignment: .leading, spacing: 0) {
+                pills
+                rows
+            }
+        case .grid:
+            VStack(alignment: .leading, spacing: 12) {
+                pills
+                grid { titledCover }
+            }
+        case .totals:
+            VStack(alignment: .leading, spacing: 28) {
+                totals(["Platinums", "Trophies", "Games"])
+                section("Platinums")
+            }
+            .padding(.top)
+        case .journal:
+            // The gaps are what a plain List puts around its sections and rows
+            VStack(alignment: .leading, spacing: 49) {
+                totals(["Streak", "This week", "All time"])
+                VStack(alignment: .leading, spacing: 9) {
+                    line("Yesterday", .caption)
+                    rows(coverWidth: 40, padding: 18.5)
+                }
+            }
+            .padding(.top, 8)
+        case .detail(let hasActions):
+            detail(hasActions: hasActions).padding(.top)
+        case .profile:
+            profile.padding(.top)
+        case .shelves:
+            shelves
+        case .home(let showsShelves):
+            VStack(alignment: .leading, spacing: 12) {
+                if showsShelves {
+                    shelves.padding(.top, 8)
+                }
+                HStack {
+                    line("47,000 games", .subheadline)
+                    Spacer()
+                    line("Filter games", .subheadline)
+                }
+                // As tall as the Filter button
+                .frame(minHeight: 28)
+                .padding(.top, 8)
+                grid { cover }
+            }
+        }
+    }
+
+    // MARK: - Parts
+
+    private var rows: some View { rows(coverWidth: 48, padding: 10) }
+
+    private func rows(coverWidth: CGFloat, padding: CGFloat) -> some View {
         VStack(spacing: 0) {
             ForEach(0..<6, id: \.self) { index in
-                HStack(spacing: 12) {
-                    bone(width: 48, height: 64)
-                    VStack(alignment: .leading, spacing: 6) {
-                        bone(width: 180, height: 14)
-                        bone(width: 120, height: 10)
-                    }
-                    Spacer(minLength: 0)
-                }
-                .padding(.vertical, 12)
+                row(coverWidth: coverWidth).padding(.vertical, padding)
                 if index < 5 {
                     Hairline()
                 }
@@ -71,35 +129,157 @@ struct CabinetLoadingView: View {
         }
     }
 
-    private var grid: some View {
+    private func row(coverWidth: CGFloat) -> some View {
+        HStack(spacing: 12) {
+            cover(width: coverWidth)
+            VStack(alignment: .leading, spacing: 2) {
+                line("The name of a longer game", .subheadline)
+                line("Earned 14 Dec 2026", .footnote)
+            }
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func grid(@ViewBuilder of cell: () -> some View) -> some View {
         LazyVGrid(columns: GameCoverGridLayout.columns(), spacing: 12) {
-            ForEach(0..<12, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Self.fill)
-                    .aspectRatio(3 / 4, contentMode: .fit)
+            ForEach(0..<12, id: \.self) { [cell = cell()] _ in cell }
+        }
+    }
+
+    private var pills: some View {
+        HStack(spacing: 18) {
+            ForEach(["All 52", "Playing 4", "Finished 12"], id: \.self) { line($0, .subheadline) }
+        }
+        .frame(minHeight: 44)
+    }
+
+    private func totals(_ labels: [String]) -> some View {
+        FlowLayout(spacing: 28) {
+            ForEach(labels, id: \.self) { label in
+                VStack(alignment: .leading, spacing: 2) {
+                    line("52", Theme.display(28, relativeTo: .title))
+                    line(label, .footnote)
+                }
             }
         }
     }
 
-    private var detail: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            bone(width: 160, height: 213)
-                .frame(maxWidth: .infinity)
-                .padding(.bottom, 8)
-            bone(width: 220, height: 22)
-            bone(width: 160, height: 12)
-            ForEach(0..<3, id: \.self) { _ in
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Self.fill)
-                    .frame(height: 12)
+    private func heading(_ sample: String) -> some View {
+        line(sample, Theme.display(22, relativeTo: .title2))
+    }
+
+    private func section(_ title: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading(title)
+            rows
+        }
+    }
+
+    private func detail(hasActions: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .bottom, spacing: 16) {
+                    cover(width: 120)
+                    VStack(alignment: .leading, spacing: 8) {
+                        line("Game title", Theme.display(32, relativeTo: .largeTitle))
+                        line("Developer 2026", .subheadline)
+                        line("PS4", .footnote)
+                    }
+                }
+                if hasActions {
+                    Capsule().fill(Self.fill).frame(width: 190, height: 50)
+                }
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(0..<3, id: \.self) { _ in
+                    line(" ", .body, fillsWidth: true)
+                }
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                Hairline()
+                line("Trophies", .caption)
+                rows
             }
         }
     }
 
-    private func bone(width: CGFloat, height: CGFloat, radius: CGFloat = 4) -> some View {
-        RoundedRectangle(cornerRadius: radius)
+    private var profile: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 16) {
+                    Circle().fill(Self.fill).frame(width: 72, height: 72)
+                    VStack(alignment: .leading, spacing: 4) {
+                        line("Player", Theme.display(32, relativeTo: .largeTitle))
+                        line("Member since May 2026", .footnote)
+                    }
+                }
+                Hairline()
+                totals(["Platinums", "Trophies", "Games"])
+            }
+            section("Playing")
+        }
+    }
+
+    private var shelves: some View {
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 16) {
+                heading("Popular this week")
+                HStack(alignment: .top, spacing: 12) {
+                    ForEach(0..<6, id: \.self) { _ in
+                        titledCover.frame(width: 100)
+                    }
+                }
+                // Runs off the trailing edge, as the shelf does
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                heading("Recent Platinums")
+                VStack(spacing: 0) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        row(coverWidth: 36).padding(.vertical, 8)
+                    }
+                }
+            }
+        }
+    }
+
+    private var cover: some View {
+        RoundedRectangle(cornerRadius: 4)
             .fill(Self.fill)
-            .frame(width: width, height: height)
+            .aspectRatio(3 / 4, contentMode: .fit)
+    }
+
+    /// A fixed height too, so a skeleton taller than the screen runs off it instead of squashing
+    private func cover(width: CGFloat) -> some View {
+        cover.frame(width: width, height: width * 4 / 3)
+    }
+
+    /// A cover over its title, which keeps room for a second line
+    private var titledCover: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            cover
+            Text(" ")
+                .font(.footnote)
+                .lineLimit(2, reservesSpace: true)
+                .hidden()
+                .overlay(alignment: .topLeading) { line("Game title", .footnote).fixedSize() }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// A line of text on its way. Hidden text in the real font sizes it, so it's as tall as the
+    /// line that replaces it at every Dynamic Type size.
+    private func line(_ sample: String, _ font: Font, fillsWidth: Bool = false) -> some View {
+        Text(sample)
+            .font(font)
+            .lineLimit(1)
+            .hidden()
+            .frame(maxWidth: fillsWidth ? .infinity : nil)
+            .overlay {
+                RoundedRectangle(cornerRadius: 4)
+                    .fill(Self.fill)
+                    .padding(.vertical, 3)
+            }
     }
 }
 
@@ -108,12 +288,22 @@ struct CabinetLoadingView: View {
         .background(Theme.bg)
 }
 
-#Preview("Grid") {
-    CabinetLoadingView("Loading library...", layout: .grid)
+#Preview("Trophy Room") {
+    CabinetLoadingView("Loading your trophies", layout: .totals)
+        .background(Theme.bg)
+}
+
+#Preview("Home") {
+    CabinetLoadingView("Loading games...", layout: .home(shelves: true))
         .background(Theme.bg)
 }
 
 #Preview("Detail") {
-    CabinetLoadingView("Loading bundle...", layout: .detail)
+    CabinetLoadingView("Loading game", layout: .detail(hasActions: true))
+        .background(Theme.bg)
+}
+
+#Preview("Profile") {
+    CabinetLoadingView("Loading profile...", layout: .profile)
         .background(Theme.bg)
 }
