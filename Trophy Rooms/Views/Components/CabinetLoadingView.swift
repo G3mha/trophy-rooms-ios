@@ -9,7 +9,7 @@ import SwiftUI
 /// the screen black.
 struct CabinetLoadingView: View {
     enum Layout {
-        /// Cover thumbnail and two lines per row: lists, feeds, search
+        /// Cover thumbnail and two lines per row: lists, search
         case rows
         /// Filter pills over rows: the library
         case filteredRows
@@ -27,12 +27,24 @@ struct CabinetLoadingView: View {
         case shelves
         /// The game count over the grid, under the shelves unless a search or filter hides them
         case home(shelves: Bool)
+        /// Rank, avatar, name and score per row, under the leaderboard's own filters
+        case leaderboard(hasSubtitles: Bool)
+        /// Icon, name, date and one line per row, under the activity feed's own filters
+        case activity
     }
 
     static let fill = Color(.tertiarySystemFill)
 
     let message: String
     let layout: Layout
+
+    /// These two load inside a tab that's already padded
+    private var isInset: Bool {
+        switch layout {
+        case .leaderboard, .activity: false
+        default: true
+        }
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsing = false
@@ -44,9 +56,10 @@ struct CabinetLoadingView: View {
 
     var body: some View {
         skeleton
-            .padding(.horizontal)
-            // The zero minimums keep a skeleton taller than the screen pinned to the top
-            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+            .padding(.horizontal, isInset ? nil : 0)
+            // The zero minimums keep a skeleton taller than the screen pinned to the top. Inside a
+            // tab it keeps its height, so it runs under the tab bar as the real rows do.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: isInset ? 0 : nil, maxHeight: .infinity, alignment: .top)
             .clipped()
             // Only the opacity animates. With `animation(_:value:)` a nav bar settling during a
             // push joined the pulse, and the whole skeleton bobbed up and down.
@@ -86,7 +99,7 @@ struct CabinetLoadingView: View {
                 totals(["Streak", "This week", "All time"])
                 VStack(alignment: .leading, spacing: 9) {
                     line("Yesterday", .caption)
-                    rows(coverWidth: 40, padding: 18.5)
+                    rows(padding: 18.5) { row(coverWidth: 40) }
                 }
             }
             .padding(.top, 8)
@@ -111,20 +124,26 @@ struct CabinetLoadingView: View {
                 .padding(.top, 8)
                 grid { cover }
             }
+        case .leaderboard(let hasSubtitles):
+            rows(5) { player(hasSubtitle: hasSubtitles) }
+        case .activity:
+            rows(10) { event }
         }
     }
 
     // MARK: - Parts
 
-    private var rows: some View { rows(coverWidth: 48, padding: 10) }
+    private var rows: some View {
+        rows { row(coverWidth: 48) }
+    }
 
-    private func rows(coverWidth: CGFloat, padding: CGFloat) -> some View {
+    private func rows(_ count: Int = 6, padding: CGFloat = 10, @ViewBuilder of row: () -> some View) -> some View {
         VStack(spacing: 0) {
-            ForEach(0..<6, id: \.self) { index in
-                row(coverWidth: coverWidth).padding(.vertical, padding)
-                if index < 5 {
+            ForEach(0..<count, id: \.self) { [row = row()] index in
+                if index > 0 {
                     Hairline()
                 }
+                row.padding(.vertical, padding)
             }
         }
     }
@@ -137,6 +156,40 @@ struct CabinetLoadingView: View {
                 line("Earned 14 Dec 2026", .footnote)
             }
             Spacer(minLength: 0)
+        }
+    }
+
+    private func player(hasSubtitle: Bool) -> some View {
+        HStack(spacing: 12) {
+            line("1", .subheadline).frame(minWidth: 24, alignment: .leading)
+            Circle().fill(Self.fill).frame(width: 32, height: 32)
+            VStack(alignment: .leading, spacing: 2) {
+                line("Player name", .subheadline)
+                if hasSubtitle {
+                    line("The name of a game", .caption)
+                }
+            }
+            Spacer(minLength: 8)
+            line("572", .subheadline)
+        }
+    }
+
+    private var event: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            // The symbol is taller than the name beside it, so it sets the row's height
+            Image(systemName: "trophy.fill")
+                .font(.subheadline)
+                .hidden()
+                .overlay { RoundedRectangle(cornerRadius: 4).fill(Self.fill) }
+                .frame(width: 24)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(alignment: .firstTextBaseline) {
+                    line("Player name", .subheadline)
+                    Spacer(minLength: 8)
+                    line("2 days ago", .caption)
+                }
+                line("Earned the Platinum in a game", .footnote)
+            }
         }
     }
 
@@ -284,7 +337,17 @@ struct CabinetLoadingView: View {
 }
 
 #Preview("Rows") {
-    CabinetLoadingView("Loading activity...")
+    CabinetLoadingView("Searching")
+        .background(Theme.bg)
+}
+
+#Preview("Leaderboard") {
+    CabinetLoadingView("Loading leaderboard...", layout: .leaderboard(hasSubtitles: true))
+        .background(Theme.bg)
+}
+
+#Preview("Activity") {
+    CabinetLoadingView("Loading activity...", layout: .activity)
         .background(Theme.bg)
 }
 

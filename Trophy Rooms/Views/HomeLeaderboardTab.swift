@@ -48,7 +48,7 @@ private struct LeaderboardSectionContent: View {
 
             // Leaderboard content
             if viewModel.isLoading {
-                CabinetLoadingView("Loading leaderboard...")
+                CabinetLoadingView("Loading leaderboard...", layout: .leaderboard(hasSubtitles: viewModel.selectedType == .fastest))
             } else if let error = viewModel.errorMessage {
                 ErrorStateView(error) {
                     Task { await viewModel.fetchLeaderboard() }

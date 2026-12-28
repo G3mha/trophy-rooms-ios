@@ -41,7 +41,7 @@ private struct ActivitySectionContent: View {
 
             // Activity content
             if viewModel.isLoading {
-                CabinetLoadingView("Loading activity...")
+                CabinetLoadingView("Loading activity...", layout: .activity)
             } else if let error = viewModel.errorMessage {
                 ErrorStateView(error) {
                     Task { await viewModel.fetchActivity() }
