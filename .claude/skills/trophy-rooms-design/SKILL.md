@@ -157,7 +157,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - `ProfileAbout(profile:)` and `ProfileShowcases(profile:)` (`ProfileDetailsViews.swift`).
 
 **States**
-- `CabinetLoadingView(_ message:, layout: .rows | .grid | .detail)`: the pulsing skeleton (bones in `tertiarySystemFill`, because `surface` is invisible on `bg`). It respects Reduce Motion.
+- `CabinetLoadingView(_ message:, layout: .rows | .filteredRows | .grid | .totals | .journal | .detail(hasActions:) | .profile | .shelves | .home(shelves:))`: the pulsing skeleton (bones in `tertiarySystemFill`, because `surface` is invisible on `bg`). Its text bones are sized by hidden text in the real font. It respects Reduce Motion.
 - `EmptyStateView(icon:title:subtitle:actionTitle:action:)`: a 32pt SF Symbol in `text3`, the title in `text`, the subtitle in `text2`, and a secondary button. `icon` is an `EmptyStateView.Icon`, named after the Lucide icon the web shows for the same state; the copy matches the web's `EmptyState`. It sits at the exact middle of the screen (`centeredOnScreen()`); in a scroll view under a header, give the content room with `fillsScrollView(when:)`.
 - `ErrorStateView(_ message:, retryAction:)`: the same, titled "Something went wrong", with a secondary "Try again".
 - `CabinetEmptyState(title:message:)`: title and message only, for the collection-style tabs.
@@ -166,7 +166,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 
 ## State patterns
 
-- **Loading:** a `CabinetLoadingView` shaped like the real layout.
+- **Loading:** a `CabinetLoadingView` shaped like the real layout, with room for its totals, headings and filter pills, so nothing moves when the content lands. Add a layout there when none fits.
 - **Error:** `ErrorStateView` with the error message and a retry. Never an inline red `Text("Error: …")`.
 - **Empty:** `EmptyStateView` or `CabinetEmptyState`, with one next step if there is one. Hide a section that would only have a heading.
 - **A section inside a fuller screen** that's empty or failed gets one line instead: `.subheadline` in `text3`, ending in a period, with a `.ghost` "Try again" (44pt tall) when it can retry. The big state views are for a whole screen.
