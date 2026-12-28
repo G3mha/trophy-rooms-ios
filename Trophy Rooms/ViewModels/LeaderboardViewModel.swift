@@ -32,7 +32,8 @@ class LeaderboardViewModel: ObservableObject {
     @Published var entries: [LeaderboardEntry] = []
     @Published var fastestEntries: [FastestCompletionEntry] = []
     @Published var selectedType: LeaderboardType = .trophies
-    @Published var isLoading = false
+    // Starts true: Home loads this tab after the games, and it isn't empty until then
+    @Published var isLoading = true
     @Published var errorMessage: String?
 
     func fetchLeaderboard() async {

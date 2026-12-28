@@ -20,7 +20,8 @@ enum ActivityFilter: String, CaseIterable, Identifiable {
 class ActivityViewModel: ObservableObject {
     @Published var activities: [ActivityEntry] = []
     @Published var selectedFilter: ActivityFilter = .all
-    @Published var isLoading = false
+    // Starts true: Home loads this tab after the games, and it isn't empty until then
+    @Published var isLoading = true
     @Published var errorMessage: String?
 
     private var allActivities: [ActivityEntry] = []
