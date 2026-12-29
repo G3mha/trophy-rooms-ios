@@ -31,7 +31,9 @@ struct CabinetLoadingView: View {
         case leaderboard(hasSubtitles: Bool)
         /// Icon, name, date and one line per row, under the activity feed's own filters
         case activity
-        /// The filter and one row per trophy, on a Game page whose lists are still loading
+        /// The trophy count and the Platinum, on a Game page whose lists are still loading
+        case platinum
+        /// The filter and one row per trophy, on the same page
         case trophies(ticks: Bool)
         /// The count, the filter and one titled list, on a DLC page whose lists are still loading
         case dlcTrophies(ticks: Bool)
@@ -45,7 +47,7 @@ struct CabinetLoadingView: View {
     /// These load inside a tab or page that's already padded
     private var isInset: Bool {
         switch layout {
-        case .leaderboard, .activity, .trophies, .dlcTrophies: false
+        case .leaderboard, .activity, .platinum, .trophies, .dlcTrophies: false
         default: true
         }
     }
@@ -132,6 +134,8 @@ struct CabinetLoadingView: View {
             rows(5) { player(hasSubtitle: hasSubtitles) }
         case .activity:
             rows(10) { event }
+        case .platinum:
+            platinum
         case .trophies(let ticks):
             trophies(ticks: ticks)
         case .dlcTrophies(let ticks):
@@ -263,6 +267,30 @@ struct CabinetLoadingView: View {
             }
         }
     }
+    /// A hairline and a small label over a page's section
+    private func block(_ label: String, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Hairline()
+            line(label, .caption)
+            content()
+        }
+    }
+
+    private var platinum: some View {
+        VStack(alignment: .leading, spacing: 24) {
+            trophyCount
+            block("Platinum") {
+                HStack(spacing: 16) {
+                    RoundedRectangle(cornerRadius: 4).fill(Self.fill).frame(width: 96, height: 96)
+                    VStack(alignment: .leading, spacing: 4) {
+                        heading("Platinum")
+                        line("50 trophies to go", .subheadline)
+                    }
+                }
+            }
+        }
+    }
+
     private var trophyCount: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {

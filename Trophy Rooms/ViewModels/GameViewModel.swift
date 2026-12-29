@@ -56,6 +56,7 @@ final class GameViewModel {
     var release: Release? { releases.first { $0.id == releaseId } }
     /// The selected release with its lists; nil while they load
     var lists: Release? { loadedLists?.id == releaseId ? loadedLists : nil }
+    var isLoadingLists: Bool { release != nil && lists == nil && listsError == nil }
     var ticking: Bool { signedIn && !runsFailed }
     /// The selected release's runs, oldest first
     var releaseRuns: [Run] { Runs.of(runs, releaseId: releaseId) }

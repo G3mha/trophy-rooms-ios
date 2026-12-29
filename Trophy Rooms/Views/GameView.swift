@@ -96,6 +96,14 @@ struct GameView: View {
                         Totals(board: board, ticking: model.ticking)
                     }
                     PlatinumBlock(model: model, board: board, game: game)
+                } else if model.isLoadingLists, game.achievementCount > 0 {
+                    // Both land with the lists, and would push the rest of the page down
+                    VStack(alignment: .leading, spacing: 12) {
+                        CabinetLoadingView("Loading the Platinum", layout: .platinum)
+                        if !model.holders.isEmpty {
+                            Holders(holders: model.holders)
+                        }
+                    }
                 }
 
                 // Without the viewer's runs, "Start a run" could start a second one
