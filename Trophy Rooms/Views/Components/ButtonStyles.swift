@@ -27,6 +27,18 @@ struct CapsuleButtonStyle: PrimitiveButtonStyle {
     }
 }
 
+/// The `.secondary` button, for a `Menu`. A menu drops a custom button style and draws its label as
+/// plain text, so it needs Apple's `.glass` given to it directly.
+struct CapsuleMenuStyle: MenuStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Menu(configuration)
+            .menuStyle(.button)
+            .buttonStyle(.glass)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+    }
+}
+
 /// Text only
 struct GhostButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
@@ -57,6 +69,10 @@ extension PrimitiveButtonStyle where Self == CapsuleButtonStyle {
     static var secondary: CapsuleButtonStyle { CapsuleButtonStyle(prominent: false) }
 }
 
+extension MenuStyle where Self == CapsuleMenuStyle {
+    static var secondary: CapsuleMenuStyle { CapsuleMenuStyle() }
+}
+
 extension ButtonStyle where Self == GhostButtonStyle {
     static var ghost: GhostButtonStyle { GhostButtonStyle() }
 }
@@ -65,6 +81,7 @@ extension ButtonStyle where Self == GhostButtonStyle {
     VStack(spacing: 16) {
         Button("Sign in") {}.buttonStyle(.primary)
         Button("Try again") {}.buttonStyle(.secondary)
+        Menu("Pick a run") {}.menuStyle(.secondary)
         Button("Cancel") {}.buttonStyle(.ghost)
         Button("Delete 3", role: .destructive) {}.buttonStyle(.primary)
         Button("Disabled") {}.buttonStyle(.primary).disabled(true)

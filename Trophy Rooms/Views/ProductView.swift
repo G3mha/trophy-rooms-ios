@@ -207,7 +207,7 @@ struct ProductView: View {
                 } label: {
                     Label("On your buylist", systemImage: "cart.fill")
                 }
-                .menuStyle(.button)
+                .menuStyle(.secondary)
             } else {
                 Button {
                     Task { await model.addToBuylist() }

@@ -218,8 +218,7 @@ struct GameView: View {
                         .foregroundStyle(Theme.text3)
                 }
             }
-            .menuStyle(.button)
-            .buttonStyle(.secondary)
+            .menuStyle(.secondary)
             .accessibilityLabel("Run")
             .accessibilityValue(model.run.map(runLabel) ?? "")
         }
@@ -464,8 +463,7 @@ private struct GameHeader: View {
                     .foregroundStyle(Theme.text3)
             }
         }
-        .menuStyle(.button)
-        .buttonStyle(.secondary)
+        .menuStyle(.secondary)
         .accessibilityLabel("Release")
         .accessibilityValue(label ?? "")
     }
@@ -481,7 +479,7 @@ private struct GameHeader: View {
                 } label: {
                     Label("On your buylist", systemImage: "cart.fill")
                 }
-                .menuStyle(.button)
+                .menuStyle(.secondary)
             } else {
                 Button {
                     Task { await model.addToBuylist() }

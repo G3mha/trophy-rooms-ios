@@ -133,8 +133,7 @@ struct DLCDetailView: View {
                     .foregroundStyle(Theme.text3)
             }
         }
-        .menuStyle(.button)
-        .buttonStyle(.secondary)
+        .menuStyle(.secondary)
         .accessibilityLabel("Release")
         .accessibilityValue(model.release.map(label) ?? "")
     }
@@ -184,8 +183,7 @@ struct DLCDetailView: View {
                         .foregroundStyle(Theme.text3)
                 }
             }
-            .menuStyle(.button)
-            .buttonStyle(.secondary)
+            .menuStyle(.secondary)
             .accessibilityLabel("Run")
             .accessibilityValue(label ?? "")
         }
