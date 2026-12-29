@@ -113,6 +113,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 - Buttons are Apple's Liquid Glass: never draw a rectangle or capsule behind a button label by hand. Both styles below are `CapsuleButtonStyle`, Apple's glass capsule at `.large` size with its own font, press response and disabled state.
 - `.buttonStyle(.primary)`: `.glassProminent`, glass tinted `text` with the label drawn in `bg`. A `Button(role: .destructive)` tints `destructive` instead.
 - `.buttonStyle(.secondary)`: `.glass`, clear glass with a `text` label (`destructive` for the destructive role).
+- `.menuStyle(.secondary)`: the same button for a `Menu`, like the release picker. Never `.menuStyle(.button)` with `.buttonStyle(.secondary)`: a menu ignores our button style and shows plain text.
 - Buttons that sit side by side (the sign-in providers, the duration presets) go in one `GlassEffectContainer`, so their glass is rendered together.
 - `CapsuleButtonStyle(prominent:size:)` for another size or a choice that switches between the two, like the play journal's duration presets (`.small`).
 - `.buttonStyle(.ghost)`: a `text` label only. Pressed is opacity 0.85 and disabled is 0.4.
