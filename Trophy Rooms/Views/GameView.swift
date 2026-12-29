@@ -246,7 +246,7 @@ struct GameView: View {
                 }
             }
         } else {
-            CabinetLoadingView("Loading trophies")
+            CabinetLoadingView("Loading trophies", layout: .trophies(ticks: model.ticking))
         }
     }
 

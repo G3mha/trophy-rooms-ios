@@ -238,7 +238,7 @@ struct DLCDetailView: View {
                 .padding(.top, 8)
             }
         } else {
-            CabinetLoadingView("Loading trophies")
+            CabinetLoadingView("Loading trophies", layout: .dlcTrophies(ticks: ticking))
         }
     }
 

@@ -31,6 +31,10 @@ struct CabinetLoadingView: View {
         case leaderboard(hasSubtitles: Bool)
         /// Icon, name, date and one line per row, under the activity feed's own filters
         case activity
+        /// The filter and one row per trophy, on a Game page whose lists are still loading
+        case trophies(ticks: Bool)
+        /// The count, the filter and one titled list, on a DLC page whose lists are still loading
+        case dlcTrophies(ticks: Bool)
     }
 
     static let fill = Color(.tertiarySystemFill)
@@ -38,10 +42,10 @@ struct CabinetLoadingView: View {
     let message: String
     let layout: Layout
 
-    /// These two load inside a tab that's already padded
+    /// These load inside a tab or page that's already padded
     private var isInset: Bool {
         switch layout {
-        case .leaderboard, .activity: false
+        case .leaderboard, .activity, .trophies, .dlcTrophies: false
         default: true
         }
     }
@@ -58,7 +62,7 @@ struct CabinetLoadingView: View {
         skeleton
             .padding(.horizontal, isInset ? nil : 0)
             // The zero minimums keep a skeleton taller than the screen pinned to the top. Inside a
-            // tab it keeps its height, so it runs under the tab bar as the real rows do.
+            // tab or page it keeps its height, so it runs under the tab bar as the real rows do.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: isInset ? 0 : nil, maxHeight: .infinity, alignment: .top)
             .clipped()
             // Only the opacity animates. With `animation(_:value:)` a nav bar settling during a
@@ -128,6 +132,10 @@ struct CabinetLoadingView: View {
             rows(5) { player(hasSubtitle: hasSubtitles) }
         case .activity:
             rows(10) { event }
+        case .trophies(let ticks):
+            trophies(ticks: ticks)
+        case .dlcTrophies(let ticks):
+            dlcTrophies(ticks: ticks)
         }
     }
 
@@ -252,6 +260,61 @@ struct CabinetLoadingView: View {
                 Hairline()
                 line("Trophies", .caption)
                 rows
+            }
+        }
+    }
+    private var trophyCount: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                line("0 / 50", Theme.display(34, relativeTo: .largeTitle))
+                line("trophies earned", .subheadline)
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                Rectangle().fill(Self.fill).frame(height: 4)
+                line("0 / 5 Gold 0 / 15 Silver", .footnote)
+            }
+        }
+    }
+
+    private func trophies(ticks: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            if ticks {
+                filterPicker
+            }
+            trophyRows(ticks: ticks)
+        }
+    }
+
+    private func dlcTrophies(ticks: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if ticks {
+                trophyCount
+                filterPicker
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                line("Trophy list", .subheadline)
+                trophyRows(ticks: ticks)
+            }
+            .padding(.top, 8)
+        }
+    }
+
+    private var filterPicker: some View {
+        TrophyFilterPicker(filter: .constant(.all))
+            .hidden()
+            .overlay { Capsule().fill(Self.fill) }
+    }
+
+    private func trophyRows(ticks: Bool) -> some View {
+        rows {
+            HStack(spacing: 10) {
+                if ticks {
+                    Circle().fill(Self.fill).frame(width: 24, height: 24).frame(width: 44, height: 44)
+                }
+                RoundedRectangle(cornerRadius: 4).fill(Self.fill).frame(width: 46, height: 46)
+                line("The name of a trophy", .subheadline)
+                Spacer(minLength: 0)
+                line("eye", .caption)
             }
         }
     }
