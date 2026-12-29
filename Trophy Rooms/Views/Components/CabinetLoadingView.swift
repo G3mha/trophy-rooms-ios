@@ -293,14 +293,8 @@ struct CabinetLoadingView: View {
         }
     }
 
-    /// A menu like the real one, which doesn't come out the same size as a button
     private var releasePicker: some View {
-        Menu("PlayStation 5, Standard") {}
-            .lineLimit(1)
-            .menuStyle(.button)
-            .buttonStyle(.secondary)
-            .hidden()
-            .overlay { Capsule().fill(Self.fill) }
+        button("PlayStation 5, Standard", "chevron.up.chevron.down").lineLimit(1)
     }
 
     @ViewBuilder
