@@ -19,8 +19,12 @@ struct CabinetLoadingView: View {
         case totals
         /// Totals, then a day's label over rows: the play journal
         case journal
-        /// Cover beside its title, then a block of text: Game, DLC and Product
-        case detail(hasActions: Bool)
+        /// Cover beside its title, the description, the count and the Platinum, then the trophies
+        case game(signedIn: Bool)
+        /// Cover beside its title, the description, then the DLC's trophies
+        case dlc(signedIn: Bool)
+        /// Cover beside its title, then the games it holds
+        case product(signedIn: Bool)
         /// Avatar beside the name, totals, then a heading over rows
         case profile
         /// Home's two shelves, while the grid under them has already loaded
@@ -109,8 +113,41 @@ struct CabinetLoadingView: View {
                 }
             }
             .padding(.top, 8)
-        case .detail(let hasActions):
-            detail(hasActions: hasActions).padding(.top)
+        case .game(let signedIn):
+            VStack(alignment: .leading, spacing: 24) {
+                header(hasPlatforms: true) {
+                    FlowLayout(spacing: 10) {
+                        releasePicker
+                        if signedIn {
+                            copyButtons
+                        }
+                    }
+                }
+                description
+                platinum
+                if signedIn {
+                    block("Your play") { button("Start a run", "plus") }
+                }
+                block("Trophies") { trophies(ticks: signedIn) }
+            }
+            .padding(.top)
+        case .dlc(let signedIn):
+            VStack(alignment: .leading, spacing: 24) {
+                header(hasPlatforms: false) { releasePicker }
+                description
+                block("Trophies") { dlcTrophies(ticks: signedIn) }
+            }
+            .padding(.top)
+        case .product(let signedIn):
+            VStack(alignment: .leading, spacing: 24) {
+                header(hasPlatforms: false) {
+                    if signedIn {
+                        FlowLayout(spacing: 10) { copyButtons }
+                    }
+                }
+                block("Game") { rows(spacing: 12) { row(coverWidth: 48) } }
+            }
+            .padding(.top)
         case .profile:
             profile.padding(.top)
         case .shelves:
@@ -149,8 +186,8 @@ struct CabinetLoadingView: View {
         rows { row(coverWidth: 48) }
     }
 
-    private func rows(_ count: Int = 6, padding: CGFloat = 10, @ViewBuilder of row: () -> some View) -> some View {
-        VStack(spacing: 0) {
+    private func rows(_ count: Int = 6, padding: CGFloat = 10, spacing: CGFloat = 0, @ViewBuilder of row: () -> some View) -> some View {
+        VStack(spacing: spacing) {
             ForEach(0..<count, id: \.self) { [row = row()] index in
                 if index > 0 {
                     Hairline()
@@ -240,33 +277,66 @@ struct CabinetLoadingView: View {
         }
     }
 
-    private func detail(hasActions: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .bottom, spacing: 16) {
-                    cover(width: 120)
-                    VStack(alignment: .leading, spacing: 8) {
-                        line("Game title", Theme.display(32, relativeTo: .largeTitle))
-                        line("Developer 2026", .subheadline)
+    private func header(hasPlatforms: Bool, @ViewBuilder buttons: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .bottom, spacing: 16) {
+                cover(width: 120)
+                VStack(alignment: .leading, spacing: 8) {
+                    line("Game title", Theme.display(32, relativeTo: .largeTitle))
+                    line("Developer 2026", .subheadline)
+                    if hasPlatforms {
                         line("PS4", .footnote)
                     }
                 }
-                if hasActions {
-                    Capsule().fill(Self.fill).frame(width: 190, height: 50)
-                }
             }
-            VStack(alignment: .leading, spacing: 0) {
-                ForEach(0..<3, id: \.self) { _ in
-                    line(" ", .body, fillsWidth: true)
-                }
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                Hairline()
-                line("Trophies", .caption)
-                rows
-            }
+            buttons()
         }
     }
+
+    /// A menu like the real one, which doesn't come out the same size as a button
+    private var releasePicker: some View {
+        Menu("PlayStation 5, Standard") {}
+            .lineLimit(1)
+            .menuStyle(.button)
+            .buttonStyle(.secondary)
+            .hidden()
+            .overlay { Capsule().fill(Self.fill) }
+    }
+
+    @ViewBuilder
+    private var copyButtons: some View {
+        button("Add to collection", "plus")
+        button("Add to buylist", "cart")
+    }
+
+    /// Sized by the real button, so a row of them wraps where the real row does
+    private func button(_ title: String, _ icon: String) -> some View {
+        Button(title, systemImage: icon) {}
+            .buttonStyle(.secondary)
+            .hidden()
+            .overlay { Capsule().fill(Self.fill) }
+    }
+
+    /// Three lines and the "See more..." under them
+    private var description: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // One text: a paragraph's lines sit further apart than three texts do
+            Text(" ")
+                .font(.body)
+                .lineLimit(3, reservesSpace: true)
+                .hidden()
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    VStack(spacing: 0) {
+                        ForEach(0..<3, id: \.self) { _ in
+                            RoundedRectangle(cornerRadius: 4).fill(Self.fill).padding(.vertical, 3)
+                        }
+                    }
+                }
+            line("See more...", .subheadline)
+        }
+    }
+
     /// A hairline and a small label over a page's section
     private func block(_ label: String, @ViewBuilder content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -413,12 +483,11 @@ struct CabinetLoadingView: View {
 
     /// A line of text on its way. Hidden text in the real font sizes it, so it's as tall as the
     /// line that replaces it at every Dynamic Type size.
-    private func line(_ sample: String, _ font: Font, fillsWidth: Bool = false) -> some View {
+    private func line(_ sample: String, _ font: Font) -> some View {
         Text(sample)
             .font(font)
             .lineLimit(1)
             .hidden()
-            .frame(maxWidth: fillsWidth ? .infinity : nil)
             .overlay {
                 RoundedRectangle(cornerRadius: 4)
                     .fill(Self.fill)
@@ -452,8 +521,13 @@ struct CabinetLoadingView: View {
         .background(Theme.bg)
 }
 
-#Preview("Detail") {
-    CabinetLoadingView("Loading game", layout: .detail(hasActions: true))
+#Preview("Game") {
+    CabinetLoadingView("Loading game", layout: .game(signedIn: true))
+        .background(Theme.bg)
+}
+
+#Preview("DLC") {
+    CabinetLoadingView("Loading DLC", layout: .dlc(signedIn: true))
         .background(Theme.bg)
 }
 

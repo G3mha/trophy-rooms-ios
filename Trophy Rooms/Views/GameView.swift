@@ -21,7 +21,7 @@ struct GameView: View {
         Group {
             switch model.phase {
             case .loading:
-                CabinetLoadingView("Loading game", layout: .detail(hasActions: authManager.isSignedIn))
+                CabinetLoadingView("Loading game", layout: .game(signedIn: authManager.isSignedIn))
             case .failed(let message):
                 ErrorStateView(message) { Task { await model.load(signedIn: authManager.isSignedIn) } }
             case .notFound:
