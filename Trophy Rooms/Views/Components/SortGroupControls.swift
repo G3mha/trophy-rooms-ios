@@ -41,22 +41,18 @@ struct PlatformHeaderLabel: View {
 
 // Helper for tracking expanded state
 class ExpandedSectionsState: ObservableObject {
-    @Published var expandedSections: Set<String> = []
+    @Published private var collapsedSections: Set<String> = []
 
     func isExpanded(_ id: String) -> Bool {
-        expandedSections.contains(id)
+        !collapsedSections.contains(id)
     }
 
     func toggle(_ id: String) {
-        if expandedSections.contains(id) {
-            expandedSections.remove(id)
+        if collapsedSections.contains(id) {
+            collapsedSections.remove(id)
         } else {
-            expandedSections.insert(id)
+            collapsedSections.insert(id)
         }
-    }
-
-    func expandAll(_ ids: [String]) {
-        expandedSections = Set(ids)
     }
 }
 

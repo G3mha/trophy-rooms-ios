@@ -660,9 +660,6 @@ private struct CoverGrid<Item: Identifiable, Cell: View>: View {
                         }
                     }
                 }
-                .onAppear {
-                    sections.expandAll(groups.map { "\(sectionPrefix)_\($0.platform?.id ?? "other")" })
-                }
             } else {
                 grid(items)
                     .padding(.vertical, 12)
