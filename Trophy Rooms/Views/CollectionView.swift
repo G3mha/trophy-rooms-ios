@@ -52,19 +52,6 @@ struct CollectionView: View {
         InlineTab(title: "Sell list", icon: "tag.fill", value: .sellList),
     ]
 
-    // scrollPosition(id:) needs an optional binding; it reports nil mid-swipe,
-    // which must not clear the selected tab.
-    private var pagedTabSelection: Binding<CollectionTab?> {
-        Binding(
-            get: { selectedTab },
-            set: { newTab in
-                if let newTab {
-                    selectedTab = newTab
-                }
-            }
-        )
-    }
-
     var body: some View {
         Group {
             if !authManager.isSignedIn {
@@ -72,30 +59,13 @@ struct CollectionView: View {
                     showAuth = true
                 }
             } else {
-                // A paging ScrollView instead of TabView(.page): the UIKit-backed
-                // pager re-applies the window's bottom safe area inside each page,
-                // keeping content from reaching the screen bottom.
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: 0) {
-                        collectionContent
-                            .containerRelativeFrame(.horizontal)
-                            .id(CollectionTab.collection)
-
-                        buylistContent
-                            .containerRelativeFrame(.horizontal)
-                            .id(CollectionTab.buylist)
-
-                        sellListContent
-                            .containerRelativeFrame(.horizontal)
-                            .id(CollectionTab.sellList)
+                TabPager(selection: $selectedTab, tabs: collectionTabs.map(\.value)) { tab in
+                    switch tab {
+                    case .collection: collectionContent
+                    case .buylist: buylistContent
+                    case .sellList: sellListContent
                     }
-                    .scrollTargetLayout()
                 }
-                .scrollTargetBehavior(.paging)
-                .scrollIndicators(.hidden)
-                .scrollPosition(id: pagedTabSelection)
-                // Extend under the floating tab bar so page content can scroll beneath it.
-                .ignoresSafeArea(.container, edges: .bottom)
             }
         }
         .background(Theme.bg)
