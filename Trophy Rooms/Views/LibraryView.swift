@@ -138,14 +138,8 @@ private struct LibraryRunRow: View {
                 content(title: title, number: number)
             }
 
-            Button(action: onEdit) {
-                Image(systemName: "pencil")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.text2)
-            .accessibilityLabel("Edit \(title), \(place)")
+            Button("Edit \(title), \(place)", systemImage: "pencil", action: onEdit)
+                .buttonStyle(.icon)
         }
         .padding(.vertical, 10)
     }
