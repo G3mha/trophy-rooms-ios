@@ -10,7 +10,10 @@ final class SellListViewModel {
     private(set) var loadError: String?
     /// Nil until loaded, or when the load failed: then the totals line hides
     private(set) var stats: SellListStats?
-    var status = SellListItemStatus.ACTIVE
+    var status = SellListItemStatus.ACTIVE {
+        // The other tab's copies may not come in that condition
+        didSet { if status != oldValue { condition = nil } }
+    }
     var condition: ItemCondition?
     private(set) var busyIds: Set<String> = []
     /// The last refused or failed write
@@ -37,6 +40,11 @@ final class SellListViewModel {
 
     // MARK: - What the tab shows
 
+    /// The tabs worth offering: For sale, and Sold once something has
+    var statuses: [SellListItemStatus] {
+        count(.SOLD) > 0 ? [.ACTIVE, .SOLD] : [.ACTIVE]
+    }
+
     func count(_ status: SellListItemStatus) -> Int { items?.filter { $0.status == status }.count ?? 0 }
 
     /// The conditions of the shown status's copies, best first
@@ -50,7 +58,9 @@ final class SellListViewModel {
         items?.first { $0.copy?.id == copyId }
     }
 
-    func shown(_ sort: SellListSortOption) -> [SellListItem] {
+    /// A tab's items, in the picked order. The condition filters the selected tab only.
+    func shown(_ status: SellListItemStatus, _ sort: SellListSortOption) -> [SellListItem] {
+        let condition = status == self.status ? condition : nil
         let filtered = (items ?? []).filter { item in
             item.status == status && (condition == nil || item.copy?.condition == condition)
         }

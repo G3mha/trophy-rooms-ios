@@ -7,8 +7,9 @@ private enum CollectionTab: Int, Hashable {
     case sellList = 2
 }
 
-/// The viewer's copies, buylist and sell list, as three paged tabs. A copy
-/// opens its product; long-press for its actions.
+/// The viewer's copies, buylist and sell list, as three paged tabs with pages
+/// of their own: a swipe goes through a tab's pills, then on to the next tab. A
+/// copy opens its product; long-press for its actions.
 struct CollectionView: View {
     private enum Sheet: Identifiable {
         case addCopy
@@ -425,12 +426,12 @@ struct CollectionView: View {
                     subtitle: "Long-press a copy in your collection to sell it."
                 )
             } else {
-                let shown = sellList.shown(sellListSort)
-                Group {
+                TabPager(selection: $sellList.status, tabs: sellList.statuses) { status in
+                    let shown = sellList.shown(status, sellListSort)
                     if shown.isEmpty, sellList.condition != nil {
                         filteredEmpty(.tag, "No items match your filters") { sellList.condition = nil }
                     } else if shown.isEmpty {
-                        EmptyStateView(icon: .tag, title: sellList.status == .SOLD ? "Nothing sold yet" : "Nothing for sale right now")
+                        EmptyStateView(icon: .tag, title: status == .SOLD ? "Nothing sold yet" : "Nothing for sale right now")
                             .frame(maxHeight: .infinity)
                     } else {
                         CoverGrid(
@@ -446,7 +447,12 @@ struct CollectionView: View {
                     }
                 }
                 .pinnedControls {
-                    sellListFilters
+                    TabPills(
+                        selection: $sellList.status,
+                        tabs: sellList.statuses,
+                        title: { $0 == .SOLD ? "Sold" : "For sale" },
+                        count: sellList.count
+                    )
                     if let line = sellListTotals {
                         Text(line)
                             .font(.footnote)
@@ -470,20 +476,6 @@ struct CollectionView: View {
         let total = sellList.status == .SOLD ? stats.totalSoldValue : stats.totalAskingValue
         guard let total, total > 0 else { return nil }
         return sellList.status == .SOLD ? "\(dollars(total)) sold" : "\(dollars(total)) asking"
-    }
-
-    private var sellListFilters: some View {
-        FilterBarContainer {
-            ForEach([SellListItemStatus.ACTIVE, .SOLD], id: \.self) { status in
-                let count = sellList.count(status)
-                if count > 0 || sellList.status == status {
-                    FilterPill(title: status == .SOLD ? "Sold" : "For sale", count: count, isSelected: sellList.status == status, color: Theme.text) {
-                        sellList.status = status
-                        sellList.condition = nil
-                    }
-                }
-            }
-        }
     }
 
     /// Condition, in the nav bar menu, once the shown items come in more than one
