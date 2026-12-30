@@ -66,6 +66,12 @@ struct IconButtonStyle: PrimitiveButtonStyle {
             configuration.label.iconLabel()
         }
         .buttonStyle(CapsuleButtonStyle(prominent: prominent, size: .small, shape: .circle))
+        // The circle is 34pt, so a tap that just misses it would open the row beside it.
+        // This takes those taps out to 44pt, without moving anything.
+        .padding(5)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: configuration.trigger)
+        .padding(-5)
     }
 }
 
