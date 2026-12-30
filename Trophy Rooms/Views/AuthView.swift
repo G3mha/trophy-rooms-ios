@@ -35,7 +35,6 @@ struct AuthView: View {
     /// Any auth flow in flight (used to disable all controls)
     private var isLoading: Bool { loadingAction != nil }
     @State private var errorMessage: String?
-    @State private var showPassword = false
     @State private var showsEmailForm = false
 
     private enum Field: Hashable {
@@ -206,32 +205,12 @@ struct AuthView: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 AuthField(label: "Password", isFocused: focusedField == .password) {
-                    HStack(spacing: 10) {
-                        Group {
-                            if showPassword {
-                                TextField("Password", text: $password)
-                            } else {
-                                SecureField("Password", text: $password)
-                            }
-                        }
-                        .textContentType(mode == .signUp ? .newPassword : .password)
+                    PasswordField(title: "Password", text: $password, contentType: mode == .signUp ? .newPassword : .password)
                         .focused($focusedField, equals: .password)
                         .submitLabel(.go)
                         .onSubmit {
                             submitCredentials()
                         }
-
-                        Button {
-                            showPassword.toggle()
-                        } label: {
-                            Image(systemName: showPassword ? "eye.slash" : "eye")
-                                .foregroundStyle(Theme.text2)
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(showPassword ? "Hide password" : "Show password")
-                    }
                 }
 
                 if mode == .signUp {
