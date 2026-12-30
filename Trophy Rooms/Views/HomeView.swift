@@ -241,24 +241,9 @@ private struct GamesGridTab: View {
                             Spacer()
                             // Sits with the content it filters, now that the
                             // section pill owns the toolbar's leading slot
-                            Button(action: onOpenFilters) {
-                                HStack(spacing: 5) {
-                                    Image(systemName: "line.3.horizontal.decrease")
-                                        .font(.system(size: 12, weight: .semibold))
-                                    Text("Filter")
-                                        .font(.subheadline.weight(.medium))
-                                    if activeFilterCount > 0 {
-                                        Text("\(activeFilterCount)")
-                                            .font(.caption2.weight(.bold))
-                                            .foregroundStyle(Theme.bg)
-                                            .frame(minWidth: 16, minHeight: 16)
-                                            .background(Circle().fill(Color.accentColor))
-                                    }
-                                }
-                                .foregroundStyle(activeFilterCount > 0 ? Color.accentColor : .secondary)
-                            }
-                            .buttonStyle(.glass)
-                            .controlSize(.small)
+                            Button("Filter", systemImage: "line.3.horizontal.decrease", action: onOpenFilters)
+                                .buttonStyle(IconButtonStyle(prominent: activeFilterCount > 0))
+                                .accessibilityValue(activeFilterCount > 0 ? "\(activeFilterCount) on" : "")
                         }
                         .padding(.horizontal)
                         .padding(.top, 8)

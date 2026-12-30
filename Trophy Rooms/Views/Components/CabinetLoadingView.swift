@@ -160,10 +160,9 @@ struct CabinetLoadingView: View {
                 HStack {
                     line("47,000 games", .subheadline)
                     Spacer()
-                    line("Filter games", .subheadline)
+                    // The Filter button
+                    Circle().fill(Self.fill).frame(width: 34, height: 34)
                 }
-                // As tall as the Filter button
-                .frame(minHeight: 28)
                 .padding(.top, 8)
                 grid { cover }
             }
