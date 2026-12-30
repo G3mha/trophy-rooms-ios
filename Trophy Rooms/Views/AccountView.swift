@@ -15,7 +15,6 @@ struct AccountView: View {
         (AuthManager.xboxProvider, "Xbox"),
         (Provider.discord.rawValue, "Discord"),
     ]
-    private static let minPasswordLength = 8
 
     private static let syncTimesQuery = """
     query MySyncTimes {
@@ -29,6 +28,12 @@ struct AccountView: View {
         let playStationOnlineId: String?
         let retroAchievementsSyncedAt: String?
         let retroAchievementsUsername: String?
+    }
+
+    /// The sheet a pencil opens
+    private enum Edit: String, Identifiable {
+        case email, password
+        var id: String { rawValue }
     }
 
     /// The sync screen a row's Sync button opens
@@ -45,18 +50,8 @@ struct AccountView: View {
     @State private var user: User?
     @State private var loadError: String?
 
-    @State private var newEmail = ""
-    @State private var emailError: String?
-    @State private var savingEmail = false
-
-    @State private var password = ""
-    @State private var confirmPassword = ""
-    @State private var passwordError: String?
+    @State private var editing: Edit?
     @State private var passwordSaved = false
-    @State private var savingPassword = false
-    // Set while Supabase wants an emailed code (sign-in over 24 hours old)
-    @State private var codePrompt: String?
-    @State private var code = ""
 
     @State private var providerError: String?
     @State private var busyProvider: String?
@@ -103,6 +98,13 @@ struct AccountView: View {
             case .retroAchievements: RetroAchievementsSyncView()
             }
         }
+        .sheet(item: $editing) { edit in
+            let email = user?.email ?? ""
+            switch edit {
+            case .email: ChangeEmailSheet(hasEmail: !email.isEmpty)
+            case .password: ChangePasswordSheet(email: email) { passwordSaved = true }
+            }
+        }
         // Linking, email changes, and confirmation deep links all end in an
         // auth event, so one reload path covers them
         .onReceive(NotificationCenter.default.publisher(for: .init("AuthUserDidChange"))) { _ in
@@ -118,87 +120,26 @@ struct AccountView: View {
         return List {
             Group {
                 Section {
-                    Text(hasEmail ? user.email ?? "" : "None")
-                        .foregroundStyle(hasEmail ? Theme.text : Theme.text2)
-                    TextField(hasEmail ? "New email" : "Email", text: $newEmail)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.emailAddress)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .disabled(savingEmail)
-                    Button {
-                        Task { await changeEmail() }
-                    } label: {
-                        if savingEmail { ProgressView() } else { Text(hasEmail ? "Change email" : "Add email") }
+                    accountRow("Email", logo: "email", detail: hasEmail ? user.email : "None") {
+                        Button(hasEmail ? "Change email" : "Add email", systemImage: hasEmail ? "pencil" : "plus") {
+                            editing = .email
+                        }
                     }
-                    .disabled(savingEmail || trimmedEmail.isEmpty)
+                    if hasEmail {
+                        accountRow("Password", logo: "password", detail: passwordSaved ? "Saved" : nil) {
+                            Button("Change password", systemImage: "pencil") {
+                                passwordSaved = false
+                                editing = .password
+                            }
+                        }
+                    }
                 } header: {
-                    SectionLabel("Email")
+                    SectionLabel("Email and password")
                 } footer: {
-                    if let emailError {
-                        Text(emailError).foregroundStyle(Theme.destructive)
-                    } else if let pending = user.newEmail {
+                    if let pending = user.newEmail {
                         Text(hasEmail
                             ? "Waiting for confirmation to switch to \(pending). Open the links sent to both addresses."
                             : "Waiting for confirmation of \(pending). Open the link sent to that address.")
-                    }
-                }
-
-                if hasEmail {
-                    Section {
-                        if codePrompt != nil {
-                            TextField("Code", text: $code)
-                                .keyboardType(.numberPad)
-                                .textContentType(.oneTimeCode)
-                                .disabled(savingPassword)
-                                .onChange(of: code) {
-                                    code = String(code.filter(\.isNumber).prefix(AuthManager.emailCodeLength))
-                                    if code.count == AuthManager.emailCodeLength {
-                                        Task { await savePassword(nonce: code) }
-                                    }
-                                }
-                            Button {
-                                Task { await savePassword(nonce: code) }
-                            } label: {
-                                if savingPassword { ProgressView() } else { Text("Confirm") }
-                            }
-                            .disabled(savingPassword || code.count < AuthManager.emailCodeLength)
-                            Button("Resend code") {
-                                Task { await sendCode(resend: true) }
-                            }
-                            .disabled(savingPassword)
-                            Button("Cancel") {
-                                codePrompt = nil
-                                code = ""
-                                passwordError = nil
-                            }
-                            .disabled(savingPassword)
-                        } else {
-                            SecureField("New password", text: $password)
-                                .textContentType(.newPassword)
-                                .disabled(savingPassword)
-                            SecureField("Confirm new password", text: $confirmPassword)
-                                .textContentType(.newPassword)
-                                .disabled(savingPassword)
-                            Button {
-                                Task { await changePassword() }
-                            } label: {
-                                if savingPassword { ProgressView() } else { Text("Save password") }
-                            }
-                            .disabled(savingPassword || password.isEmpty || confirmPassword.isEmpty)
-                        }
-                    } header: {
-                        SectionLabel("Password")
-                    } footer: {
-                        if let passwordError {
-                            Text(passwordError).foregroundStyle(Theme.destructive)
-                        } else if let codePrompt {
-                            Text(codePrompt)
-                        } else if passwordSaved {
-                            Text("Password saved.")
-                        } else {
-                            Text("At least \(Self.minPasswordLength) characters.")
-                        }
                     }
                 }
 
@@ -269,21 +210,17 @@ struct AccountView: View {
 
     private static let connectedAccounts = "connected-accounts"
 
-    private var trimmedEmail: String {
-        newEmail.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
     // MARK: - Actions
 
     /// An account's name, what it's called there and its last sync, then Sync and `button`: the X
-    /// that disconnects it, or the link that connects it
+    /// that disconnects it, or the link that connects it. Email and Password use it with a pencil.
     private func accountRow(
         _ label: String,
         logo: String,
-        isConnected: Bool,
-        detail: String?,
-        syncs target: SyncTarget?,
-        isBusy: Bool,
+        isConnected: Bool = false,
+        detail: String? = nil,
+        syncs target: SyncTarget? = nil,
+        isBusy: Bool = false,
         @ViewBuilder button: () -> some View
     ) -> some View {
         HStack(spacing: 12) {
@@ -409,69 +346,6 @@ struct AccountView: View {
         }
     }
 
-    private func changeEmail() async {
-        savingEmail = true
-        emailError = nil
-        do {
-            try await authManager.changeEmail(to: trimmedEmail)
-            newEmail = ""
-            Haptics.success()
-        } catch {
-            emailError = error.localizedDescription
-        }
-        savingEmail = false
-    }
-
-    private func changePassword() async {
-        passwordSaved = false
-        guard password.count >= Self.minPasswordLength else {
-            passwordError = "Use at least \(Self.minPasswordLength) characters."
-            return
-        }
-        guard password == confirmPassword else {
-            passwordError = "Passwords don’t match."
-            return
-        }
-        await savePassword()
-    }
-
-    private func savePassword(nonce: String? = nil) async {
-        // Autofill can fire the code field's auto-submit twice
-        guard !savingPassword else { return }
-        savingPassword = true
-        passwordError = nil
-        do {
-            try await authManager.changePassword(to: password, nonce: nonce)
-            password = ""
-            confirmPassword = ""
-            codePrompt = nil
-            code = ""
-            passwordSaved = true
-            Haptics.success()
-        } catch let error as AuthError where error.errorCode == .reauthenticationNeeded {
-            await sendCode(resend: false)
-        } catch {
-            // A wrong or expired code comes back here with Supabase's message
-            passwordError = error.localizedDescription
-            code = ""
-        }
-        savingPassword = false
-    }
-
-    private func sendCode(resend: Bool) async {
-        passwordError = nil
-        code = ""
-        let email = user?.email ?? "your email"
-        do {
-            try await authManager.sendReauthenticationCode()
-            codePrompt = resend
-                ? "We sent a new code to \(email)."
-                : "Enter the code we emailed to \(email) to confirm it’s you."
-        } catch {
-            passwordError = error.localizedDescription
-        }
-    }
-
     private func connect(_ provider: String) async {
         busyProvider = provider
         providerError = nil
@@ -537,6 +411,10 @@ private struct ProviderLogo: View {
                 Image("DiscordLogo").resizable()
             case "retroachievements":
                 Image("RetroAchievementsLogo").resizable()
+            case "email":
+                Image(systemName: "envelope.fill").resizable().scaledToFit()
+            case "password":
+                Image(systemName: "key.fill").resizable().scaledToFit()
             default:
                 Image("PlayStationLogo").resizable()
             }
