@@ -276,16 +276,8 @@ struct ProductView: View {
                 }
             }
             Spacer(minLength: 8)
-            Button {
-                editingCopy = copy
-            } label: {
-                Image(systemName: "pencil")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.text2)
-            .accessibilityLabel("Edit copy \(number), \(summary)")
+            Button("Edit copy \(number), \(summary)", systemImage: "pencil") { editingCopy = copy }
+                .buttonStyle(.icon)
         }
         .frame(minHeight: 44)
     }
