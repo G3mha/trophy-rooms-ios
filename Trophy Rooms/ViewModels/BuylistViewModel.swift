@@ -39,7 +39,13 @@ final class BuylistViewModel {
 
     // MARK: - What the tab shows
 
-    func count(_ priority: BuylistPriority) -> Int { items?.filter { $0.priority == priority }.count ?? 0 }
+    /// The tabs worth offering: All (nil), and the priorities with items
+    var priorities: [BuylistPriority?] {
+        [nil] + BuylistPriority.allCases.filter { count($0) > 0 }
+    }
+
+    /// Nil counts every item
+    func count(_ priority: BuylistPriority?) -> Int { items?.filter { priority == nil || $0.priority == priority }.count ?? 0 }
     func count(_ kind: BuylistKind) -> Int { items?.filter { $0.kind == kind }.count ?? 0 }
 
     func clearFilters() {
@@ -47,7 +53,8 @@ final class BuylistViewModel {
         kind = nil
     }
 
-    func shown(_ sort: BuylistSortOption) -> [BuylistItem] {
+    /// A tab's filtered items, in the picked order
+    func shown(_ priority: BuylistPriority?, _ sort: BuylistSortOption) -> [BuylistItem] {
         let filtered = (items ?? []).filter { item in
             (priority == nil || item.priority == priority) && (kind == nil || item.kind == kind)
         }

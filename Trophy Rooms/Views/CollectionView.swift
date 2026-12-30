@@ -323,8 +323,8 @@ struct CollectionView: View {
                     subtitle: "Add a game to it from the game’s page."
                 )
             } else {
-                let shown = buylist.shown(buylistSort)
-                Group {
+                TabPager(selection: $buylist.priority, tabs: buylist.priorities) { priority in
+                    let shown = buylist.shown(priority, buylistSort)
                     if shown.isEmpty {
                         filteredEmpty(.shoppingCart, "No items match your filters") { buylist.clearFilters() }
                     } else {
@@ -341,7 +341,12 @@ struct CollectionView: View {
                     }
                 }
                 .pinnedControls {
-                    buylistFilters
+                    TabPills(
+                        selection: $buylist.priority,
+                        tabs: buylist.priorities,
+                        title: { $0?.displayName ?? "All" },
+                        count: buylist.count
+                    )
                     if let total = buylist.stats?.totalTargetCost, total > 0 {
                         Text("\(dollars(total)) in target prices")
                             .font(.footnote)
@@ -356,22 +361,6 @@ struct CollectionView: View {
             ErrorStateView(error) { Task { await buylist.load() } }
         } else {
             CabinetLoadingView("Loading buylist", layout: .grid)
-        }
-    }
-
-    private var buylistFilters: some View {
-        FilterBarContainer {
-            FilterPill(title: "All", count: buylist.items?.count ?? 0, isSelected: buylist.priority == nil, color: Theme.text) {
-                buylist.priority = nil
-            }
-            ForEach(BuylistPriority.allCases, id: \.self) { priority in
-                let count = buylist.count(priority)
-                if count > 0 || buylist.priority == priority {
-                    FilterPill(title: priority.displayName, count: count, isSelected: buylist.priority == priority, color: Theme.text) {
-                        buylist.priority = buylist.priority == priority ? nil : priority
-                    }
-                }
-            }
         }
     }
 
