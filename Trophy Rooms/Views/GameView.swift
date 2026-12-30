@@ -672,16 +672,8 @@ private struct YourPlay: View {
                 }
             }
             Spacer(minLength: 8)
-            Button {
-                onEdit(run)
-            } label: {
-                Image(systemName: "pencil")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(Theme.text2)
-            .accessibilityLabel("Edit \(name)")
+            Button("Edit \(name)", systemImage: "pencil") { onEdit(run) }
+                .buttonStyle(.icon)
         }
         .frame(minHeight: 44)
     }
