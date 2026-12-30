@@ -47,8 +47,8 @@ final class LibraryViewModel {
         runs?.filter { $0.status == status }.count ?? 0
     }
 
-    /// The selected tab's runs, in the picked order
-    func shown(_ sort: Sort) -> [Run] {
+    /// A tab's runs, in the picked order
+    func shown(_ status: RunStatus, _ sort: Sort) -> [Run] {
         Self.sorted(runs?.filter { $0.status == status } ?? [], by: sort)
     }
 

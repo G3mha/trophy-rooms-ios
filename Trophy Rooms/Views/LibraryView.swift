@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The viewer's runs in status tabs. Each row opens the Game screen on its
-/// release and run; the pencil opens the run editor.
+/// The viewer's runs in status tabs, to tap or swipe between. Each row opens
+/// the Game screen on its release and run; the pencil opens the run editor.
 struct LibraryView: View {
     @EnvironmentObject private var authManager: AuthManager
     @State private var model = LibraryViewModel()
@@ -72,41 +72,56 @@ struct LibraryView: View {
     }
 
     private func library(_ runs: [Run]) -> some View {
-        let shown = model.shown(sort)
-
-        return Group {
-            if shown.isEmpty {
-                EmptyStateView(icon: model.status.emptyStateIcon, title: "No \(model.status.label.lowercased()) runs")
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 0) {
-                        ForEach(Array(shown.enumerated()), id: \.element.id) { index, run in
-                            if index > 0 {
-                                Hairline()
+        TabPager(selection: $model.status, tabs: LibraryViewModel.statuses) { status in
+            page(status, of: runs)
+        }
+        .pinnedControls {
+            ScrollViewReader { bar in
+                FilterBarContainer {
+                    ForEach(LibraryViewModel.statuses, id: \.self) { status in
+                        FilterPill(
+                            title: status.label,
+                            count: model.count(status),
+                            isSelected: model.status == status,
+                            color: Theme.text
+                        ) {
+                            Motion.animate(.snappy(duration: 0.25)) {
+                                model.status = status
                             }
-                            LibraryRunRow(run: run, allRuns: runs) { editing = run }
                         }
                     }
-                    .padding(.horizontal)
                 }
-                .contentMargins(.bottom, 100, for: .scrollContent)
-                .refreshable {
-                    await model.load()
+                // The last tabs start off screen, so a swipe to one brings it into view
+                .onChange(of: model.status) { _, status in
+                    Motion.animate(.snappy(duration: 0.25)) {
+                        bar.scrollTo(status, anchor: .center)
+                    }
                 }
             }
         }
-        .pinnedControls {
-            FilterBarContainer {
-                ForEach(LibraryViewModel.statuses, id: \.self) { status in
-                    FilterPill(
-                        title: status.label,
-                        count: model.count(status),
-                        isSelected: model.status == status,
-                        color: Theme.text
-                    ) {
-                        model.status = status
+    }
+
+    @ViewBuilder
+    private func page(_ status: RunStatus, of runs: [Run]) -> some View {
+        let shown = model.shown(status, sort)
+
+        if shown.isEmpty {
+            EmptyStateView(icon: status.emptyStateIcon, title: "No \(status.label.lowercased()) runs")
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, run in
+                        if index > 0 {
+                            Hairline()
+                        }
+                        LibraryRunRow(run: run, allRuns: runs) { editing = run }
                     }
                 }
+                .padding(.horizontal)
+            }
+            .contentMargins(.bottom, 100, for: .scrollContent)
+            .refreshable {
+                await model.load()
             }
         }
     }
