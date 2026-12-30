@@ -7,6 +7,7 @@ import SwiftUI
 struct CapsuleButtonStyle: PrimitiveButtonStyle {
     var prominent: Bool
     var size: ControlSize = .large
+    var shape: ButtonBorderShape = .capsule
     @Environment(\.isEnabled) private var isEnabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -21,7 +22,7 @@ struct CapsuleButtonStyle: PrimitiveButtonStyle {
                     .buttonStyle(.glass)
             }
         }
-        .buttonBorderShape(.capsule)
+        .buttonBorderShape(shape)
         .controlSize(size)
         .tint(configuration.role == .destructive ? Theme.destructive : nil)
     }
@@ -30,12 +31,15 @@ struct CapsuleButtonStyle: PrimitiveButtonStyle {
 /// The `.secondary` button, for a `Menu`. A menu drops a custom button style and draws its label as
 /// plain text, so it needs Apple's `.glass` given to it directly.
 struct CapsuleMenuStyle: MenuStyle {
+    var size: ControlSize = .large
+    var shape: ButtonBorderShape = .capsule
+
     func makeBody(configuration: Configuration) -> some View {
         Menu(configuration)
             .menuStyle(.button)
             .buttonStyle(.glass)
-            .buttonBorderShape(.capsule)
-            .controlSize(.large)
+            .buttonBorderShape(shape)
+            .controlSize(size)
     }
 }
 
@@ -49,6 +53,46 @@ struct GhostButtonStyle: ButtonStyle {
             .foregroundStyle(configuration.role == .destructive ? Theme.destructive : Theme.text)
             .contentShape(Rectangle())
             .opacity(isEnabled ? (configuration.isPressed ? 0.85 : 1) : 0.4)
+    }
+}
+
+/// An icon alone on a small glass circle: for a button inside a row, where a capsule with a word
+/// crowds the row's own text. Give the button a title and a `systemImage`; VoiceOver reads the title.
+struct IconButtonStyle: PrimitiveButtonStyle {
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        Button(role: configuration.role, action: configuration.trigger) {
+            configuration.label.iconLabel()
+        }
+        .buttonStyle(CapsuleButtonStyle(prominent: prominent, size: .small, shape: .circle))
+    }
+}
+
+/// The X at the end of a row. An icon can't say what it's about to undo, so a tap opens a menu with
+/// that one action by name.
+struct RemoveButton: View {
+    let title: String
+    var role: ButtonRole? = .destructive
+    let isBusy: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Menu {
+            Button(title, systemImage: "xmark", role: role, action: action)
+        } label: {
+            Label(title, systemImage: "xmark").loadingLabel(isBusy).iconLabel()
+        }
+        .menuStyle(CapsuleMenuStyle(size: .small, shape: .circle))
+    }
+}
+
+private extension View {
+    /// One frame for every symbol, so the circles match whichever icon is in them
+    func iconLabel() -> some View {
+        labelStyle(.iconOnly)
+            .font(.system(size: 13, weight: .semibold))
+            .frame(width: 24, height: 24)
     }
 }
 
@@ -77,12 +121,18 @@ extension ButtonStyle where Self == GhostButtonStyle {
     static var ghost: GhostButtonStyle { GhostButtonStyle() }
 }
 
+extension PrimitiveButtonStyle where Self == IconButtonStyle {
+    static var icon: IconButtonStyle { IconButtonStyle() }
+}
+
 #Preview {
     VStack(spacing: 16) {
         Button("Sign in") {}.buttonStyle(.primary)
         Button("Try again") {}.buttonStyle(.secondary)
         Menu("Pick a run") {}.menuStyle(.secondary)
         Button("Cancel") {}.buttonStyle(.ghost)
+        Button("Edit", systemImage: "pencil") {}.buttonStyle(.icon)
+        RemoveButton(title: "Disconnect Google", isBusy: false) {}
         Button("Delete 3", role: .destructive) {}.buttonStyle(.primary)
         Button("Disabled") {}.buttonStyle(.primary).disabled(true)
     }
