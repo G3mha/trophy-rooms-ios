@@ -45,9 +45,9 @@ git push origin main
   index noise, not build errors - packages resolve fine in Xcode
 - Do NOT use `TabView(.page)` for horizontally paged content that must extend
   under the floating tab bar: the UIKit-backed pager re-applies the window's
-  bottom safe area inside each page. Use a paging `ScrollView`
-  (`.scrollTargetBehavior(.paging)` + `containerRelativeFrame`) instead - see
-  HomeView/CollectionView
+  bottom safe area inside each page. Use `TabPager`
+  (`Views/Components/TabPager.swift`) instead, as Home, Library and Collection
+  do
 
 ## Visual Identity
 
