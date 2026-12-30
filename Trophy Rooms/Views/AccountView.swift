@@ -206,46 +206,30 @@ struct AccountView: View {
                     ForEach(Self.providers, id: \.label) { entry in
                         let provider = entry.provider
                         let identity = identities.first { $0.provider == provider }
-                        let target = Self.syncTarget(for: provider)
-                        HStack(spacing: 12) {
-                            ProviderLogo(provider: provider)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.label)
-                                // Steam shares no email, so its row shows the Steam name instead
-                                if let detail = identity?.identityData?["email"]?.stringValue
-                                    ?? identity?.identityData?["preferred_username"]?.stringValue
-                                    ?? identity?.identityData?["name"]?.stringValue {
-                                    Text(detail)
-                                        .font(.subheadline)
-                                        .foregroundStyle(Theme.text2)
-                                }
-                                if identity != nil, let lastSync = lastSync(for: target) {
-                                    Text("Last synced \(lastSync)")
-                                        .font(.footnote)
-                                        .foregroundStyle(Theme.text3)
-                                }
-                            }
-                            Spacer()
-                            if identity != nil, let target, busyProvider != provider {
-                                Button("Sync") { syncing = target }
-                            }
-                            if busyProvider == provider {
-                                ProgressView()
-                            } else if let identity {
-                                Button("Disconnect") {
+                        accountRow(
+                            entry.label,
+                            logo: provider,
+                            isConnected: identity != nil,
+                            // Steam shares no email, so its row shows the Steam name instead
+                            detail: identity?.identityData?["email"]?.stringValue
+                                ?? identity?.identityData?["preferred_username"]?.stringValue
+                                ?? identity?.identityData?["name"]?.stringValue,
+                            syncs: Self.syncTarget(for: provider),
+                            isBusy: busyProvider == provider
+                        ) {
+                            if let identity {
+                                RemoveButton(title: "Disconnect \(entry.label)", isBusy: busyProvider == provider) {
                                     Task { await disconnect(identity) }
                                 }
                                 // Supabase refuses to remove the last way to sign in
                                 .disabled(identities.count < 2 || busyProvider != nil)
                             } else {
-                                Button("Connect") {
-                                    Task { await connect(provider) }
+                                Button { Task { await connect(provider) } } label: {
+                                    Label("Connect \(entry.label)", systemImage: "link").loadingLabel(busyProvider == provider)
                                 }
                                 .disabled(busyProvider != nil)
                             }
                         }
-                        // Keeps the tap on the button instead of the whole row
-                        .buttonStyle(.secondary)
                     }
                     playStationRow
                     retroAchievementsRow
@@ -291,72 +275,73 @@ struct AccountView: View {
 
     // MARK: - Actions
 
+    /// An account's name, what it's called there and its last sync, then Sync and `button`: the X
+    /// that disconnects it, or the link that connects it
+    private func accountRow(
+        _ label: String,
+        logo: String,
+        isConnected: Bool,
+        detail: String?,
+        syncs target: SyncTarget?,
+        isBusy: Bool,
+        @ViewBuilder button: () -> some View
+    ) -> some View {
+        HStack(spacing: 12) {
+            ProviderLogo(provider: logo)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                if let detail {
+                    Text(detail)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text2)
+                }
+                if isConnected, let lastSync = lastSync(for: target) {
+                    Text("Last synced \(lastSync)")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.text3)
+                }
+            }
+            Spacer(minLength: 0)
+            GlassEffectContainer {
+                HStack(spacing: 8) {
+                    if isConnected, let target {
+                        Button("Sync \(label)", systemImage: "arrow.triangle.2.circlepath") { syncing = target }
+                            .disabled(isBusy)
+                    }
+                    button()
+                }
+            }
+        }
+        // Keeps the tap on the button instead of the whole row
+        .buttonStyle(.icon)
+    }
+
     /// Not a way to sign in: Sony only offers that to partners, so the account
     /// is linked with an About Me code on the PlayStation sync screen
     private var playStationRow: some View {
         let onlineId = syncTimes?.playStationOnlineId
-        return HStack(spacing: 12) {
-            ProviderLogo(provider: "playstation")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("PlayStation")
-                if let onlineId {
-                    Text(onlineId)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.text2)
-                    if let lastSync = lastSync(for: .playStation) {
-                        Text("Last synced \(lastSync)")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.text3)
-                    }
-                }
-            }
-            Spacer()
+        return accountRow("PlayStation", logo: "playstation", isConnected: onlineId != nil, detail: onlineId, syncs: .playStation, isBusy: unlinking) {
             if onlineId != nil {
-                Button("Sync") { syncing = .playStation }
-                if unlinking {
-                    ProgressView()
-                } else {
-                    Button("Unlink") { Task { await unlinkPlayStation() } }
-                }
+                RemoveButton(title: "Unlink PlayStation", isBusy: unlinking) { Task { await unlinkPlayStation() } }
+                    .disabled(unlinking)
             } else {
-                Button("Link") { syncing = .playStation }
+                Button("Link PlayStation", systemImage: "link") { syncing = .playStation }
             }
         }
-        .buttonStyle(.secondary)
     }
 
     /// Not a way to sign in either: RetroAchievements has no sign-in for other
     /// apps, so the account is linked with a Motto code on its sync screen
     private var retroAchievementsRow: some View {
         let username = syncTimes?.retroAchievementsUsername
-        return HStack(spacing: 12) {
-            ProviderLogo(provider: "retroachievements")
-            VStack(alignment: .leading, spacing: 2) {
-                Text("RetroAchievements")
-                if let username {
-                    Text(username)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.text2)
-                    if let lastSync = lastSync(for: .retroAchievements) {
-                        Text("Last synced \(lastSync)")
-                            .font(.footnote)
-                            .foregroundStyle(Theme.text3)
-                    }
-                }
-            }
-            Spacer()
+        return accountRow("RetroAchievements", logo: "retroachievements", isConnected: username != nil, detail: username, syncs: .retroAchievements, isBusy: unlinkingRetroAchievements) {
             if username != nil {
-                Button("Sync") { syncing = .retroAchievements }
-                if unlinkingRetroAchievements {
-                    ProgressView()
-                } else {
-                    Button("Unlink") { Task { await unlinkRetroAchievements() } }
-                }
+                RemoveButton(title: "Unlink RetroAchievements", isBusy: unlinkingRetroAchievements) { Task { await unlinkRetroAchievements() } }
+                    .disabled(unlinkingRetroAchievements)
             } else {
-                Button("Link") { syncing = .retroAchievements }
+                Button("Link RetroAchievements", systemImage: "link") { syncing = .retroAchievements }
             }
         }
-        .buttonStyle(.secondary)
     }
 
     private static func syncTarget(for provider: String) -> SyncTarget? {
