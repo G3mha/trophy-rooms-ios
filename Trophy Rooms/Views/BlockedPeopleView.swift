@@ -1,7 +1,7 @@
 import SharedAccount
 import SwiftUI
 
-/// Everyone the viewer blocked, each with Unblock
+/// Everyone the viewer blocked, each with an X that unblocks them
 struct BlockedPeopleView: View {
     private struct Answer: Decodable { let myBlockedUsers: [BlockedPerson] }
 
@@ -19,15 +19,15 @@ struct BlockedPeopleView: View {
                     List {
                         Group {
                             ForEach(people) { person in
+                                let name = playerDisplayName(person.name, id: person.id)
                                 HStack(spacing: 12) {
                                     ProfileAvatar(url: person.avatarUrl, name: person.name, userId: person.id, size: 40)
-                                    Text(playerDisplayName(person.name, id: person.id))
+                                    Text(name)
                                         .foregroundStyle(Theme.text)
                                     Spacer()
-                                    Button { Task { await unblock(person) } } label: {
-                                        Text("Unblock").loadingLabel(busyId == person.id)
+                                    RemoveButton(title: "Unblock \(name)", role: nil, isBusy: busyId == person.id) {
+                                        Task { await unblock(person) }
                                     }
-                                    .buttonStyle(.secondary)
                                     .disabled(busyId != nil)
                                 }
                             }
