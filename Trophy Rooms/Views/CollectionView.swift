@@ -215,8 +215,8 @@ struct CollectionView: View {
                     sheet = .addCopy
                 }
             } else {
-                let shown = collection.shown(collectionSort)
-                Group {
+                TabPager(selection: $collection.kind, tabs: collection.kinds) { kind in
+                    let shown = collection.shown(kind, collectionSort)
                     if shown.isEmpty {
                         filteredEmpty(.package, "No copies match your filters") { collection.clearFilters() }
                     } else {
@@ -233,26 +233,13 @@ struct CollectionView: View {
                     }
                 }
                 .pinnedControls {
-                    collectionFilters
+                    TabPills(selection: $collection.kind, tabs: collection.kinds, title: \.title, count: collection.count)
                 }
             }
         } else if let error = collection.loadError {
             ErrorStateView(error) { Task { await collection.load() } }
         } else {
             CabinetLoadingView("Loading collection", layout: .grid)
-        }
-    }
-
-    private var collectionFilters: some View {
-        FilterBarContainer {
-            ForEach(CollectionViewModel.Kind.allCases, id: \.self) { kind in
-                let count = collection.count(kind)
-                if kind == .all || count > 0 || collection.kind == kind {
-                    FilterPill(title: kind.title, count: count, isSelected: collection.kind == kind, color: Theme.text) {
-                        collection.kind = kind
-                    }
-                }
-            }
         }
     }
 

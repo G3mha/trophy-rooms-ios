@@ -53,6 +53,11 @@ final class CollectionViewModel {
         return Region.allCases.filter(present.contains)
     }
 
+    /// The tabs worth offering: All, and the kinds with copies
+    var kinds: [Kind] {
+        Kind.allCases.filter { $0 == .all || count($0) > 0 }
+    }
+
     func count(_ kind: Kind) -> Int { copies?.filter { Self.matches($0, kind) }.count ?? 0 }
 
     private static func matches(_ copy: Copy, _ kind: Kind) -> Bool {
@@ -69,8 +74,8 @@ final class CollectionViewModel {
         kind = .all
     }
 
-    /// The filtered copies, in the picked order
-    func shown(_ sort: CollectionSortOption) -> [Copy] {
+    /// A tab's filtered copies, in the picked order
+    func shown(_ kind: Kind, _ sort: CollectionSortOption) -> [Copy] {
         let filtered = (copies ?? []).filter { copy in
             (platformId == nil || copy.product?.platform?.id == platformId)
                 && (region == nil || copy.product?.region == region)
