@@ -54,67 +54,31 @@ struct HomeView: View {
         browseViewModel.games.filter { $0.slug != nil && $0.achievementCount >= minAchievementCount }
     }
 
-    // scrollPosition(id:) needs an optional binding; it reports nil mid-swipe,
-    // which must not clear the selected tab.
-    private var pagedTabSelection: Binding<HomeTab?> {
-        Binding(
-            get: { selectedTab },
-            set: { newTab in
-                if let newTab {
-                    selectedTab = newTab
-                }
-            }
-        )
-    }
-
     var body: some View {
-        Group {
-                // MARK: - Tabbed Content
-                    // Tab content — a paging ScrollView instead of TabView(.page):
-                    // the UIKit-backed pager re-applies the window's bottom safe area
-                    // inside each page, keeping content from reaching the screen bottom.
-                    ScrollView(.horizontal) {
-                        LazyHStack(spacing: 0) {
-                            // MARK: - Games Tab
-                            GamesGridTab(
-                                viewModel: browseViewModel,
-                                shelves: shelvesViewModel,
-                                games: filteredGames,
-                                filters: filters,
-                                activeFilterCount: activeFilterCount,
-                                onOpenFilters: { showFilters = true },
-                                onClearFilters: {
-                                    selectedPlatformSlug = ""
-                                    achievementFilter = .all
-                                    sortOption = .mostAchievements
-                                    minAchievementCount = 0
-                                    gameTypeFilter = .all
-                                },
-                                onRetry: { Task { await browseViewModel.reload(filters) } }
-                            )
-                            .containerRelativeFrame(.horizontal)
-                            .id(HomeTab.games)
-
-                            // MARK: - Leaderboard Tab
-                            LeaderboardTab(viewModel: leaderboardViewModel)
-                                .containerRelativeFrame(.horizontal)
-                                .id(HomeTab.leaderboard)
-
-                            // MARK: - Activity Tab
-                            ActivityTab(viewModel: activityViewModel)
-                                .containerRelativeFrame(.horizontal)
-                                .id(HomeTab.activity)
-                        }
-                        .scrollTargetLayout()
-                    }
-                    .scrollTargetBehavior(.paging)
-                    .scrollIndicators(.hidden)
-                    .scrollPosition(id: pagedTabSelection)
-                // Extend under the floating tab bar so page content can scroll beneath it.
-                // The pager's pages sit under the nav bar, so its top edge effect is always on.
-                // RootView's soft style keeps that invisible over the empty background and
-                // fades the content that scrolls under, as on every other screen.
-                .ignoresSafeArea(.container, edges: .bottom)
+        TabPager(selection: $selectedTab, tabs: homeTabs.map(\.value)) { tab in
+            switch tab {
+            case .games:
+                GamesGridTab(
+                    viewModel: browseViewModel,
+                    shelves: shelvesViewModel,
+                    games: filteredGames,
+                    filters: filters,
+                    activeFilterCount: activeFilterCount,
+                    onOpenFilters: { showFilters = true },
+                    onClearFilters: {
+                        selectedPlatformSlug = ""
+                        achievementFilter = .all
+                        sortOption = .mostAchievements
+                        minAchievementCount = 0
+                        gameTypeFilter = .all
+                    },
+                    onRetry: { Task { await browseViewModel.reload(filters) } }
+                )
+            case .leaderboard:
+                LeaderboardTab(viewModel: leaderboardViewModel)
+            case .activity:
+                ActivityTab(viewModel: activityViewModel)
+            }
         }
         .navigationBar(title: "Home", showAuth: $showAuth)
         .toolbar {
