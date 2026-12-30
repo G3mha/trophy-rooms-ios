@@ -41,7 +41,6 @@ struct AuthView: View {
     private enum Field: Hashable {
         case email
         case password
-        case code
     }
 
     @FocusState private var focusedField: Field?
@@ -296,59 +295,7 @@ struct AuthView: View {
 
     private var verificationView: some View {
         VStack(spacing: 20) {
-            // Code boxes over an invisible field, so system
-            // one-time-code autofill and the number pad both work
-            ZStack {
-                TextField("", text: $verificationCode)
-                    .keyboardType(.numberPad)
-                    .textContentType(.oneTimeCode)
-                    .focused($focusedField, equals: .code)
-                    // Clear text and caret rather than near-zero opacity: the
-                    // Mail code suggestion wouldn't fill a near-invisible field
-                    .foregroundStyle(.clear)
-                    .tint(.clear)
-                    .onChange(of: verificationCode) {
-                        verificationCode = String(verificationCode.filter(\.isNumber).prefix(AuthManager.emailCodeLength))
-                        if verificationCode.count == AuthManager.emailCodeLength {
-                            Task {
-                                await handleVerification()
-                            }
-                        }
-                    }
-
-                HStack(spacing: 8) {
-                    ForEach(0..<AuthManager.emailCodeLength, id: \.self) { index in
-                        let digits = Array(verificationCode)
-                        let isCursor = index == verificationCode.count && focusedField == .code
-
-                        Text(index < digits.count ? String(digits[index]) : " ")
-                            .font(.title2.weight(.semibold).monospacedDigit())
-                            .foregroundStyle(Theme.text)
-                            // Shrinks below 44 so every box fits a narrow phone
-                            .frame(maxWidth: 44)
-                            .frame(height: 54)
-                            .background(
-                                Theme.surface,
-                                in: RoundedRectangle(cornerRadius: 6, style: .continuous)
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                    .strokeBorder(
-                                        isCursor ? Theme.text : Theme.lineStrong,
-                                        lineWidth: isCursor ? 2 : 1
-                                    )
-                            )
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    focusedField = .code
-                }
-            }
-            .frame(maxWidth: .infinity)
-            .onAppear {
-                focusedField = .code
-            }
+            CodeBoxes(code: $verificationCode) { Task { await handleVerification() } }
 
             // Error message
             if let error = errorMessage {
