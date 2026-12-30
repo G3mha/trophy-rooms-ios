@@ -76,28 +76,7 @@ struct LibraryView: View {
             page(status, of: runs)
         }
         .pinnedControls {
-            ScrollViewReader { bar in
-                FilterBarContainer {
-                    ForEach(LibraryViewModel.statuses, id: \.self) { status in
-                        FilterPill(
-                            title: status.label,
-                            count: model.count(status),
-                            isSelected: model.status == status,
-                            color: Theme.text
-                        ) {
-                            Motion.animate(.snappy(duration: 0.25)) {
-                                model.status = status
-                            }
-                        }
-                    }
-                }
-                // The last tabs start off screen, so a swipe to one brings it into view
-                .onChange(of: model.status) { _, status in
-                    Motion.animate(.snappy(duration: 0.25)) {
-                        bar.scrollTo(status, anchor: .center)
-                    }
-                }
-            }
+            TabPills(selection: $model.status, tabs: LibraryViewModel.statuses, title: \.label, count: model.count)
         }
     }
 

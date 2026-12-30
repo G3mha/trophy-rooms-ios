@@ -86,6 +86,34 @@ struct FilterBarContainer<Content: View>: View {
     }
 }
 
+/// The filter pills that pick a `TabPager`'s page. A swipe can pick one that's
+/// off screen, so the row scrolls to it.
+struct TabPills<Tab: Hashable>: View {
+    @Binding var selection: Tab
+    let tabs: [Tab]
+    let title: (Tab) -> String
+    let count: (Tab) -> Int
+
+    var body: some View {
+        ScrollViewReader { row in
+            FilterBarContainer {
+                ForEach(tabs, id: \.self) { tab in
+                    FilterPill(title: title(tab), count: count(tab), isSelected: selection == tab, color: Theme.text) {
+                        Motion.animate(.snappy(duration: 0.25)) {
+                            selection = tab
+                        }
+                    }
+                }
+            }
+            .onChange(of: selection) { _, tab in
+                Motion.animate(.snappy(duration: 0.25)) {
+                    row.scrollTo(tab, anchor: .center)
+                }
+            }
+        }
+    }
+}
+
 extension View {
     /// Controls pinned under the nav bar, like a page's filter pills. Unlike a
     /// VStack above the scroll view, content scrolls under them and the soft scroll edge effect
