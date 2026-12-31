@@ -15,6 +15,8 @@ struct CabinetLoadingView: View {
         case filteredRows
         /// Filter pills over a grid of titled covers: collection, buylist, sell list
         case grid
+        /// Covers alone: search, before you type
+        case covers
         /// Totals, then a heading over rows: the Trophy Room
         case totals
         /// Totals, then a day's label over rows: the play journal
@@ -97,6 +99,8 @@ struct CabinetLoadingView: View {
                 pills
                 grid { titledCover }
             }
+        case .covers:
+            grid { cover }.padding(.top, 12)
         case .totals:
             VStack(alignment: .leading, spacing: 28) {
                 totals(["Platinums", "Trophies", "Games"])
