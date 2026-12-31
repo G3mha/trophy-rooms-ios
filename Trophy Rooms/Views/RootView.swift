@@ -95,7 +95,8 @@ struct RootView: View {
         }
         // Sidebar on iPad, floating tab bar on iPhone
         .tabViewStyle(.sidebarAdaptable)
-        .tabBarMinimizeBehavior(.onScrollDown)
+        // Shrunk, the bar is the current tab's icon beside the search button: on Search, the same icon twice
+        .tabBarMinimizeBehavior(selectedTab == .search ? .never : .onScrollDown)
         // iOS picked the hard top edge (a frosted band with a dividing line) on some screens,
         // the Game page and Home among them. Every scroll view below, sheets included, asks
         // for the native soft one instead: content fades out under the clear bar.
