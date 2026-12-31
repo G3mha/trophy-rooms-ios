@@ -138,21 +138,31 @@ private struct GlobalSearchSheet: View {
             Group {
                 if trimmedQuery.count >= 2 {
                     SearchResultsView(viewModel: viewModel, query: trimmedQuery)
+                } else if viewModel.isLoadingRandomGames {
+                    CabinetLoadingView("Loading games", layout: .covers)
                 } else {
-                    EmptyStateView(
-                        icon: .search,
-                        title: "Search Trophy Rooms",
-                        subtitle: "Find games, products, and DLC"
-                    )
+                    ScrollView {
+                        GameCoverGrid(games: viewModel.randomGames)
+                    }
+                    // A new set starts at the top
+                    .id(viewModel.randomGames.first?.id)
                 }
             }
             .background(Theme.bg)
             .screenTitle("Search")
-            .searchable(text: $searchText, prompt: "Search games, products, DLC")
+            // Always shown: it scrolled away with the covers, and stayed away when a new set came in
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search games, products, DLC")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .routeDestinations()
             .accountNotice()
+        }
+        .task {
+            if viewModel.randomGames.isEmpty { await viewModel.loadRandomGames() }
+        }
+        // On the way out, so every visit opens on games you haven't seen, already loaded
+        .onDisappear {
+            Task { await viewModel.loadRandomGames() }
         }
         .onChange(of: searchText) {
             Task {
