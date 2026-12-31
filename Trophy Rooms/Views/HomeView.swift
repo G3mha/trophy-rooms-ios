@@ -133,8 +133,6 @@ private struct GamesGridTab: View {
         filters.search.isEmpty && activeFilterCount == 0
     }
 
-    private let columns = GameCoverGridLayout.columns()
-
     /// How far above the footer scrolling starts the next fetch
     private static let prefetchDistance: CGFloat = 600
 
@@ -222,18 +220,7 @@ private struct GamesGridTab: View {
                             action: activeFilterCount > 0 ? onClearFilters : nil
                         )
                     } else {
-                        LazyVGrid(columns: columns, spacing: 12) {
-                            ForEach(games) { game in
-                                if let slug = game.slug {
-                                    NavigationLink(value: Route.game(slug: slug)) {
-                                        GameCoverCell(coverUrl: game.coverUrl, title: game.title ?? "")
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                        }
-                        .padding(.horizontal)
-                        .padding(.vertical, 12)
+                        GameCoverGrid(games: games)
                     }
 
                     // Infinite scroll: the grid keeps growing as you reach the
