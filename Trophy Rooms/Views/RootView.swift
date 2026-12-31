@@ -151,7 +151,7 @@ private struct GlobalSearchSheet: View {
             .background(Theme.bg)
             .screenTitle("Search")
             // Always shown: it scrolled away with the covers, and stayed away when a new set came in
-            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search games, products, DLC")
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Games, products, DLC")
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .routeDestinations()
