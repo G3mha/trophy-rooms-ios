@@ -41,6 +41,8 @@ final class GameBrowseViewModel: ObservableObject {
     @Published var errorMessage: String?
 
     private var endCursor: String?
+    /// Picks the random order: another on every fresh load, the same for all of that list's pages
+    private var seed = 0
     /// Bumped by every fresh load, so a response from an older list is dropped
     private var generation = 0
     private let pageSize = 24
@@ -74,6 +76,7 @@ final class GameBrowseViewModel: ObservableObject {
     func reload(_ filters: BrowseFilters) async {
         generation += 1
         let requestGeneration = generation
+        seed = Int.random(in: 0...Int(Int32.max))
         isLoading = true
         isLoadingMore = false
         errorMessage = nil
@@ -126,8 +129,8 @@ final class GameBrowseViewModel: ObservableObject {
 
     private func fetchPage(_ filters: BrowseFilters, after: String?) async throws -> Page {
         let query = """
-        query GetGames($first: Int, $after: String, $search: String, $platformSlug: String, $orderBy: GameOrderBy, $hasAchievements: Boolean, $type: GameType) {
-            games(first: $first, after: $after, search: $search, platformSlug: $platformSlug, orderBy: $orderBy, hasAchievements: $hasAchievements, type: $type) {
+        query GetGames($first: Int, $after: String, $search: String, $platformSlug: String, $orderBy: GameOrderBy, $seed: Int, $hasAchievements: Boolean, $type: GameType) {
+            games(first: $first, after: $after, search: $search, platformSlug: $platformSlug, orderBy: $orderBy, seed: $seed, hasAchievements: $hasAchievements, type: $type) {
                 edges {
                     node {
                         id
@@ -145,7 +148,7 @@ final class GameBrowseViewModel: ObservableObject {
             }
         }
         """
-        var variables: [String: Any] = ["first": pageSize]
+        var variables: [String: Any] = ["first": pageSize, "seed": seed]
         if let after { variables["after"] = after }
         if !filters.search.isEmpty { variables["search"] = filters.search }
         if !filters.platformSlug.isEmpty { variables["platformSlug"] = filters.platformSlug }

@@ -34,6 +34,8 @@ enum AchievementFilter: String, CaseIterable, Identifiable {
 }
 
 enum SortOption: String, CaseIterable, Identifiable {
+    /// Well-known games first, in another order on every load
+    case random
     case titleAsc
     case titleDesc
     case newest
@@ -45,6 +47,8 @@ enum SortOption: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
+        case .random:
+            return "Random"
         case .titleAsc:
             return "Title (A → Z)"
         case .titleDesc:
@@ -62,6 +66,8 @@ enum SortOption: String, CaseIterable, Identifiable {
 
     var graphqlValue: String {
         switch self {
+        case .random:
+            return "RANDOM"
         case .titleAsc:
             return "TITLE_ASC"
         case .titleDesc:
