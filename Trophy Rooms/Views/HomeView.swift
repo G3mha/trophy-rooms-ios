@@ -54,6 +54,14 @@ struct HomeView: View {
         browseViewModel.games.filter { $0.slug != nil && $0.achievementCount >= minAchievementCount }
     }
 
+    private func clearFilters() {
+        selectedPlatformSlug = ""
+        achievementFilter = .all
+        sortOption = .mostAchievements
+        minAchievementCount = 0
+        gameTypeFilter = .all
+    }
+
     var body: some View {
         TabPager(selection: $selectedTab, tabs: homeTabs.map(\.value)) { tab in
             switch tab {
@@ -65,13 +73,7 @@ struct HomeView: View {
                     filters: filters,
                     activeFilterCount: activeFilterCount,
                     onOpenFilters: { showFilters = true },
-                    onClearFilters: {
-                        selectedPlatformSlug = ""
-                        achievementFilter = .all
-                        sortOption = .mostAchievements
-                        minAchievementCount = 0
-                        gameTypeFilter = .all
-                    }
+                    onClearFilters: clearFilters
                 )
             case .leaderboard:
                 LeaderboardTab(viewModel: leaderboardViewModel)
@@ -95,7 +97,8 @@ struct HomeView: View {
                 achievementFilter: $achievementFilter,
                 sortOption: $sortOption,
                 minAchievementCount: $minAchievementCount,
-                gameTypeFilter: $gameTypeFilter
+                gameTypeFilter: $gameTypeFilter,
+                onReset: clearFilters
             )
         }
         .onChange(of: filters) {
@@ -260,6 +263,7 @@ private struct GameFiltersSheet: View {
     @Binding var sortOption: SortOption
     @Binding var minAchievementCount: Int
     @Binding var gameTypeFilter: GameTypeFilter
+    let onReset: () -> Void
 
     var body: some View {
         NavigationStack {
@@ -305,14 +309,8 @@ private struct GameFiltersSheet: View {
                     }
 
                     Section {
-                        Button("Reset filters", role: .destructive) {
-                            selectedPlatformSlug = ""
-                            achievementFilter = .all
-                            sortOption = .mostAchievements
-                            minAchievementCount = 0
-                            gameTypeFilter = .all
-                        }
-                        .foregroundStyle(Theme.destructive)
+                        Button("Reset filters", role: .destructive, action: onReset)
+                            .foregroundStyle(Theme.destructive)
                     }
                 }
                 .themedGroupedRows()
