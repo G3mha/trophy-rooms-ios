@@ -34,6 +34,7 @@ struct TabPager<Tab: Hashable, Page: View>: View {
                 ForEach(tabs, id: \.self) { tab in
                     page(tab)
                         .containerRelativeFrame(.horizontal)
+                        .fadesBehindSideBar()
                         // After a jump over a page, VoiceOver still finds it on screen
                         .accessibilityHidden(tab != selection)
                         .environment(\.isInTabPager, true)
