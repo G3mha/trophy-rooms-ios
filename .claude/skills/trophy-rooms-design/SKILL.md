@@ -124,7 +124,7 @@ The catalog port builds on these, so existing inits don't change. A new paramete
 
 **Covers (`Views/Components/GameCoverGrid.swift`)**
 - `GameCoverCell(coverUrl:title:aspectRatio:cornerRadius:overlay:)`, 3:4 and 4pt corners by default: the cover with its ring. A nil or failed URL shows `GameCoverPlaceholder`, the title's first letter in display 28 on `surface`. Use it for every cover, including small ones in rows (`.frame(width: 48)`).
-- `GameCoverGrid(games:)`: covers alone, each opening its game. Home's catalog, and the random games on Search before you type.
+- `CatalogGrid(viewModel:games:filters:skeleton:header:empty:)` (`CatalogGrid.swift`): the catalog as covers alone, each opening its game, with its loading, error and empty states and infinite scroll. Home's games, under the shelves, and Search's before you type. Both open on `SortOption.random` and reload on the way out of the tab, so every visit shows other games.
 - `PlatformIcon(slug:name:size:)`: a platform's logo from `Assets.xcassets/Platforms` (`platform-<slug>-logo`, vector PDFs made from the web's SVGs with `rsvg-convert`), so it shows at once and offline. `name` is the VoiceOver label; leave it out when text beside it names the platform. Without a logo, the name shows. A new platform gets its PDF the same way.
 - `PlatformIcons(platforms:size:)`: several logos, once each. `.platformIcons(_:leading:)` puts them beside a title on its first line: after it in a row, before it on a cover card (`CoverCard`), as on the web.
 - Copies and regions read as collectors write them, the same on the web:
