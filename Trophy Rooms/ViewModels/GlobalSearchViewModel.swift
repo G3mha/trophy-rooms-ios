@@ -5,10 +5,6 @@ class GlobalSearchViewModel: ObservableObject {
     @Published var results: GlobalSearchResults?
     @Published var isLoading = false
     @Published var errorMessage: String?
-    /// What the page shows before you type
-    @Published private(set) var randomGames: [BrowseGame] = []
-    /// Until the first load ends; a new set replaces the old one in place
-    @Published private(set) var isLoadingRandomGames = true
 
     private var searchTask: Task<Void, Never>?
     /// The newest query; a slower, older response must not replace its results
@@ -80,30 +76,6 @@ class GlobalSearchViewModel: ObservableObject {
                 self.errorMessage = error.localizedDescription
                 self.isLoading = false
             }
-        }
-    }
-
-    /// Just for browsing, so a failed load keeps the games it had, or a blank page
-    @MainActor
-    func loadRandomGames() async {
-        defer { isLoadingRandomGames = false }
-        struct Response: Decodable { let randomGames: [BrowseGame] }
-        let query = """
-        query RandomGames {
-            randomGames {
-                id
-                slug
-                title
-                coverUrl
-                achievementCount
-            }
-        }
-        """
-        do {
-            let response: Response = try await NetworkService.shared.fetch(query: query)
-            randomGames = response.randomGames
-        } catch {
-            print("Error loading random games: \(error)")
         }
     }
 

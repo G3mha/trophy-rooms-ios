@@ -122,6 +122,7 @@ private var searchTabRole: TabRole {
 
 private struct GlobalSearchSheet: View {
     @StateObject private var viewModel = GlobalSearchViewModel()
+    @StateObject private var browseViewModel = GameBrowseViewModel()
     @State private var searchText = ""
 
     private var trimmedQuery: String {
@@ -133,14 +134,8 @@ private struct GlobalSearchSheet: View {
             Group {
                 if trimmedQuery.count >= 2 {
                     SearchResultsView(viewModel: viewModel, query: trimmedQuery)
-                } else if viewModel.isLoadingRandomGames {
-                    CabinetLoadingView("Loading games", layout: .covers)
                 } else {
-                    ScrollView {
-                        GameCoverGrid(games: viewModel.randomGames)
-                    }
-                    // A new set starts at the top
-                    .id(viewModel.randomGames.first?.id)
+                    CatalogGrid(viewModel: browseViewModel, games: browseViewModel.games, filters: .random, skeleton: .covers) {} empty: {}
                 }
             }
             .background(Theme.bg)
@@ -153,11 +148,11 @@ private struct GlobalSearchSheet: View {
             .accountNotice()
         }
         .task {
-            if viewModel.randomGames.isEmpty { await viewModel.loadRandomGames() }
+            if browseViewModel.games.isEmpty { await browseViewModel.reload(.random) }
         }
         // On the way out, so every visit opens on games you haven't seen, already loaded
         .onDisappear {
-            Task { await viewModel.loadRandomGames() }
+            Task { await browseViewModel.reload(.random) }
         }
         .onChange(of: searchText) {
             Task {

@@ -24,6 +24,8 @@ struct BrowseFilters: Equatable {
     var hasAchievements: Bool?
     var orderBy: String?
     var type: String?
+
+    static let random = BrowseFilters(orderBy: SortOption.random.graphqlValue)
 }
 
 @MainActor

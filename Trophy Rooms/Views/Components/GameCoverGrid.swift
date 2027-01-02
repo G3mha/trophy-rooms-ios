@@ -102,26 +102,6 @@ struct GameCoverGridLayout: View {
     }
 }
 
-/// Covers alone, each opening its game: Home's catalog, and Search before you type
-struct GameCoverGrid: View {
-    let games: [BrowseGame]
-
-    var body: some View {
-        LazyVGrid(columns: GameCoverGridLayout.columns(), spacing: 12) {
-            ForEach(games) { game in
-                if let slug = game.slug {
-                    NavigationLink(value: Route.game(slug: slug)) {
-                        GameCoverCell(coverUrl: game.coverUrl, title: game.title ?? "")
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 12)
-    }
-}
-
 // MARK: - Platform Section Header for Grids
 
 struct PlatformGridSectionHeader: View {

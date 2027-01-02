@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The catalog as a wall of covers that grows as you near its end, under whatever its page puts
-/// above it.
+/// above it. Home and Search are both this.
 struct CatalogGrid<Header: View, Empty: View>: View {
     @ObservedObject var viewModel: GameBrowseViewModel
     let games: [BrowseGame]
