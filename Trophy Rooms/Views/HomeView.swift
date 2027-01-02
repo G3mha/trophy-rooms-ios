@@ -1,3 +1,4 @@
+import PostHog
 import SwiftUI
 
 private enum HomeTab: Int, Hashable {
@@ -16,8 +17,8 @@ struct HomeView: View {
     @State private var searchText = ""
     @State private var selectedPlatformSlug = ""
     @State private var achievementFilter: AchievementFilter = .all
-    // Curated games first - alphabetical puts ASCII-symbol titles on top
-    @State private var sortOption: SortOption = .mostAchievements
+    // Alphabetical puts ASCII-symbol titles on top
+    @State private var sortOption: SortOption = .random
     @State private var minAchievementCount = 0
     @State private var gameTypeFilter: GameTypeFilter = .all
     @State private var showFilters = false
@@ -33,7 +34,7 @@ struct HomeView: View {
         var count = 0
         if !selectedPlatformSlug.isEmpty { count += 1 }
         if achievementFilter != .all { count += 1 }
-        if sortOption != .mostAchievements { count += 1 }
+        if sortOption != .random { count += 1 }
         if minAchievementCount > 0 { count += 1 }
         if gameTypeFilter != .all { count += 1 }
         return count
@@ -44,8 +45,10 @@ struct HomeView: View {
         BrowseFilters(
             search: searchText,
             platformSlug: selectedPlatformSlug,
-            hasAchievements: achievementFilter.boolValue,
-            orderBy: !searchText.isEmpty && sortOption == .mostAchievements ? nil : sortOption.graphqlValue,
+            // The minimum is applied here, not by the API: without this, a random list would page
+            // through the whole catalog to find the few games that have trophies
+            hasAchievements: achievementFilter.boolValue ?? (minAchievementCount > 0 ? true : nil),
+            orderBy: !searchText.isEmpty && sortOption == .random ? nil : sortOption.graphqlValue,
             type: gameTypeFilter.graphqlValue
         )
     }
@@ -57,12 +60,27 @@ struct HomeView: View {
     private func clearFilters() {
         selectedPlatformSlug = ""
         achievementFilter = .all
-        sortOption = .mostAchievements
+        sortOption = .random
         minAchievementCount = 0
         gameTypeFilter = .all
     }
 
     var body: some View {
+        NavigationStack {
+            page
+                .postHogScreenView("Home")
+                .background(Theme.bg.ignoresSafeArea())
+                .routeDestinations()
+                .accountNotice()
+        }
+        // The tab's way out, not a push's: the next visit opens on other games, already loaded.
+        // A list in any other order would come back the same, so it keeps its place.
+        .onDisappear {
+            if sortOption == .random { Task { await browseViewModel.reload(filters) } }
+        }
+    }
+
+    private var page: some View {
         TabPager(selection: $selectedTab, tabs: homeTabs.map(\.value)) { tab in
             switch tab {
             case .games:

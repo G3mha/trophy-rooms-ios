@@ -43,14 +43,8 @@ struct RootView: View {
         // pages) stays in memory for the next one.
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "house.fill", value: .home) {
-                NavigationStack {
-                    HomeView()
-                        .postHogScreenView("Home")
-                        .background(Theme.bg.ignoresSafeArea())
-                        .routeDestinations()
-                        .accountNotice()
-                }
-                .id(authManager.userId)
+                HomeView()
+                    .id(authManager.userId)
             }
 
             Tab("Trophy Room", systemImage: "trophy.fill", value: .trophies) {
