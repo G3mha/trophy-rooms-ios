@@ -83,6 +83,7 @@ struct FilterBarContainer<Content: View>: View {
             }
             .padding(.horizontal)
         }
+        .fadesBeforeSideBar()
     }
 }
 

@@ -12,6 +12,16 @@ extension View {
             self
         }
     }
+
+    /// For a row that scrolls sideways: it fades out before the column
+    /// instead of running under the clock.
+    @ViewBuilder func fadesBeforeSideBar() -> some View {
+        if #available(iOS 27.1, *) {
+            modifier(RowFade())
+        } else {
+            self
+        }
+    }
 }
 
 @available(iOS 27.1, *)
@@ -21,6 +31,23 @@ private struct PageFade: ViewModifier {
     func body(content: Content) -> some View {
         content.scrollTransition(.interactive) { [bar] page, phase in
             page.opacity(bar == nil || phase.isIdentity ? 1 : 0)
+        }
+    }
+}
+
+@available(iOS 27.1, *)
+private struct RowFade: ViewModifier {
+    @Environment(\.toolbarVerticalEdge) private var bar
+
+    func body(content: Content) -> some View {
+        content.mask {
+            HStack(spacing: 0) {
+                LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: bar == .leading ? 24 : 0)
+                Color.black
+                LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: bar == .trailing ? 24 : 0)
+            }
         }
     }
 }

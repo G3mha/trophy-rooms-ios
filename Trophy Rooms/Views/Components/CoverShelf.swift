@@ -52,6 +52,7 @@ struct CoverShelf: View {
                     }
                     .padding(.horizontal)
                 }
+                .fadesBeforeSideBar()
             }
         }
     }
