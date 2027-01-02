@@ -71,8 +71,7 @@ struct HomeView: View {
                         sortOption = .mostAchievements
                         minAchievementCount = 0
                         gameTypeFilter = .all
-                    },
-                    onRetry: { Task { await browseViewModel.reload(filters) } }
+                    }
                 )
             case .leaderboard:
                 LeaderboardTab(viewModel: leaderboardViewModel)
@@ -124,118 +123,45 @@ private struct GamesGridTab: View {
     let activeFilterCount: Int
     let onOpenFilters: () -> Void
     let onClearFilters: () -> Void
-    let onRetry: () -> Void
-
-    @State private var isNearEnd = false
 
     /// The shelves are for browsing; a search or a filter is a different job
     private var showsShelves: Bool {
         filters.search.isEmpty && activeFilterCount == 0
     }
 
-    /// How far above the footer scrolling starts the next fetch
-    private static let prefetchDistance: CGFloat = 600
-
-    private struct PageTrigger: Equatable {
-        let isNearEnd: Bool
-        let listVersion: Int
-    }
-
-    /// Sits below the grid; scrolling near it loads the next page.
-    ///
-    /// The plain VStack builds this footer up front, so .onAppear and .task
-    /// fire even when it is far below the fold - keyed on the row count
-    /// alone, every append triggered the next one until the whole catalog
-    /// had loaded. Loading is gated on scroll visibility instead, and
-    /// re-checked whenever a page lands in case the new rows didn't fill the
-    /// screen.
-    private var loadMoreFooter: some View {
-        ProgressView()
-            .controlSize(.small)
-            .tint(Theme.text2)
-            .frame(height: 88)
-            .frame(maxWidth: .infinity)
-            // Visibility is tracked on a taller zone ending at the spinner,
-            // not the spinner itself. The scroll view's bottom content margin
-            // doesn't count as visible, so a spinner resting there read as
-            // off screen and the next page never loaded. The extra height
-            // also starts the fetch a little before the end.
-            .background(alignment: .bottom) {
-                Color.clear
-                    .frame(height: Self.prefetchDistance)
-                    .onScrollVisibilityChange(threshold: 0.01) { isNearEnd = $0 }
-            }
-            .onDisappear { isNearEnd = false }
-            .onChange(of: PageTrigger(isNearEnd: isNearEnd, listVersion: viewModel.listVersion), initial: true) {
-                guard isNearEnd else { return }
-                // Unstructured on purpose: .task(id:) is cancelled whenever
-                // the trigger changes, so the zone leaving view for a frame
-                // as new rows land would abandon the append in flight.
-                Task {
-                    await viewModel.loadMore(filters)
-                }
-            }
-    }
-
     var body: some View {
-        if viewModel.isLoading && viewModel.games.isEmpty {
-            CabinetLoadingView("Loading games...", layout: .home(shelves: showsShelves))
-        } else if let error = viewModel.errorMessage, viewModel.games.isEmpty {
-            // Only when there is nothing to show: a failed append never
-            // replaces a grid the user has already scrolled through
-            ErrorStateView(error, retryAction: onRetry)
-        } else {
-            ScrollView {
-                VStack(spacing: 0) {
-                    if showsShelves {
-                        HomeShelves(shelves: shelves)
-                            .padding(.top, 8)
-                            .padding(.bottom, 12)
-                    }
-
-                    // Total, not the loaded count - with infinite scroll a
-                    // running tally of what happens to be on screen is noise
-                    if viewModel.totalCount > 0 {
-                        HStack {
-                            Text("\(viewModel.totalCount.formatted()) games")
-                                .font(.subheadline)
-                                .foregroundStyle(Theme.text2)
-                            Spacer()
-                            // Sits with the content it filters, now that the
-                            // section pill owns the toolbar's leading slot
-                            Button("Filter", systemImage: "line.3.horizontal.decrease", action: onOpenFilters)
-                                .buttonStyle(IconButtonStyle(prominent: activeFilterCount > 0))
-                                .accessibilityValue(activeFilterCount > 0 ? "\(activeFilterCount) on" : "")
-                        }
-                        .padding(.horizontal)
-                        .padding(.top, 8)
-                    }
-
-                    if games.isEmpty {
-                        EmptyStateView(
-                            icon: .gamepad,
-                            title: showsShelves ? "No games yet" : "No games match your filters",
-                            subtitle: showsShelves ? "Be the first to add a game to the library." : nil,
-                            actionTitle: activeFilterCount > 0 ? "Clear filters" : nil,
-                            action: activeFilterCount > 0 ? onClearFilters : nil
-                        )
-                    } else {
-                        GameCoverGrid(games: games)
-                    }
-
-                    // Infinite scroll: the grid keeps growing as you reach the
-                    // end. Page numbers are meaningless in a 47k-title catalog -
-                    // finding a specific game is search's job.
-                    // Lives outside the grid at a fixed height so appending a
-                    // page never reflows the row the spinner was sitting in.
-                    if viewModel.hasNextPage {
-                        loadMoreFooter
-                    }
-
-                }
-                .fillsScrollView(when: games.isEmpty)
+        CatalogGrid(viewModel: viewModel, games: games, filters: filters, skeleton: .home(shelves: showsShelves)) {
+            if showsShelves {
+                HomeShelves(shelves: shelves)
+                    .padding(.top, 8)
+                    .padding(.bottom, 12)
             }
-            .contentMargins(.bottom, 100, for: .scrollContent)
+
+            // Total, not the loaded count - with infinite scroll a
+            // running tally of what happens to be on screen is noise
+            if viewModel.totalCount > 0 {
+                HStack {
+                    Text("\(viewModel.totalCount.formatted()) games")
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.text2)
+                    Spacer()
+                    // Sits with the content it filters, now that the
+                    // section pill owns the toolbar's leading slot
+                    Button("Filter", systemImage: "line.3.horizontal.decrease", action: onOpenFilters)
+                        .buttonStyle(IconButtonStyle(prominent: activeFilterCount > 0))
+                        .accessibilityValue(activeFilterCount > 0 ? "\(activeFilterCount) on" : "")
+                }
+                .padding(.horizontal)
+                .padding(.top, 8)
+            }
+        } empty: {
+            EmptyStateView(
+                icon: .gamepad,
+                title: showsShelves ? "No games yet" : "No games match your filters",
+                subtitle: showsShelves ? "Be the first to add a game to the library." : nil,
+                actionTitle: activeFilterCount > 0 ? "Clear filters" : nil,
+                action: activeFilterCount > 0 ? onClearFilters : nil
+            )
         }
     }
 }
